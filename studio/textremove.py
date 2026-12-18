@@ -232,18 +232,28 @@ def _get_ocr():
         if _ocr_engine is not None:
             return _ocr_engine
         _preload_cuda_dlls()
-        from rapidocr_onnxruntime import RapidOCR
         use_cuda = False
         try:
             import onnxruntime as ort
             use_cuda = "CUDAExecutionProvider" in ort.get_available_providers()
         except Exception:
             pass
+        # Support both modern `rapidocr` (Python 3.10-3.14+) and legacy `rapidocr_onnxruntime`
         try:
-            _ocr_engine = RapidOCR(det_use_cuda=use_cuda, cls_use_cuda=use_cuda, rec_use_cuda=use_cuda) if use_cuda else RapidOCR()
-        except Exception:
-            _ocr_engine = RapidOCR()
-        return _ocr_engine
+            from rapidocr import RapidOCR
+            params = {"EngineConfig.onnxruntime.use_cuda": True} if use_cuda else None
+            try:
+                _ocr_engine = RapidOCR(params=params) if params else RapidOCR()
+            except Exception:
+                _ocr_engine = RapidOCR()
+            return _ocr_engine
+        except ImportError:
+            from rapidocr_onnxruntime import RapidOCR
+            try:
+                _ocr_engine = RapidOCR(det_use_cuda=use_cuda, cls_use_cuda=use_cuda, rec_use_cuda=use_cuda) if use_cuda else RapidOCR()
+            except Exception:
+                _ocr_engine = RapidOCR()
+            return _ocr_engine
 
 
 # ================================================================ storage & task state
@@ -435,13 +445,29 @@ def delete_task(tid: str) -> bool:
 def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list[dict]:
     """Run RapidOCR on a single BGR frame and return polygons + text."""
     ocr = _get_ocr()
-    res, _ = ocr(frame_bgr)
+    raw = ocr(frame_bgr)
+    items = []
+    if raw is None:
+        return []
+    # Modern `rapidocr` v2/v3 returns a RapidOCROutput object with .boxes, .txts, .scores
+    if hasattr(raw, "boxes") and hasattr(raw, "txts"):
+        if raw.boxes is not None and raw.txts:
+            scores = raw.scores if raw.scores is not None else [1.0] * len(raw.txts)
+            for box, txt, sc in zip(raw.boxes, raw.txts, scores):
+                pts = box.tolist() if hasattr(box, "tolist") else box
+                items.append((pts, txt, sc))
+    elif isinstance(raw, tuple):
+        # Legacy `rapidocr_onnxruntime` returns (res_list, elapse)
+        res = raw[0]
+        if res:
+            for it in res:
+                items.append((it[0], it[1], it[2]))
     out = []
-    if not res:
+    if not items:
         return out
     h, w = frame_bgr.shape[:2]
-    for item in res:
-        pts, txt, score = item[0], str(item[1] or "").strip(), float(item[2] or 0.0)
+    for pts, raw_txt, raw_score in items:
+        txt, score = str(raw_txt or "").strip(), float(raw_score or 0.0)
         if score < min_conf or not txt:
             continue
         xs = [p[0] for p in pts]

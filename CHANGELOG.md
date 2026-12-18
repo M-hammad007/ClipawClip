@@ -5,6 +5,13 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.2] — 2026-12-19
+
+### Fixed
+- **Python 3.13 & Google Colab Compatibility:** Switched `requirements.txt` from legacy `rapidocr-onnxruntime` (capped at Python `<3.13`) to modern **`rapidocr>=2.0.0`** (supports Python 3.10–3.14+), updated `studio/textremove.py` to support both `rapidocr` and `rapidocr_onnxruntime`, and relaxed `requirements.txt` version bounds for smooth Google Colab installs.
+
+---
+
 ## [0.1.1] — 2026-12-19
 
 ### Improved

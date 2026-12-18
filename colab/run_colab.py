@@ -60,14 +60,16 @@ def install_deps():
     if has_gpu:
         print("[+] NVIDIA GPU detected! Enabling CUDA 12 + cuDNN 9 acceleration...", flush=True)
         run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
-        run([
+        r = run([
             sys.executable, "-m", "pip", "install", "-q",
             "onnxruntime-gpu==1.24.4",
             "nvidia-cuda-runtime-cu12",
             "nvidia-cublas-cu12",
             "nvidia-cudnn-cu12",
             "nvidia-cufft-cu12",
-        ])
+        ], check=False)
+        if r.returncode != 0:
+            run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu"], check=False)
     else:
         print("[i] No GPU detected (Tip: Runtime -> Change runtime type -> T4 GPU for 17x faster AI Text Remover).", flush=True)
     marker.write_text("ok", encoding="utf-8")
@@ -105,7 +107,7 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.0 — Google Colab Launcher", flush=True)
+    print("  ClipawClip v0.1.2 — Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1.1" src="https://img.shields.io/badge/Version-v0.1.1-55D927?style=flat-square&labelColor=151715">
+  <img alt="Version 0.1.2" src="https://img.shields.io/badge/Version-v0.1.2-55D927?style=flat-square&labelColor=151715">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-55D927?style=flat-square&logo=python&logoColor=white&labelColor=151715">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-55D927?style=flat-square&logo=fastapi&logoColor=white&labelColor=151715">
   <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-55D927?style=flat-square&logo=nvidia&logoColor=white&labelColor=151715">
@@ -129,4 +129,4 @@ Run the full automated test suite (starts an isolated throwaway copy on a spare 
 python tests/run.py
 ```
 
-See [CHANGELOG.md](CHANGELOG.md) for version history (current: **`v0.1.1`**).
+See [CHANGELOG.md](CHANGELOG.md) for version history (current: **`v0.1.2`**).
