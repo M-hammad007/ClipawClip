@@ -1032,11 +1032,20 @@ dialog[open]{animation:fadein .16s ease}
 .tr-box-del:hover{background:var(--error);border-color:var(--error);color:#fff}
 .tr-box-rz{position:absolute;right:-5px;bottom:-5px;width:11px;height:11px;border-radius:3px;background:var(--brand);border:1.5px solid #102414;cursor:nwse-resize}
 .tr-draft{position:absolute;border:2px dashed var(--brand-hover);background:rgba(117,232,74,.22);border-radius:4px;pointer-events:none}
-.tr-controls{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--border-subtle);background:var(--sidebar)}
-.tr-controls input[type=range]{flex:1;accent-color:var(--brand);cursor:pointer}
+.tr-controls{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border-subtle);background:var(--sidebar)}
+.tr-controls input[type=range],.tr-panel input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;margin:8px 0;cursor:pointer;background:linear-gradient(90deg,var(--brand) 0 var(--p,0%),#262B26 var(--p,0%) 100%);transition:height .12s ease}
+.tr-controls input[type=range]{flex:1;margin:0}
+.tr-controls input[type=range]::-webkit-slider-thumb,.tr-panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#0E100E;border:3px solid var(--brand);box-shadow:0 0 0 2px rgba(85,217,39,.2);transition:transform .12s ease,box-shadow .12s ease}
+.tr-controls input[type=range]:hover::-webkit-slider-thumb,.tr-panel input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.14);box-shadow:0 0 0 4px rgba(85,217,39,.25)}
+.tr-controls input[type=range]::-moz-range-thumb,.tr-panel input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#0E100E;border:3px solid var(--brand)}
 .tr-time{font-variant-numeric:tabular-nums;font-size:12px;color:var(--text-secondary);min-width:86px;text-align:right}
-.tr-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
-.tr-panel h3{font-family:"Space Grotesk",sans-serif;font-size:15px;font-weight:600;margin:0;color:var(--text-primary)}
+.tr-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.tr-panel h3{font-family:"Space Grotesk",sans-serif;font-size:16px;font-weight:600;margin:0;color:var(--text-primary);letter-spacing:-.01em}
+.tr-sec{background:#111311;border:1px solid var(--border-subtle);border-radius:12px;padding:12px 13px;display:flex;flex-direction:column;gap:10px}
+.tr-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tr-preset{background:var(--surface-elevated);border:1px solid var(--border-subtle);border-radius:8px;padding:6px 8px;font-size:11.5px;font-weight:500;color:var(--text-secondary);cursor:pointer;text-align:center;transition:border-color .15s,background .15s,color .15s}
+.tr-preset:hover{background:var(--surface-hover);color:var(--text-primary)}
+.tr-preset.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
 .tr-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tr-mode{background:var(--surface-elevated);border:1px solid var(--border);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;color:var(--text-primary);transition:border-color .15s,background .15s}
 .tr-mode:hover{background:var(--surface-hover)}
@@ -4873,13 +4882,17 @@ function drawTextRemove(onlyProgress = false) {
           </div>
         </div>
 
-        <div>
-          <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <div class="tr-sec">
+          <div class="row" style="justify-content:space-between">
             <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">Edge feather &amp; halo margin</span>
-            <span style="font-size:11.5px;color:var(--brand);font-weight:600" id="trDilateVal">${TR.dilate}px</span>
+            <span class="pill ok" style="font-size:11px;padding:2px 8px" id="trDilateVal">${TR.dilate}px</span>
           </div>
-          <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate}" style="width:100%;accent-color:var(--brand)">
-          <div class="row" style="justify-content:space-between;font-size:10.5px;color:var(--text-muted)"><span>Tight (thin text)</span><span>Balanced</span><span>Wide (heavy glow/outline)</span></div>
+          <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate}" style="--p:${((TR.dilate - 2) / 16 * 100).toFixed(1)}%">
+          <div class="tr-presets">
+            <button type="button" class="tr-preset ${TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">Tight · 4px</button>
+            <button type="button" class="tr-preset ${TR.dilate > 5 && TR.dilate <= 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">Balanced · 8px</button>
+            <button type="button" class="tr-preset ${TR.dilate > 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="14">Wide · 14px</button>
+          </div>
         </div>
 
         <div id="trProgBox">${running ? trProgHtml(cur) : cur.status === "error" ? `<div class="tr-prog" style="border-color:var(--error);color:var(--error);font-size:12.5px">${esc(cur.error || cur.message)}</div>` : ""}</div>
@@ -4961,7 +4974,13 @@ function renderTrBoxes() {
 
 function trBindStage() {
   const dil = $("#trDilate");
-  if (dil) dil.oninput = () => { TR.dilate = Number(dil.value); const v = $("#trDilateVal"); if (v) v.textContent = TR.dilate + "px"; };
+  if (dil) dil.oninput = () => {
+    TR.dilate = Number(dil.value);
+    const pct = ((TR.dilate - 2) / 16 * 100).toFixed(1) + "%";
+    dil.style.setProperty("--p", pct);
+    const v = $("#trDilateVal"); if (v) v.textContent = TR.dilate + "px";
+    $$(".tr-preset").forEach((el, i) => el.classList.toggle("on", i === 0 ? TR.dilate <= 5 : i === 1 ? (TR.dilate > 5 && TR.dilate <= 11) : TR.dilate > 11));
+  };
 
   const comp = $("#trCompare");
   if (comp && TR.compare) {
@@ -4985,13 +5004,21 @@ function trBindStage() {
   vid.onloadedmetadata = () => { if (scrub) scrub.max = Math.max(0.1, vid.duration || 1); syncTrOverlay(); };
   vid.onloadeddata = () => syncTrOverlay();
   vid.ontimeupdate = () => {
-    if (scrub) scrub.value = vid.currentTime;
+    if (scrub) {
+      scrub.value = vid.currentTime;
+      const mx = Number(scrub.max) || 1;
+      scrub.style.setProperty("--p", Math.min(100, (vid.currentTime / mx) * 100).toFixed(1) + "%");
+    }
     if (tLbl) tLbl.textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration || trActive()?.duration || 0)}`;
     renderTrBoxes();
   };
   vid.onplay = () => { if (playBtn) playBtn.innerHTML = ic("pause"); };
   vid.onpause = () => { if (playBtn) playBtn.innerHTML = ic("play"); };
-  if (scrub) scrub.oninput = () => { vid.currentTime = Number(scrub.value); };
+  if (scrub) scrub.oninput = () => {
+    vid.currentTime = Number(scrub.value);
+    const mx = Number(scrub.max) || 1;
+    scrub.style.setProperty("--p", Math.min(100, (Number(scrub.value) / mx) * 100).toFixed(1) + "%");
+  };
   window.addEventListener("resize", syncTrOverlay, {passive: true});
   setTimeout(syncTrOverlay, 80);
 
@@ -5481,6 +5508,7 @@ document.addEventListener("click", async e => {
     if (a === "tr-play") { const v = $("#trVid"); if (v) v.paused ? v.play() : v.pause(); return; }
     if (a === "tr-view") { TR.viewKind = d.k; return drawTextRemove(); }
     if (a === "tr-mode") { TR.mode = d.m; return drawTextRemove(); }
+    if (a === "tr-dilate-set") { TR.dilate = Number(d.v) || 8; return drawTextRemove(); }
     if (a === "tr-clear-boxes") { TR.boxes = []; TR.selId = null; return drawTextRemove(); }
     if (a === "tr-box-sel") { TR.selId = d.id; renderTrBoxes(); $$("#trRegList .tr-reg").forEach(el => el.classList.toggle("sel", el.dataset.id === d.id)); return; }
     if (a === "tr-box-toggle") {

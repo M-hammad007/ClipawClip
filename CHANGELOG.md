@@ -5,6 +5,13 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.5] — 2026-12-19
+
+### UI / UX
+- **Fixed & Redesigned Remove Text Sliders (`web/index.html`):** Fixed the misaligned green progress fill (`--p` variable now syncs live on both the Edge Margin slider and Video Scrubber), styled a sleek dark-studio thumb with subtle lime glow, and added 1-click preset pills (`Tight · 4px`, `Balanced · 8px`, `Wide · 14px`) inside an elevated control card.
+
+---
+
 ## [0.1.4] — 2026-12-19
 
 ### Improved
