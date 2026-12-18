@@ -47,10 +47,18 @@ def ensure_cloudflared():
     return str(CF_BIN)
 
 
+def _ort_healthy() -> bool:
+    r = subprocess.run(
+        [sys.executable, "-c", "import onnxruntime as o; assert hasattr(o, 'GraphOptimizationLevel')"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    return r.returncode == 0
+
+
 def install_deps():
     ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").is_file() else "0.1.8"
     marker = ROOT / ".colab_deps_ok"
-    if marker.is_file() and marker.read_text(encoding="utf-8").strip() == ver:
+    if marker.is_file() and marker.read_text(encoding="utf-8").strip() == ver and _ort_healthy():
         print(f"[+] Dependencies already up to date (v{ver}).", flush=True)
         return
     print(f"\n[+] Installing ClipawClip v{ver} Python packages...", flush=True)
@@ -59,7 +67,6 @@ def install_deps():
         ["nvidia-smi"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     ).returncode == 0
     if has_gpu:
-        # Colab already ships PyTorch+CUDA, which runs native TorchScript big-lama.pt with ZERO Memcpy overhead!
         has_torch_cuda = False
         try:
             import torch
@@ -67,23 +74,19 @@ def install_deps():
         except Exception:
             pass
         if has_torch_cuda:
-            print("[+] PyTorch CUDA GPU detected! Enabling FP16 big-lama.pt + GPU RapidOCR + NVENC turbo mode...", flush=True)
-            # Also install onnxruntime-gpu so RapidOCR text detection runs on the T4 GPU (~5ms/frame) instead of CPU!
-            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
-            run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu==1.24.4"], check=False)
+            print("[+] PyTorch CUDA GPU detected! Enabling FP16 big-lama.pt + GPU RapidOCR + NVENC...", flush=True)
+            # Cleanly swap onnxruntime -> onnxruntime-gpu (unpinned for Python 3.13 compatibility)
+            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime", "onnxruntime-gpu"], check=False)
+            run([sys.executable, "-m", "pip", "install", "-q", "--force-reinstall", "onnxruntime-gpu"], check=False)
         else:
             print("[+] NVIDIA GPU detected! Enabling CUDA 12 + cuDNN 9 acceleration...", flush=True)
-            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
-            r = run([
-                sys.executable, "-m", "pip", "install", "-q",
-                "onnxruntime-gpu==1.24.4",
-                "nvidia-cuda-runtime-cu12",
-                "nvidia-cublas-cu12",
-                "nvidia-cudnn-cu12",
-                "nvidia-cufft-cu12",
-            ], check=False)
-            if r.returncode != 0:
-                run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu"], check=False)
+            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime", "onnxruntime-gpu"], check=False)
+            run([sys.executable, "-m", "pip", "install", "-q", "--force-reinstall", "onnxruntime-gpu"], check=False)
+        # Safety check: never leave onnxruntime broken or as an empty namespace package
+        if not _ort_healthy():
+            print("[!] Reinstalling standard onnxruntime cleanly...", flush=True)
+            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime-gpu", "onnxruntime"], check=False)
+            run([sys.executable, "-m", "pip", "install", "-q", "--force-reinstall", "onnxruntime"])
     else:
         print("[i] No GPU detected (Tip: Runtime -> Change runtime type -> T4 GPU for 17x faster AI Text Remover).", flush=True)
     marker.write_text(ver, encoding="utf-8")

@@ -4904,7 +4904,8 @@ function drawTextRemove(onlyProgress = false) {
           <button type="button" class="btn primary" style="width:100%;justify-content:center" data-act="tr-process" ${running ? "disabled" : ""}>
             ${ic("eraser")}${running ? "Removing text…" : cur.has_output ? "Re-process video" : "Remove text from video"}
           </button>
-          ${cur.has_output ? `<a class="btn" style="width:100%;justify-content:center;text-decoration:none;border-color:var(--brand-line);color:var(--brand)" href="${cur.output_url}?download=1" download>${ic("down")}Download clean video</a>` : ""}
+          ${running ? `<button type="button" class="btn danger" style="width:100%;justify-content:center" data-act="tr-cancel">${ic("stop")}Cancel removal</button>` : ""}
+          ${cur.has_output && !running ? `<a class="btn" style="width:100%;justify-content:center;text-decoration:none;border-color:var(--brand-line);color:var(--brand)" href="${cur.output_url}?download=1" download>${ic("down")}Download clean video</a>` : ""}
         </div>
       </div>
     </div>
@@ -5569,6 +5570,17 @@ document.addEventListener("click", async e => {
         if (idx >= 0 && r.item) TR.items[idx] = r.item;
         drawTextRemove();
         trEnsurePoll();
+      } catch (err) { toast(err.message, "bad"); }
+      return;
+    }
+    if (a === "tr-cancel") {
+      const cur = trActive(); if (!cur) return;
+      try {
+        const r = await send(`/api/textremove/${cur.id}/cancel`, {});
+        const idx = TR.items.findIndex(x => x.id === cur.id);
+        if (idx >= 0 && r.item) TR.items[idx] = r.item;
+        toast("Text removal cancelled.", "ok");
+        drawTextRemove();
       } catch (err) { toast(err.message, "bad"); }
       return;
     }

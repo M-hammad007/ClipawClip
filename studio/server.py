@@ -1335,6 +1335,16 @@ def process_textremove(tid: str, body: dict = Body(...)):
     return {"item": out, "model": textremove.model_status()}
 
 
+@app.post("/api/textremove/{tid}/cancel")
+def cancel_textremove(tid: str):
+    _need_verified()
+    try:
+        out = textremove.cancel_process(tid)
+    except ValueError:
+        raise HTTPException(404, "Not found")
+    return {"item": out, "model": textremove.model_status()}
+
+
 @app.get("/api/textremove/{tid}/video/{kind}")
 def stream_textremove_video(tid: str, kind: str, download: int = 0):
     if kind not in ("input", "output"):

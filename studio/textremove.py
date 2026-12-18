@@ -1222,6 +1222,21 @@ def start_process(tid: str, boxes: list[dict], mode: str = "hybrid", dilate: int
     return public(m)
 
 
+def cancel_process(tid: str) -> dict:
+    """Cancel an in-progress text removal job cleanly."""
+    m = get(tid)
+    if not m:
+        raise ValueError("Task not found")
+    _cancel_flags.add(tid)
+    if m.get("status") == "running":
+        m["status"] = "ready"
+        m["progress"] = 0
+        m["message"] = "Cancelled."
+        m["error"] = ""
+        _save(m)
+    return public(m)
+
+
 def _run_worker(uid: str, tid: str):
     with ctx.as_user(uid):
         m = get(tid)
