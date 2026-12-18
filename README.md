@@ -11,10 +11,11 @@
 </p>
 
 <p align="center">
+  <img alt="Version 0.1.0" src="https://img.shields.io/badge/Version-v0.1.0-55D927?style=flat-square&labelColor=151715">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-55D927?style=flat-square&logo=python&logoColor=white&labelColor=151715">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-55D927?style=flat-square&logo=fastapi&logoColor=white&labelColor=151715">
   <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-55D927?style=flat-square&logo=nvidia&logoColor=white&labelColor=151715">
-  <img alt="License" src="https://img.shields.io/badge/License-MIT-55D927?style=flat-square&labelColor=151715">
+  <a href="https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/ClipawClip_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
 </p>
 
 ---
@@ -32,6 +33,19 @@ irm https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.ps1 | 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.sh | bash
 ```
+
+### Google Colab (Free T4 GPU — No Local PC Needed)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/ClipawClip_Colab.ipynb)
+
+Or **copy & paste this single card** into any Google Colab cell *(set **Runtime → Change runtime type → T4 GPU**)*:
+
+```python
+!if [ -d /content/ClipawClip/.git ]; then git -C /content/ClipawClip pull --ff-only; else git clone https://github.com/M-hammad007/ClipawClip.git /content/ClipawClip; fi
+!python /content/ClipawClip/colab/run_colab.py
+```
+
+It automatically installs dependencies + CUDA 12 GPU acceleration, opens a free HTTPS Cloudflare tunnel (no account/token needed), and prints your live **`https://....trycloudflare.com/app`** studio link!
 
 > **Note:** On Windows, ClipawClip installs into `C:\ClipawClip` (a short permanent path so speech & AI DLLs never hit Windows' 260-character limit). First run automatically downloads the English speech model (~480 MB) and, when you first use **Remove text**, the LaMa AI inpainting model (~198 MB).
 
@@ -107,10 +121,12 @@ Everything is configured via environment variables (see [`.env.example`](.env.ex
 
 ---
 
-## Testing
+## Testing & Version History
 
 Run the full automated test suite (starts an isolated throwaway copy on a spare port — never touches your real data):
 
 ```bash
 python tests/run.py
 ```
+
+See [CHANGELOG.md](CHANGELOG.md) for version history (current: **`v0.1.0`**).

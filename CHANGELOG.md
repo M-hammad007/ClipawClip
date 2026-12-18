@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to **ClipawClip** are documented here.
+Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
+
+---
+
+## [0.1.0] — 2026-12-19
+
+### Added
+- **Dark Creative Studio UI:** Complete Higgsfield-inspired obsidian (`#090A09` / `#151715`) & Fresh Green (`#55D927`) interface with Space Grotesk + Inter typography, tactile 3D CTA buttons, custom ClipawClip logo, and multi-resolution favicons.
+- **AI Video Text, Subtitle & Watermark Remover (`/app/text-remover`):**
+  - Exact frame-by-frame multi-language text detection via **RapidOCR (PP-OCRv4 DBNet++)** with automatic social watermark logo expansion (TikTok, CapCut, Reels, Shorts, Instagram).
+  - Native-resolution local-patch AI background reconstruction via **LaMa ONNX (`lama_fp32.onnx`)** with 7px Gaussian feathered compositing.
+  - Optical-flow guided temporal stabilization + mask-safe static-scene caching to prevent flicker and ghosting.
+  - Interactive video canvas (drag-to-draw, move, resize boxes, per-box In/Out time ranges), instant **Before / After** split-screen frame preview, 1-click import from finished clips, and bit-exact audio preservation.
+  - Full **NVIDIA CUDA GPU** (`onnxruntime-gpu` + CUDA 12 / cuDNN 9) and **NVENC (`h264_nvenc`)** hardware encoding with automatic CPU fallback.
+- **One-Line Setup & Cloud Launch:**
+  - Windows PowerShell 1-line installer (`install.ps1`) with automatic NVIDIA GPU detection.
+  - macOS & Linux 1-line installer (`install.sh`).
+  - Google Colab GPU launcher (`colab/run_colab.py`) and notebook (`colab/ClipawClip_Colab.ipynb`) with zero-config Cloudflare HTTPS tunnel.
+- **Core Video Clipping & Live Recording Engine:**
+  - YouTube, Twitch, Kick, and local upload clipping (up to `2048 MB` default upload limit).
+  - Live stream rolling-buffer recording and real-time highlight clipping.
+  - Word-by-word captions, custom split-screen facecam/gameplay cropper, Arabic + English speech models, and 1-click posting to YouTube Shorts, Instagram Reels, and TikTok.
+- **Automated Test Suite:** 31 test modules covering permissions, security, uploads, AI services, live recording, and AI text removal (`python tests/run.py`).
