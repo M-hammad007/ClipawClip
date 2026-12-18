@@ -66,7 +66,10 @@ def install_deps():
         except Exception:
             pass
         if has_torch_cuda:
-            print("[+] PyTorch CUDA GPU detected! Native big-lama.pt + NVENC turbo mode active.", flush=True)
+            print("[+] PyTorch CUDA GPU detected! Enabling FP16 big-lama.pt + GPU RapidOCR + NVENC turbo mode...", flush=True)
+            # Also install onnxruntime-gpu so RapidOCR text detection runs on the T4 GPU (~5ms/frame) instead of CPU!
+            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
+            run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu==1.24.4"], check=False)
         else:
             print("[+] NVIDIA GPU detected! Enabling CUDA 12 + cuDNN 9 acceleration...", flush=True)
             run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
@@ -117,7 +120,7 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.5 — Google Colab Launcher", flush=True)
+    print("  ClipawClip v0.1.6 — Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()

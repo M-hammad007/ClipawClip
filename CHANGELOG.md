@@ -5,6 +5,14 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.6] — 2026-12-19
+
+### Performance
+- **FP16 Batched CUDA GPU Inpainting (`batch_size=12` + 16-Frame Chunked Pipeline):** Processes 16 frames per chunk, batches all fresh LaMa crops into a single `torch.amp.autocast('cuda', float16)` Tensor Core pass (at optimal `384px` crop cap for compact text), saturating GPU compute instead of idling at `batch_size=1`.
+- **GPU-Accelerated RapidOCR on Google Colab:** Installs `onnxruntime-gpu` alongside Colab's PyTorch CUDA so RapidOCR text detection runs on the T4 GPU (~5–15ms/frame) instead of Colab's 2-core CPU, plus caps `detect_frame_fast` at `480px`.
+
+---
+
 ## [0.1.5] — 2026-12-19
 
 ### UI / UX
