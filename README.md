@@ -5,7 +5,7 @@
 <h3 align="center">AI Video Clipper, Live Stream Recorder &amp; GPU Video Text Remover</h3>
 
 <p align="center">
-  Turn long videos and live streams into captioned vertical shorts — and erase burned-in subtitles, captions, or watermarks seamlessly with AI.
+  Turn long videos and live streams into captioned vertical shorts - and erase burned-in subtitles, captions, or watermarks seamlessly with AI.
   <br>
   <b>Free, open source, dark creative-studio UI, runs locally or on your own server.</b>
 </p>
@@ -34,7 +34,7 @@ irm https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.ps1 | 
 curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.sh | bash
 ```
 
-### Google Colab (Free T4 GPU — No Local PC Needed)
+### Google Colab (Free T4 GPU - No Local PC Needed)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/ClipawClip_Colab.ipynb)
 
@@ -80,7 +80,7 @@ Configure your AI provider directly in **Settings → AI** (or in `.env`):
 | `ollama` | Local Ollama (no key) | https://ollama.com |
 | `custom` | Any OpenAI-compatible endpoint | Set `PEAKCUT_AI_BASE_URL` |
 
-*No AI key?* ClipawClip still works — clips are picked automatically by audio energy & speech activity.
+*No AI key?* ClipawClip still works - clips are picked automatically by audio energy & speech activity.
 
 ---
 
@@ -97,13 +97,13 @@ pip install -r requirements.txt
 python -m studio.server
 ```
 
-*(Optional — NVIDIA GPU acceleration for AI Text Remover)*:
+*(Optional - NVIDIA GPU acceleration for AI Text Remover)*:
 ```bash
 pip uninstall -y onnxruntime
 pip install onnxruntime-gpu==1.24.4 nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cufft-cu12
 ```
 
-Open **http://127.0.0.1:8765** — no sign-in required on your own machine.
+Open **http://127.0.0.1:8765** - no sign-in required on your own machine.
 
 ---
 
@@ -123,7 +123,7 @@ Everything is configured via environment variables (see [`.env.example`](.env.ex
 
 ## Testing & Version History
 
-Run the full automated test suite (starts an isolated throwaway copy on a spare port — never touches your real data):
+Run the full automated test suite (starts an isolated throwaway copy on a spare port - never touches your real data):
 
 ```bash
 python tests/run.py

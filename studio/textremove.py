@@ -962,12 +962,12 @@ class _TemporalState:
                     interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101,
                 )
 
-            # Case 1: Static background AND mask already cleanly filled — reuse directly (zero flicker, ultra fast!)
+            # Case 1: Static background AND mask already cleanly filled - reuse directly (zero flicker, ultra fast!)
             if self.prev_clean is not None and mask_covered and local_diff < 2.2 and self.static_streak < 30:
                 filled = self.prev_clean[ry1:ry2, rx1:rx2]
                 self.static_streak += 1
                 self.flow_streak = 0
-            # Case 2: Smooth gentle motion AND mask already covered — propagate via fast optical flow for 2-3 frames
+            # Case 2: Smooth gentle motion AND mask already covered - propagate via fast optical flow for 2-3 frames
             elif self.prev_clean is not None and mask_covered and self.prev_gray is not None and 2.2 <= local_diff < 8.5 and self.flow_streak < (2 if is_gpu else 3):
                 try:
                     filled = _warp_prev()
@@ -981,7 +981,7 @@ class _TemporalState:
                 self.flow_streak = 0
                 filled = _lama_inpaint_patch(crop_bgr, crop_msk)
 
-                # Case 3: Motion keyframe — blend LaMa with motion-warped previous patch to kill shimmer
+                # Case 3: Motion keyframe - blend LaMa with motion-warped previous patch to kill shimmer
                 if self.prev_clean is not None and mask_covered and self.prev_gray is not None and 1.8 <= local_diff < 24.0:
                     try:
                         warped_prev = _warp_prev()

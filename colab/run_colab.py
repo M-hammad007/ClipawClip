@@ -1,4 +1,4 @@
-"""ClipawClip — Zero-config Google Colab GPU launcher.
+"""ClipawClip - Zero-config Google Colab GPU launcher.
 
 Installs dependencies (with NVIDIA CUDA 12 GPU acceleration when a Colab GPU is attached),
 opens a free Cloudflare HTTPS tunnel (no account or ngrok token needed), sets PEAKCUT_PUBLIC_URL
@@ -124,7 +124,7 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.8 — Google Colab Launcher", flush=True)
+    print("  ClipawClip v0.1.8 - Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()

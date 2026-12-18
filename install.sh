@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ClipawClip — Complete One-Line macOS & Linux Installer (Dependencies + GPU/CUDA + All AI Models)
+# ClipawClip - Complete One-Line macOS & Linux Installer (Dependencies + GPU/CUDA + All AI Models)
 # Run with:  curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.sh | bash
 set -euo pipefail
 
@@ -8,7 +8,7 @@ INSTALL_DIR="${CLIPAWCLIP_DIR:-$HOME/ClipawClip}"
 
 echo ""
 echo "  ================================================"
-echo "   ClipawClip v0.1.8 — Complete Studio Installer  "
+echo "   ClipawClip v0.1.8 - Complete Studio Installer  "
 echo "  ================================================"
 echo ""
 
@@ -23,7 +23,7 @@ need git "git"
 need python3 "Python 3.10+"
 
 if ! command -v ffmpeg >/dev/null 2>&1; then
-  echo "  [!] ffmpeg not found — attempting automatic install..."
+  echo "  [!] ffmpeg not found - attempting automatic install..."
   if command -v brew >/dev/null 2>&1; then
     brew install ffmpeg
   elif command -v apt-get >/dev/null 2>&1; then

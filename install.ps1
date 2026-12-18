@@ -1,4 +1,4 @@
-﻿# ClipawClip — Complete One-Line Windows Installer (Dependencies + GPU/CUDA + All AI Models)
+﻿# ClipawClip - Complete One-Line Windows Installer (Dependencies + GPU/CUDA + All AI Models)
 # Run with:  irm https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
 
@@ -7,7 +7,7 @@ $InstallDir = if ($env:CLIPAWCLIP_DIR) { $env:CLIPAWCLIP_DIR } else { "C:\Clipaw
 
 Write-Host ""
 Write-Host "  ================================================" -ForegroundColor Green
-Write-Host "   ClipawClip v0.1.8 — Complete Studio Installer  " -ForegroundColor White
+Write-Host "   ClipawClip v0.1.8 - Complete Studio Installer  " -ForegroundColor White
 Write-Host "  ================================================" -ForegroundColor Green
 Write-Host ""
 
