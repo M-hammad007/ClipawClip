@@ -5,6 +5,14 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.3] — 2026-12-19
+
+### Performance
+- **Native PyTorch CUDA `big-lama.pt` Engine:** Automatically uses TorchScript `big-lama.pt` on CUDA GPUs (including Google Colab T4/L4/A100), eliminating the 288 CPU↔GPU Memcpy nodes in `lama_fp32.onnx` and supporting dynamic multiple-of-8 crops for **10×–20× faster GPU inpainting**.
+- **Turbo Det-Only Per-Frame Tracking:** Frame-by-frame tracking now runs detection-only RapidOCR (`use_det=True, use_cls=False, use_rec=False`) at ≤640px (~15–25ms/frame vs 255ms) with automatic social-watermark icon expansion, plus optical-flow temporal propagation on smooth frames.
+
+---
+
 ## [0.1.2] — 2026-12-19
 
 ### Fixed

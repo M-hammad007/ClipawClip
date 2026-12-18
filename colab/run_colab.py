@@ -58,18 +58,28 @@ def install_deps():
         ["nvidia-smi"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     ).returncode == 0
     if has_gpu:
-        print("[+] NVIDIA GPU detected! Enabling CUDA 12 + cuDNN 9 acceleration...", flush=True)
-        run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
-        r = run([
-            sys.executable, "-m", "pip", "install", "-q",
-            "onnxruntime-gpu==1.24.4",
-            "nvidia-cuda-runtime-cu12",
-            "nvidia-cublas-cu12",
-            "nvidia-cudnn-cu12",
-            "nvidia-cufft-cu12",
-        ], check=False)
-        if r.returncode != 0:
-            run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu"], check=False)
+        # Colab already ships PyTorch+CUDA, which runs native TorchScript big-lama.pt with ZERO Memcpy overhead!
+        has_torch_cuda = False
+        try:
+            import torch
+            has_torch_cuda = bool(torch.cuda.is_available())
+        except Exception:
+            pass
+        if has_torch_cuda:
+            print("[+] PyTorch CUDA GPU detected! Native big-lama.pt + NVENC turbo mode active.", flush=True)
+        else:
+            print("[+] NVIDIA GPU detected! Enabling CUDA 12 + cuDNN 9 acceleration...", flush=True)
+            run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime"], check=False)
+            r = run([
+                sys.executable, "-m", "pip", "install", "-q",
+                "onnxruntime-gpu==1.24.4",
+                "nvidia-cuda-runtime-cu12",
+                "nvidia-cublas-cu12",
+                "nvidia-cudnn-cu12",
+                "nvidia-cufft-cu12",
+            ], check=False)
+            if r.returncode != 0:
+                run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu"], check=False)
     else:
         print("[i] No GPU detected (Tip: Runtime -> Change runtime type -> T4 GPU for 17x faster AI Text Remover).", flush=True)
     marker.write_text("ok", encoding="utf-8")
@@ -107,7 +117,7 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.2 — Google Colab Launcher", flush=True)
+    print("  ClipawClip v0.1.3 — Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()
