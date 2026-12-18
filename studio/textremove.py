@@ -567,14 +567,17 @@ def _iou(a: dict, b: dict) -> float:
 
 
 def _same_band(a: dict, b: dict) -> bool:
-    """Group subtitles/captions that appear in the same vertical zone (e.g. changing caption lines)."""
+    """Group only text boxes that genuinely occupy the same tight text slot (prevents oversized union boxes)."""
+    if _iou(a, b) > 0.32:
+        return True
     cy_a = a["y"] + a["h"] * 0.5
     cy_b = b["y"] + b["h"] * 0.5
-    cx_a = a["x"] + a["w"] * 0.5
-    cx_b = b["x"] + b["w"] * 0.5
-    if abs(cy_a - cy_b) < max(a["h"], b["h"]) * 0.9 and abs(cx_a - cx_b) < 0.25:
+    # Same horizontal line & overlapping X span (e.g. changing subtitle words at the same spot)
+    x_overlap = min(a["x"] + a["w"], b["x"] + b["w"]) - max(a["x"], b["x"])
+    min_w = min(a["w"], b["w"])
+    if abs(cy_a - cy_b) < min(a["h"], b["h"]) * 0.65 and min_w > 0 and (x_overlap / min_w) > 0.35:
         return True
-    return _iou(a, b) > 0.25
+    return False
 
 
 def detect_video_regions(tid: str) -> list[dict]:
@@ -630,7 +633,8 @@ def detect_video_regions(tid: str) -> list[dict]:
     # Keep manual boxes the user already drew, replace old auto boxes
     manual = [b for b in (m.get("boxes") or []) if b.get("kind") == "manual"]
     auto_boxes = []
-    pad_x, pad_y = 0.012, 0.010
+    # Razor-tight padding (~0.4% = 2-4px) so each box hugs the exact text with zero wasted area
+    pad_x, pad_y = 0.004, 0.003
     for i, cl in enumerate(clusters):
         x = max(0.0, cl["x"] - pad_x)
         y = max(0.0, cl["y"] - pad_y)
@@ -840,11 +844,23 @@ class _TemporalState:
             return frame_bgr
 
         h, w = frame_bgr.shape[:2]
-        # Dilate mask with smooth elliptical kernel to cover text outlines & drop shadows
+        # Adaptive tight dilation: each connected text region is dilated proportionally to its own height
+        # so small handles/captions aren't over-masked while bold outlined titles still erase cleanly.
         if dilate_px > 0:
-            dk = max(3, (dilate_px * 2 + 1) | 1)
-            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (dk, dk))
-            mask_u8 = cv2.dilate(raw_mask_u8, kernel, iterations=1)
+            num, labels, stats, _ = cv2.connectedComponentsWithStats(raw_mask_u8, connectivity=8)
+            mask_u8 = np.zeros_like(raw_mask_u8)
+            for i in range(1, num):
+                x, y, bw, bh, area = stats[i]
+                if area < 4:
+                    continue
+                local_d = max(2, min(int(dilate_px), int(round(bh * 0.14)) + 2))
+                pad = local_d + 2
+                rx1, ry1 = max(0, x - pad), max(0, y - pad)
+                rx2, ry2 = min(w, x + bw + pad), min(h, y + bh + pad)
+                sub = (labels[ry1:ry2, rx1:rx2] == i).astype(np.uint8) * 255
+                dk = max(3, (local_d * 2 + 1) | 1)
+                sub_d = cv2.dilate(sub, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (dk, dk)), iterations=1)
+                mask_u8[ry1:ry2, rx1:rx2] = np.maximum(mask_u8[ry1:ry2, rx1:rx2], sub_d)
         else:
             mask_u8 = raw_mask_u8
 
@@ -970,11 +986,25 @@ def _build_frame_mask(
         y2 = int(max(y1 + 1, min(h, round((float(b["y"]) + float(b["h"])) * h))))
         cv2.rectangle(mask, (x1, y1), (x2, y2), 255, -1)
 
-    # 2. If auto or hybrid mode, add tight OCR text polygons for this frame
+    # 2. If auto or hybrid mode, add tight OCR text polygons with proportional height-aware padding
+    # (small text gets a tight 3-4px margin; large bold titles get enough margin for their drop shadow)
     if mode in ("auto", "hybrid") and cached_ocr_polys:
         for pts in cached_ocr_polys:
-            arr = np.array(pts, dtype=np.int32).reshape((-1, 1, 2))
-            cv2.fillPoly(mask, [arr], 255)
+            arr = np.array(pts, dtype=np.float32).reshape((-1, 2))
+            ys = arr[:, 1]
+            xs = arr[:, 0]
+            bh = max(4.0, float(ys.max() - ys.min()))
+            bw = max(4.0, float(xs.max() - xs.min()))
+            # Tight proportional expansion: ~8% of text height vertically, ~5% horizontally (capped cleanly)
+            pad_y = max(1.5, min(6.0, bh * 0.09))
+            pad_x = max(2.0, min(8.0, bh * 0.12))
+            cx, cy = float(xs.mean()), float(ys.mean())
+            sx = (bw + 2.0 * pad_x) / bw
+            sy = (bh + 2.0 * pad_y) / bh
+            exp = np.stack([(arr[:, 0] - cx) * sx + cx, (arr[:, 1] - cy) * sy + cy], axis=1)
+            exp[:, 0] = np.clip(exp[:, 0], 0, w - 1)
+            exp[:, 1] = np.clip(exp[:, 1], 0, h - 1)
+            cv2.fillPoly(mask, [exp.astype(np.int32).reshape((-1, 1, 2))], 255)
 
     return mask
 

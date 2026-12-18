@@ -5,6 +5,15 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.4] — 2026-12-19
+
+### Improved
+- **Optimal Text-Hugging Boxes & Adaptive Masking (`studio/textremove.py`):**
+  - Tightened auto-detected region clustering and padding (~2–4px) so boxes hug the exact text instead of creating oversized rectangles.
+  - Per-region height-proportional masking & dilation: small handles/captions get tight ~3–4px margins while large bold titles get enough halo to cover thick outlines and drop shadows—preserving maximum untouched background pixels for cleaner, sharper inpainting.
+
+---
+
 ## [0.1.3] — 2026-12-19
 
 ### Performance
