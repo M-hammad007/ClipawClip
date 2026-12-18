@@ -120,7 +120,7 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.6 — Google Colab Launcher", flush=True)
+    print("  ClipawClip v0.1.7 — Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()

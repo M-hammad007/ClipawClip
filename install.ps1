@@ -7,7 +7,7 @@ $InstallDir = if ($env:CLIPAWCLIP_DIR) { $env:CLIPAWCLIP_DIR } else { "C:\Clipaw
 
 Write-Host ""
 Write-Host "  ================================================" -ForegroundColor Green
-Write-Host "   ClipawClip v0.1.1 — Complete Studio Installer  " -ForegroundColor White
+Write-Host "   ClipawClip v0.1.7 — Complete Studio Installer  " -ForegroundColor White
 Write-Host "  ================================================" -ForegroundColor Green
 Write-Host ""
 
@@ -65,8 +65,9 @@ try {
 } catch {}
 
 if ($HasNvidia) {
-    Write-Host "  [+] NVIDIA GPU detected! Installing CUDA 12 + cuDNN 9 GPU acceleration..." -ForegroundColor Green
+    Write-Host "  [+] NVIDIA GPU detected! Installing PyTorch CUDA (FP16 Tensor Cores) + GPU RapidOCR..." -ForegroundColor Green
     & $Py -m pip uninstall -y onnxruntime 2>$null | Out-Null
+    & $Py -m pip install torch --index-url https://download.pytorch.org/whl/cu128
     & $Py -m pip install onnxruntime-gpu==1.24.4 nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cufft-cu12
 } else {
     $GpuNames = (Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "

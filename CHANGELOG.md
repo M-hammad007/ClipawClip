@@ -5,6 +5,14 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.7] — 2026-12-19
+
+### Performance
+- **Laptop & Desktop GPU Turbo Support (`install.ps1`, `install.sh`):** Windows and Linux 1-line installers now automatically install **PyTorch CUDA (`cu128`, supporting RTX 20/30/40/50 series)** alongside `onnxruntime-gpu` whenever an NVIDIA GPU is detected—bringing the full FP16 batched `big-lama.pt` + GPU RapidOCR + NVENC turbo pipeline to every local laptop & desktop, not just Colab.
+- **macOS Apple Silicon Support (`install.sh`):** Auto-detects M1/M2/M3/M4 Macs and installs PyTorch Metal (MPS) support.
+
+---
+
 ## [0.1.6] — 2026-12-19
 
 ### Performance

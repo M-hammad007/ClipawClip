@@ -8,7 +8,7 @@ INSTALL_DIR="${CLIPAWCLIP_DIR:-$HOME/ClipawClip}"
 
 echo ""
 echo "  ================================================"
-echo "   ClipawClip v0.1.1 — Complete Studio Installer  "
+echo "   ClipawClip v0.1.7 — Complete Studio Installer  "
 echo "  ================================================"
 echo ""
 
@@ -53,13 +53,17 @@ echo "  [+] Installing ClipawClip Python dependencies..."
 "$PY" -m pip install --upgrade pip --quiet
 "$PY" -m pip install -r requirements.txt
 
-# Auto-detect NVIDIA GPU on Linux and enable CUDA 12 + cuDNN 9 acceleration
+# Auto-detect NVIDIA GPU (Linux) or Apple Silicon (macOS) for GPU-accelerated AI Text Remover
 if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then
-  echo "  [+] NVIDIA GPU detected! Installing CUDA 12 + cuDNN 9 GPU acceleration..."
+  echo "  [+] NVIDIA GPU detected! Installing PyTorch CUDA (FP16 Tensor Cores) + GPU RapidOCR..."
   "$PY" -m pip uninstall -y onnxruntime >/dev/null 2>&1 || true
+  "$PY" -m pip install torch --index-url https://download.pytorch.org/whl/cu128
   "$PY" -m pip install onnxruntime-gpu==1.24.4 nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cufft-cu12
+elif [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
+  echo "  [+] Apple Silicon detected! Installing PyTorch Metal (MPS) GPU acceleration..."
+  "$PY" -m pip install torch
 else
-  echo "  [i] Running in CPU mode (NVIDIA CUDA GPU not detected)."
+  echo "  [i] Running in CPU mode (NVIDIA/Apple GPU not detected)."
 fi
 
 # Pre-download ALL AI models right now (English Speech + LaMa Text Remover + RapidOCR)
