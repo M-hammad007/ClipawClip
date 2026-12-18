@@ -1,0 +1,1025 @@
+"""AI video text, subtitle and watermark removal.
+
+Combines:
+1. RapidOCR (PP-OCRv4 DBNet++ ONNX) for automatic multi-language text detection.
+2. LaMa (Large Mask Inpainting, Fourier convolutions in ONNX) on tight native-resolution crops so
+   erased areas match surrounding textures with zero loss of video sharpness.
+3. Optical-flow guided temporal stabilization + static-background caching so moving scenes don't
+   flicker and static scenes process rapidly.
+4. Gaussian feathered boundary compositing and FFmpeg H.264 + bit-exact audio copy.
+
+The LaMa model (~198 MB) is downloaded once on first use into MODELS_DIR/lama/lama_fp32.onnx.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from . import config, ctx, media
+
+LAMA_URL = config.env("PEAKCUT_LAMA_URL") or "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+LAMA_DIR = config.MODELS_DIR / "lama"
+LAMA_PATH = LAMA_DIR / "lama_fp32.onnx"
+LAMA_SIZE_MB = 198
+WAIT = 60
+
+_model_lock = threading.Lock()
+model_state = {"doing": False, "percent": 0, "error": ""}
+
+_lama_lock = threading.Lock()
+_lama_sess = None
+_lama_meta: dict = {}
+
+_ocr_lock = threading.Lock()
+_ocr_engine = None
+
+_tasks_lock = threading.Lock()
+_active_threads: dict[str, threading.Thread] = {}
+_cancel_flags: set[str] = set()
+_cuda_preloaded = False
+_nvenc_ok: bool | None = None
+
+
+def _preload_cuda_dlls():
+    """Register pip-installed nvidia/*/bin DLL folders on Windows so CUDAExecutionProvider works out of the box."""
+    global _cuda_preloaded
+    if _cuda_preloaded:
+        return
+    _cuda_preloaded = True
+    try:
+        import onnxruntime as ort
+        if hasattr(ort, "preload_dlls"):
+            try:
+                ort.preload_dlls()
+            except Exception:
+                pass
+    except Exception:
+        pass
+    try:
+        import sys
+        sp = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
+        if sp.is_dir():
+            extra = []
+            for b in sp.glob("*/bin"):
+                if b.is_dir():
+                    s = str(b)
+                    extra.append(s)
+                    if hasattr(os, "add_dll_directory"):
+                        try:
+                            os.add_dll_directory(s)
+                        except OSError:
+                            pass
+            if extra:
+                os.environ["PATH"] = os.pathsep.join(extra) + os.pathsep + os.environ.get("PATH", "")
+    except Exception:
+        pass
+
+
+def _has_nvenc() -> bool:
+    """Check once whether FFmpeg + this NVIDIA GPU can encode with h264_nvenc."""
+    global _nvenc_ok
+    if _nvenc_ok is not None:
+        return _nvenc_ok
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error",
+             "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1",
+             "-c:v", "h264_nvenc", "-f", "null", "-"],
+            capture_output=True, timeout=8,
+        )
+        _nvenc_ok = (r.returncode == 0)
+    except Exception:
+        _nvenc_ok = False
+    return _nvenc_ok
+
+
+# ================================================================ model management
+def lama_ready() -> bool:
+    return LAMA_PATH.is_file() and LAMA_PATH.stat().st_size > 50_000_000
+
+
+def model_status() -> dict:
+    provider = "CPU"
+    try:
+        _preload_cuda_dlls()
+        if _lama_meta.get("provider"):
+            p = _lama_meta["provider"]
+            provider = "CUDA GPU" if "CUDA" in p else "CPU"
+        else:
+            import onnxruntime as ort
+            provs = ort.get_available_providers()
+            if "CUDAExecutionProvider" in provs:
+                provider = "CUDA GPU"
+    except Exception:
+        pass
+    return {
+        "ready": lama_ready(),
+        "doing": bool(model_state["doing"]),
+        "percent": int(model_state["percent"]),
+        "error": str(model_state["error"] or ""),
+        "size_mb": LAMA_SIZE_MB,
+        "provider": provider,
+    }
+
+
+def ensure_lama(start: bool = True) -> Path:
+    """Download lama_fp32.onnx once into MODELS_DIR/lama, atomically."""
+    if lama_ready():
+        return LAMA_PATH
+    if not start:
+        while model_state["doing"] and not lama_ready():
+            time.sleep(0.5)
+        if lama_ready():
+            return LAMA_PATH
+        raise RuntimeError("The AI text-removal model isn't downloaded yet.")
+    with _model_lock:
+        if lama_ready():
+            return LAMA_PATH
+        LAMA_DIR.mkdir(parents=True, exist_ok=True)
+        part = LAMA_DIR / "lama_fp32.onnx.part"
+        model_state.update(doing=True, percent=0, error="")
+        print(f"\n  Downloading the AI text-removal model (one time, about {LAMA_SIZE_MB} MB)...\n", flush=True)
+        try:
+            req = urllib.request.Request(LAMA_URL, headers={"User-Agent": "ClipawClip"})
+            with urllib.request.urlopen(req, timeout=WAIT) as r, open(part, "wb") as f:
+                total = int(r.headers.get("Content-Length") or 0)
+                got = 0
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+                    got += len(chunk)
+                    if total > 0:
+                        model_state["percent"] = min(99, got * 100 // total)
+            part.replace(LAMA_PATH)
+            model_state.update(doing=False, percent=100, error="")
+            print("  AI text-removal model ready.\n", flush=True)
+            return LAMA_PATH
+        except Exception as e:
+            part.unlink(missing_ok=True)
+            model_state.update(doing=False, percent=0, error=str(e))
+            raise RuntimeError(f"Could not download the AI text-removal model: {e}") from e
+
+
+def _get_lama():
+    global _lama_sess, _lama_meta
+    if _lama_sess is not None:
+        return _lama_sess, _lama_meta
+    with _lama_lock:
+        if _lama_sess is not None:
+            return _lama_sess, _lama_meta
+        _preload_cuda_dlls()
+        import onnxruntime as ort
+        path = ensure_lama(start=True)
+        avail = ort.get_available_providers()
+        # Try CUDA GPU first (with memory-efficient arena), then CPU fallback
+        candidates = []
+        if "CUDAExecutionProvider" in avail:
+            cuda_opts = {
+                "device_id": 0,
+                "arena_extend_strategy": "kSameAsRequested",
+                "cudnn_conv_algo_search": "HEURISTIC",
+                "do_copy_in_default_stream": True,
+            }
+            candidates.append([("CUDAExecutionProvider", cuda_opts), "CPUExecutionProvider"])
+        candidates.append(["CPUExecutionProvider"])
+
+        opts = ort.SessionOptions()
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        last_err = None
+        for provs in candidates:
+            try:
+                sess = ort.InferenceSession(str(path), sess_options=opts, providers=provs)
+                ins = sess.get_inputs()
+                img_in, msk_in = ins[0], ins[1]
+                shape = img_in.shape
+                h = int(shape[2]) if len(shape) == 4 and isinstance(shape[2], int) and shape[2] > 0 else 512
+                w = int(shape[3]) if len(shape) == 4 and isinstance(shape[3], int) and shape[3] > 0 else 512
+                active_prov = sess.get_providers()[0] if sess.get_providers() else "CPUExecutionProvider"
+                # Warmup check so a broken GPU operator falls back cleanly to CPU
+                if active_prov != "CPUExecutionProvider":
+                    sess.run(None, {
+                        img_in.name: np.zeros((1, 3, h, w), dtype=np.float32),
+                        msk_in.name: np.zeros((1, 1, h, w), dtype=np.float32),
+                    })
+                _lama_meta = {
+                    "image_name": img_in.name,
+                    "mask_name": msk_in.name,
+                    "h": h,
+                    "w": w,
+                    "provider": active_prov,
+                }
+                _lama_sess = sess
+                return _lama_sess, _lama_meta
+            except Exception as e:
+                last_err = e
+        raise RuntimeError(f"Could not initialize LaMa model: {last_err}")
+
+
+def _get_ocr():
+    global _ocr_engine
+    if _ocr_engine is not None:
+        return _ocr_engine
+    with _ocr_lock:
+        if _ocr_engine is not None:
+            return _ocr_engine
+        _preload_cuda_dlls()
+        from rapidocr_onnxruntime import RapidOCR
+        use_cuda = False
+        try:
+            import onnxruntime as ort
+            use_cuda = "CUDAExecutionProvider" in ort.get_available_providers()
+        except Exception:
+            pass
+        try:
+            _ocr_engine = RapidOCR(det_use_cuda=use_cuda, cls_use_cuda=use_cuda, rec_use_cuda=use_cuda) if use_cuda else RapidOCR()
+        except Exception:
+            _ocr_engine = RapidOCR()
+        return _ocr_engine
+
+
+# ================================================================ storage & task state
+def _root() -> Path:
+    d = config.user_dir(ctx.uid()) / "textremove"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _tdir(tid: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9]{8,24}", tid or ""):
+        raise ValueError("bad task id")
+    return _root() / tid
+
+
+def _meta_path(tid: str) -> Path:
+    return _tdir(tid) / "meta.json"
+
+
+_io_lock = threading.Lock()
+
+
+def _save(meta: dict) -> dict:
+    p = _meta_path(meta["id"])
+    p.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(meta, indent=1)
+    with _io_lock:
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(data, encoding="utf-8")
+        for attempt in range(10):
+            try:
+                tmp.replace(p)
+                break
+            except PermissionError:
+                if attempt == 9:
+                    p.write_text(data, encoding="utf-8")
+                    tmp.unlink(missing_ok=True)
+                else:
+                    time.sleep(0.05 * (attempt + 1))
+    ctx.bump()
+    return meta
+
+
+def get(tid: str) -> dict | None:
+    try:
+        p = _meta_path(tid)
+    except ValueError:
+        return None
+    if not p.is_file():
+        return None
+    for attempt in range(5):
+        try:
+            with _io_lock:
+                return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            if attempt == 4:
+                return None
+            time.sleep(0.03)
+    return None
+
+
+def list_all() -> list[dict]:
+    items = []
+    for d in _root().iterdir():
+        if not d.is_dir():
+            continue
+        m = get(d.name)
+        if m:
+            items.append(m)
+    items.sort(key=lambda x: x.get("created", 0), reverse=True)
+    return items
+
+
+def public(m: dict) -> dict:
+    d = _tdir(m["id"])
+    has_out = (d / "output.mp4").is_file()
+    has_thumb = (d / "thumb.jpg").is_file()
+    return {
+        "id": m["id"],
+        "name": m.get("name") or "video.mp4",
+        "status": m.get("status") or "ready",
+        "progress": int(m.get("progress") or 0),
+        "message": m.get("message") or "",
+        "error": m.get("error") or "",
+        "width": int(m.get("width") or 0),
+        "height": int(m.get("height") or 0),
+        "fps": float(m.get("fps") or 30.0),
+        "duration": float(m.get("duration") or 0.0),
+        "boxes": m.get("boxes") or [],
+        "mode": m.get("mode") or "hybrid",
+        "dilate": int(m.get("dilate") or 8),
+        "created": float(m.get("created") or 0),
+        "has_output": has_out,
+        "input_url": f"/api/textremove/{m['id']}/video/input",
+        "output_url": f"/api/textremove/{m['id']}/video/output" if has_out else None,
+        "thumb_url": f"/api/textremove/{m['id']}/thumb" if has_thumb else None,
+    }
+
+
+def _probe_video(path: Path) -> tuple[int, int, float, float]:
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        raise ValueError("Could not read that video file.")
+    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
+    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+    fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
+    frames = float(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0.0)
+    cap.release()
+    if fps <= 0 or fps > 240:
+        fps = 30.0
+    dur = frames / fps if frames > 0 else 0.0
+    if dur <= 0:
+        try:
+            info = media.probe(path)
+            dur = float(info.get("duration") or 0.0)
+            w = w or int(info.get("width") or 0)
+            h = h or int(info.get("height") or 0)
+        except Exception:
+            pass
+    if w <= 0 or h <= 0:
+        raise ValueError("That file doesn't appear to have a valid video stream.")
+    return w, h, fps, dur
+
+
+def _write_thumb(src: Path, dst: Path):
+    cap = cv2.VideoCapture(str(src))
+    if not cap.isOpened():
+        return
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    if total > 10:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, min(total // 4, 30))
+    ok, frame = cap.read()
+    cap.release()
+    if not ok or frame is None:
+        return
+    h, w = frame.shape[:2]
+    scale = min(1.0, 480.0 / max(w, h))
+    if scale < 1.0:
+        frame = cv2.resize(frame, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(str(dst), frame, [cv2.IMWRITE_JPEG_QUALITY, 82])
+
+
+def create_from_file(src_path: Path, name: str, move: bool = False) -> dict:
+    tid = os.urandom(6).hex()
+    d = _tdir(tid)
+    d.mkdir(parents=True, exist_ok=True)
+    dst = d / "input.mp4"
+    if move:
+        shutil.move(str(src_path), str(dst))
+    else:
+        shutil.copy2(str(src_path), str(dst))
+    try:
+        w, h, fps, dur = _probe_video(dst)
+    except Exception:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+    _write_thumb(dst, d / "thumb.jpg")
+    meta = {
+        "id": tid,
+        "name": name or "video.mp4",
+        "status": "ready",
+        "progress": 0,
+        "message": "Ready. Run Auto-detect or draw boxes over text.",
+        "error": "",
+        "width": w,
+        "height": h,
+        "fps": round(fps, 3),
+        "duration": round(dur, 2),
+        "boxes": [],
+        "mode": "hybrid",
+        "dilate": 8,
+        "created": time.time(),
+    }
+    return _save(meta)
+
+
+def delete_task(tid: str) -> bool:
+    m = get(tid)
+    if not m:
+        return False
+    _cancel_flags.add(tid)
+    d = _tdir(tid)
+    shutil.rmtree(d, ignore_errors=True)
+    ctx.bump()
+    return True
+
+
+# ================================================================ OCR text detection
+def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list[dict]:
+    """Run RapidOCR on a single BGR frame and return polygons + text."""
+    ocr = _get_ocr()
+    res, _ = ocr(frame_bgr)
+    out = []
+    if not res:
+        return out
+    h, w = frame_bgr.shape[:2]
+    for item in res:
+        pts, txt, score = item[0], str(item[1] or "").strip(), float(item[2] or 0.0)
+        if score < min_conf or not txt:
+            continue
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        px1, py1, px2, py2 = float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys))
+        # Social watermarks like "TikTok" have a square logo icon immediately to the left of the text:
+        # expand left automatically so the logo mark is erased cleanly along with the word.
+        low = txt.lower().replace(" ", "")
+        if any(k in low for k in ("tiktok", "capcut", "shorts", "reels", "instagram")):
+            bh = py2 - py1
+            icon_pad = bh * 1.15
+            px1 = max(0.0, px1 - icon_pad)
+            pts = [[px1, py1], [px2, py1], [px2, py2], [px1, py2]]
+        x1 = max(0.0, px1 / w)
+        y1 = max(0.0, py1 / h)
+        x2 = min(1.0, px2 / w)
+        y2 = min(1.0, py2 / h)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        out.append({
+            "pts": [[float(p[0]), float(p[1])] for p in pts],
+            "x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1,
+            "text": txt,
+            "score": score,
+        })
+    return out
+
+
+def _iou(a: dict, b: dict) -> float:
+    ax1, ay1, ax2, ay2 = a["x"], a["y"], a["x"] + a["w"], a["y"] + a["h"]
+    bx1, by1, bx2, by2 = b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]
+    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
+    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
+    iw, ih = max(0.0, ix2 - ix1), max(0.0, iy2 - iy1)
+    inter = iw * ih
+    if inter <= 0:
+        return 0.0
+    union = a["w"] * a["h"] + b["w"] * b["h"] - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _same_band(a: dict, b: dict) -> bool:
+    """Group subtitles/captions that appear in the same vertical zone (e.g. changing caption lines)."""
+    cy_a = a["y"] + a["h"] * 0.5
+    cy_b = b["y"] + b["h"] * 0.5
+    cx_a = a["x"] + a["w"] * 0.5
+    cx_b = b["x"] + b["w"] * 0.5
+    if abs(cy_a - cy_b) < max(a["h"], b["h"]) * 0.9 and abs(cx_a - cx_b) < 0.25:
+        return True
+    return _iou(a, b) > 0.25
+
+
+def detect_video_regions(tid: str) -> list[dict]:
+    """Sample keyframes across the video and cluster detected text into toggleable regions."""
+    m = get(tid)
+    if not m:
+        raise ValueError("Task not found")
+    src = _tdir(tid) / "input.mp4"
+    cap = cv2.VideoCapture(str(src))
+    if not cap.isOpened():
+        raise ValueError("Could not open video")
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    fps = float(m.get("fps") or 30.0)
+    dur = float(m.get("duration") or (total / fps if fps > 0 else 0.0))
+
+    # Sample up to 14 evenly spaced frames across the clip
+    n_samples = min(max(4, int(dur * 1.2)), 14)
+    sample_indices = sorted({int(i * max(1, total - 1) / max(1, n_samples - 1)) for i in range(n_samples)})
+
+    clusters: list[dict] = []
+    for idx in sample_indices:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            continue
+        t = idx / fps
+        dets = detect_frame_polygons(frame)
+        for det in dets:
+            matched = None
+            for cl in clusters:
+                if _same_band(cl, det):
+                    matched = cl
+                    break
+            if matched:
+                x1 = min(matched["x"], det["x"])
+                y1 = min(matched["y"], det["y"])
+                x2 = max(matched["x"] + matched["w"], det["x"] + det["w"])
+                y2 = max(matched["y"] + matched["h"], det["y"] + det["h"])
+                matched["x"], matched["y"], matched["w"], matched["h"] = x1, y1, x2 - x1, y2 - y1
+                matched["hits"] += 1
+                matched["t_min"] = min(matched["t_min"], t)
+                matched["t_max"] = max(matched["t_max"], t)
+                if det["text"] not in matched["texts"] and len(matched["texts"]) < 4:
+                    matched["texts"].append(det["text"])
+            else:
+                clusters.append({
+                    "x": det["x"], "y": det["y"], "w": det["w"], "h": det["h"],
+                    "hits": 1, "t_min": t, "t_max": t,
+                    "texts": [det["text"]],
+                })
+    cap.release()
+
+    # Keep manual boxes the user already drew, replace old auto boxes
+    manual = [b for b in (m.get("boxes") or []) if b.get("kind") == "manual"]
+    auto_boxes = []
+    pad_x, pad_y = 0.012, 0.010
+    for i, cl in enumerate(clusters):
+        x = max(0.0, cl["x"] - pad_x)
+        y = max(0.0, cl["y"] - pad_y)
+        w = min(1.0 - x, cl["w"] + 2 * pad_x)
+        h = min(1.0 - y, cl["h"] + 2 * pad_y)
+        label = " / ".join(cl["texts"][:2])
+        if len(label) > 36:
+            label = label[:35] + "…"
+        # If seen across multiple samples or long span, default to full video so no subtitle flickers through
+        full_video = cl["hits"] >= 2 or (cl["t_max"] - cl["t_min"]) >= dur * 0.35
+        auto_boxes.append({
+            "id": f"auto_{os.urandom(3).hex()}",
+            "kind": "auto",
+            "label": label or f"Text {i + 1}",
+            "x": round(x, 4),
+            "y": round(y, 4),
+            "w": round(w, 4),
+            "h": round(h, 4),
+            "start": 0.0 if full_video else round(max(0.0, cl["t_min"] - 0.5), 2),
+            "end": round(dur, 2) if full_video else round(min(dur, cl["t_max"] + 0.5), 2),
+            "enabled": True,
+        })
+
+    m["boxes"] = manual + auto_boxes
+    m["message"] = (
+        f"Found {len(auto_boxes)} text region{'s' if len(auto_boxes) != 1 else ''}. Toggle any off or draw more."
+        if auto_boxes else "No text was auto-detected. Draw a box directly on the video to erase any overlay."
+    )
+    _save(m)
+    return m["boxes"]
+
+
+# ================================================================ LaMa local-patch inpainting
+def _lama_inpaint_patch(patch_bgr: np.ndarray, mask_u8: np.ndarray) -> np.ndarray:
+    """Run LaMa ONNX on a single BGR patch and binary mask (255 = erase)."""
+    sess, meta = _get_lama()
+    th, tw = meta["h"], meta["w"]
+    ph, pw = patch_bgr.shape[:2]
+
+    rgb = cv2.cvtColor(patch_bgr, cv2.COLOR_BGR2RGB)
+    if (ph, pw) != (th, tw):
+        rgb_in = cv2.resize(rgb, (tw, th), interpolation=cv2.INTER_AREA if ph > th else cv2.INTER_CUBIC)
+        msk_in = cv2.resize(mask_u8, (tw, th), interpolation=cv2.INTER_NEAREST)
+    else:
+        rgb_in = rgb
+        msk_in = mask_u8
+
+    img_t = (rgb_in.astype(np.float32) / 255.0).transpose(2, 0, 1)[None, ...]
+    msk_t = (msk_in > 127).astype(np.float32)[None, None, ...]
+
+    out = sess.run(None, {meta["image_name"]: img_t, meta["mask_name"]: msk_t})[0][0]
+    # LaMa ONNX models output either [0, 255] or [0, 1]; handle both cleanly
+    if float(out.max()) <= 1.5:
+        out = out * 255.0
+    out_rgb = np.clip(out, 0, 255).astype(np.uint8).transpose(1, 2, 0)
+    out_bgr = cv2.cvtColor(out_rgb, cv2.COLOR_RGB2BGR)
+    if (ph, pw) != (th, tw):
+        out_bgr = cv2.resize(out_bgr, (pw, ph), interpolation=cv2.INTER_LANCZOS4)
+    return out_bgr
+
+
+def _mask_clusters(mask_u8: np.ndarray, merge_dist: int = 44) -> list[tuple[int, int, int, int]]:
+    """Find merged bounding boxes of white regions in mask_u8."""
+    if not np.any(mask_u8):
+        return []
+    # Dilate temporarily to merge nearby words/letters into cohesive context clusters
+    k = max(3, merge_dist | 1)
+    merged = cv2.dilate(mask_u8, np.ones((k, k), np.uint8), iterations=1)
+    num, _, stats, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
+    boxes = []
+    for i in range(1, num):
+        x, y, w, h, area = stats[i]
+        if area < 4:
+            continue
+        boxes.append((int(x), int(y), int(x + w), int(y + h)))
+    return boxes
+
+
+def _context_crop_rect(box: tuple[int, int, int, int], img_w: int, img_h: int, target: int = 512) -> tuple[int, int, int, int]:
+    """Compute a generous square context window around `box` at native resolution (<= target when possible)."""
+    x1, y1, x2, y2 = box
+    bw, bh = x2 - x1, y2 - y1
+    cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+    # Give LaMa rich surrounding context (~2.4x mask span), at least 256px and preferring native 512px
+    side = max(bw, bh)
+    win = int(max(256, min(max(side * 2.4, 384), max(img_w, img_h))))
+    if side <= target - 96:
+        win = min(win, target)
+    win = min(win, img_w, img_h) if min(img_w, img_h) >= max(bw, bh) else max(bw + 64, bh + 64)
+    win_w = min(img_w, max(win, bw + 64))
+    win_h = min(img_h, max(win, bh + 64))
+
+    rx1 = max(0, min(cx - win_w // 2, img_w - win_w))
+    ry1 = max(0, min(cy - win_h // 2, img_h - win_h))
+    return int(rx1), int(ry1), int(rx1 + win_w), int(ry1 + win_h)
+
+
+def _feather_blend(orig: np.ndarray, filled: np.ndarray, mask_u8: np.ndarray, feather_px: int = 5) -> np.ndarray:
+    """Seamlessly composite `filled` onto `orig` using a soft Gaussian feathered alpha border."""
+    # Ensure full opacity inside the dilated mask, feather smoothly outside
+    alpha = (mask_u8 > 127).astype(np.float32)
+    k = max(3, (feather_px * 2) | 1)
+    # Slightly expand alpha outward for smooth transition without shrinking the erased core
+    outer = cv2.dilate(mask_u8, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (feather_px + 2, feather_px + 2)))
+    soft = cv2.GaussianBlur(outer.astype(np.float32) / 255.0, (k, k), 0)
+    alpha = np.maximum(alpha, soft)[..., None]
+    out = orig.astype(np.float32) * (1.0 - alpha) + filled.astype(np.float32) * alpha
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+class _TemporalState:
+    """Optical-flow guided temporal stabilization + static-scene cache per crop region."""
+    def __init__(self):
+        self.prev_frame: np.ndarray | None = None
+        self.prev_gray: np.ndarray | None = None
+        self.prev_clean: np.ndarray | None = None
+        self.prev_mask: np.ndarray | None = None
+        self.static_streak: int = 0
+        self.flow_streak: int = 0
+
+    def inpaint_frame(self, frame_bgr: np.ndarray, raw_mask_u8: np.ndarray, dilate_px: int = 8) -> np.ndarray:
+        if not np.any(raw_mask_u8):
+            self.prev_frame = frame_bgr
+            self.prev_gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+            self.prev_clean = frame_bgr
+            self.prev_mask = None
+            self.static_streak = 0
+            self.flow_streak = 0
+            return frame_bgr
+
+        h, w = frame_bgr.shape[:2]
+        # Dilate mask with smooth elliptical kernel to cover text outlines & drop shadows
+        if dilate_px > 0:
+            dk = max(3, (dilate_px * 2 + 1) | 1)
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (dk, dk))
+            mask_u8 = cv2.dilate(raw_mask_u8, kernel, iterations=1)
+        else:
+            mask_u8 = raw_mask_u8
+
+        result = frame_bgr.copy()
+        curr_gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        is_gpu = "CUDA" in str(_lama_meta.get("provider") or "")
+
+        # Compute scene difference outside mask to detect static scenes vs motion vs scene cuts
+        scene_diff = 999.0
+        if self.prev_gray is not None and self.prev_gray.shape == curr_gray.shape:
+            inv = (mask_u8 == 0)
+            if np.any(inv):
+                scene_diff = float(np.mean(np.abs(curr_gray[inv].astype(np.float32) - self.prev_gray[inv].astype(np.float32))))
+
+        clusters = _mask_clusters(mask_u8, merge_dist=44)
+        for box in clusters:
+            rx1, ry1, rx2, ry2 = _context_crop_rect(box, w, h, target=512)
+            crop_bgr = frame_bgr[ry1:ry2, rx1:rx2]
+            crop_msk = mask_u8[ry1:ry2, rx1:rx2]
+
+            # Local background difference inside this crop + check if mask is covered by previous clean frame
+            local_diff = scene_diff
+            mask_covered = False
+            if self.prev_gray is not None and self.prev_gray.shape == curr_gray.shape:
+                inv_c = (crop_msk == 0)
+                if np.any(inv_c):
+                    p_g = self.prev_gray[ry1:ry2, rx1:rx2]
+                    c_g = curr_gray[ry1:ry2, rx1:rx2]
+                    local_diff = float(np.mean(np.abs(c_g[inv_c].astype(np.float32) - p_g[inv_c].astype(np.float32))))
+                if self.prev_mask is not None and self.prev_mask.shape == mask_u8.shape:
+                    prev_crop_msk = self.prev_mask[ry1:ry2, rx1:rx2]
+                    # Safe to reuse prev_clean only if every pixel masked now was already clean in prev_clean
+                    mask_covered = not np.any((crop_msk > 127) & (prev_crop_msk <= 127))
+
+            # Helper to warp previous clean crop via fast Farneback optical flow
+            def _warp_prev():
+                p_g = self.prev_gray[ry1:ry2, rx1:rx2]
+                c_g = curr_gray[ry1:ry2, rx1:rx2]
+                ch, cw = c_g.shape[:2]
+                sw, sh = max(32, cw // 2), max(32, ch // 2)
+                flow_small = cv2.calcOpticalFlowFarneback(
+                    cv2.resize(c_g, (sw, sh)),
+                    cv2.resize(p_g, (sw, sh)),
+                    None, 0.5, 2, 13, 2, 5, 1.1, 0,
+                )
+                flow = cv2.resize(flow_small, (cw, ch)) * 2.0
+                grid_x, grid_y = np.meshgrid(np.arange(cw, dtype=np.float32), np.arange(ch, dtype=np.float32))
+                return cv2.remap(
+                    self.prev_clean[ry1:ry2, rx1:rx2], grid_x + flow[..., 0], grid_y + flow[..., 1],
+                    interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101,
+                )
+
+            # Case 1: Static background AND mask already cleanly filled — reuse directly (zero flicker, ultra fast!)
+            if self.prev_clean is not None and mask_covered and local_diff < 1.8 and self.static_streak < 30:
+                filled = self.prev_clean[ry1:ry2, rx1:rx2]
+                self.static_streak += 1
+                self.flow_streak = 0
+            # Case 2: Smooth gentle motion on CPU — propagate via optical flow for up to 3 intermediate frames
+            elif not is_gpu and self.prev_clean is not None and mask_covered and self.prev_gray is not None and 1.8 <= local_diff < 9.0 and self.flow_streak < 3:
+                try:
+                    filled = _warp_prev()
+                    self.flow_streak += 1
+                    self.static_streak = 0
+                except Exception:
+                    self.flow_streak = 0
+                    filled = _lama_inpaint_patch(crop_bgr, crop_msk)
+            else:
+                self.static_streak = 0
+                self.flow_streak = 0
+                filled = _lama_inpaint_patch(crop_bgr, crop_msk)
+
+                # Case 3: Motion keyframe — blend LaMa with motion-warped previous patch to kill shimmer
+                if self.prev_clean is not None and mask_covered and self.prev_gray is not None and 1.8 <= local_diff < 24.0:
+                    try:
+                        warped_prev = _warp_prev()
+                        t_weight = float(np.clip(0.40 * (1.0 - local_diff / 26.0), 0.10, 0.38))
+                        filled = np.clip(
+                            filled.astype(np.float32) * (1.0 - t_weight) + warped_prev.astype(np.float32) * t_weight,
+                            0, 255,
+                        ).astype(np.uint8)
+                    except Exception:
+                        pass
+
+            result[ry1:ry2, rx1:rx2] = _feather_blend(crop_bgr, filled, crop_msk, feather_px=7)
+
+        self.prev_frame = frame_bgr
+        self.prev_gray = curr_gray
+        self.prev_clean = result
+        self.prev_mask = mask_u8
+        return result
+
+
+# ================================================================ mask builder
+def _build_frame_mask(
+    frame_bgr: np.ndarray,
+    t_sec: float,
+    boxes: list[dict],
+    mode: str,
+    cached_ocr_polys: list[list[list[float]]] | None = None,
+) -> np.ndarray:
+    h, w = frame_bgr.shape[:2]
+    mask = np.zeros((h, w), dtype=np.uint8)
+
+    # 1. Draw enabled boxes whose time range includes t_sec.
+    # In "hybrid" mode, per-frame OCR already masks exact tight text polygons, so only apply
+    # manual boxes here (avoids masking huge union rectangles across the scene).
+    for b in boxes:
+        if not b.get("enabled", True):
+            continue
+        if mode == "hybrid" and b.get("kind") == "auto":
+            continue
+        bs = float(b.get("start") or 0.0)
+        be = float(b.get("end") or 0.0)
+        if be > bs and not (bs - 0.05 <= t_sec <= be + 0.05):
+            continue
+        x1 = int(max(0, min(w - 1, round(float(b["x"]) * w))))
+        y1 = int(max(0, min(h - 1, round(float(b["y"]) * h))))
+        x2 = int(max(x1 + 1, min(w, round((float(b["x"]) + float(b["w"])) * w))))
+        y2 = int(max(y1 + 1, min(h, round((float(b["y"]) + float(b["h"])) * h))))
+        cv2.rectangle(mask, (x1, y1), (x2, y2), 255, -1)
+
+    # 2. If auto or hybrid mode, add tight OCR text polygons for this frame
+    if mode in ("auto", "hybrid") and cached_ocr_polys:
+        for pts in cached_ocr_polys:
+            arr = np.array(pts, dtype=np.int32).reshape((-1, 1, 2))
+            cv2.fillPoly(mask, [arr], 255)
+
+    return mask
+
+
+# ================================================================ instant single-frame preview
+def preview_frame(tid: str, t_sec: float, boxes: list[dict], mode: str = "hybrid", dilate: int = 8) -> tuple[bytes, bytes]:
+    """Return (before_jpeg_bytes, after_jpeg_bytes) for a single frame at `t_sec`."""
+    m = get(tid)
+    if not m:
+        raise ValueError("Task not found")
+    src = _tdir(tid) / "input.mp4"
+    cap = cv2.VideoCapture(str(src))
+    if not cap.isOpened():
+        raise ValueError("Could not open video")
+    fps = float(m.get("fps") or 30.0)
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    idx = int(max(0, min(max(0, total - 1), round(t_sec * fps))))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+    ok, frame = cap.read()
+    cap.release()
+    if not ok or frame is None:
+        raise ValueError("Could not read frame at that timestamp")
+
+    ocr_polys = None
+    if mode in ("auto", "hybrid"):
+        dets = detect_frame_polygons(frame)
+        ocr_polys = [d["pts"] for d in dets]
+
+    mask = _build_frame_mask(frame, t_sec, boxes, mode, ocr_polys)
+    state = _TemporalState()
+    clean = state.inpaint_frame(frame, mask, dilate_px=dilate)
+
+    _, b_buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    _, a_buf = cv2.imencode(".jpg", clean, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    return b_buf.tobytes(), a_buf.tobytes()
+
+
+# ================================================================ full video processing
+def start_process(tid: str, boxes: list[dict], mode: str = "hybrid", dilate: int = 8) -> dict:
+    m = get(tid)
+    if not m:
+        raise ValueError("Task not found")
+    if m.get("status") == "running":
+        raise RuntimeError("This video is already being processed.")
+
+    m["boxes"] = boxes
+    m["mode"] = mode if mode in ("auto", "regions", "hybrid") else "hybrid"
+    m["dilate"] = max(0, min(24, int(dilate)))
+    m["status"] = "running"
+    m["progress"] = 1
+    m["error"] = ""
+    m["message"] = "Preparing AI text-removal engine…"
+    _save(m)
+    _cancel_flags.discard(tid)
+
+    uid = ctx.uid()
+    th = threading.Thread(target=_run_worker, args=(uid, tid), daemon=True, name=f"textremove-{tid}")
+    with _tasks_lock:
+        _active_threads[tid] = th
+    th.start()
+    return public(m)
+
+
+def _run_worker(uid: str, tid: str):
+    with ctx.as_user(uid):
+        m = get(tid)
+        if not m:
+            return
+        d = _tdir(tid)
+        src = d / "input.mp4"
+        tmp_out = d / "output.tmp.mp4"
+        final_out = d / "output.mp4"
+        proc = None
+        cap = None
+        try:
+            # 1. Ensure LaMa model is downloaded & loaded
+            if not lama_ready():
+                m["message"] = f"Downloading AI inpainting model ({LAMA_SIZE_MB} MB, one time)…"
+                _save(m)
+                ensure_lama(start=True)
+
+            m["message"] = "Loading AI model…"
+            m["progress"] = 3
+            _save(m)
+            _get_lama()
+
+            cap = cv2.VideoCapture(str(src))
+            if not cap.isOpened():
+                raise RuntimeError("Could not open input video.")
+
+            w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            fps = float(cap.get(cv2.CAP_PROP_FPS) or m.get("fps") or 30.0)
+            total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+            if total <= 0:
+                total = max(1, int(float(m.get("duration") or 1.0) * fps))
+
+            # Ensure even dimensions for yuv420p H.264
+            out_w = w - (w % 2)
+            out_h = h - (h % 2)
+
+            # Start FFmpeg pipe: raw BGR frames -> H.264 (NVENC GPU if available, else libx264) + copy audio
+            vcodec = (
+                ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "19", "-pix_fmt", "yuv420p"]
+                if _has_nvenc()
+                else ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p"]
+            )
+            cmd = [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "rawvideo", "-vcodec", "rawvideo",
+                "-pix_fmt", "bgr24", "-s", f"{out_w}x{out_h}", "-r", f"{fps:.6f}",
+                "-i", "-",
+                "-i", str(src),
+                "-map", "0:v:0", "-map", "1:a?",
+                *vcodec,
+                "-c:a", "copy",
+                "-movflags", "+faststart",
+                str(tmp_out),
+            ]
+            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+
+            boxes = m.get("boxes") or []
+            mode = m.get("mode") or "hybrid"
+            dilate = int(m.get("dilate") or 8)
+            tstate = _TemporalState()
+
+            # Exact frame-by-frame text detection & removal:
+            # On GPU, run OCR on every single frame (skipping only byte-identical/static frames) so
+            # text is erased from the EXACT frame it appears to the EXACT frame it disappears,
+            # wherever it moves in the frame!
+            is_gpu = "CUDA" in str(_lama_meta.get("provider") or "")
+            ocr_step = 1 if is_gpu else max(1, int(round(fps * 0.10)))
+            cached_ocr: list[list[list[float]]] = []
+            prev_ocr_gray: np.ndarray | None = None
+
+            idx = 0
+            last_save = time.time()
+            t0 = time.time()
+            while True:
+                if tid in _cancel_flags:
+                    raise RuntimeError("Cancelled.")
+                ok, frame = cap.read()
+                if not ok or frame is None:
+                    break
+                if (out_w, out_h) != (w, h):
+                    frame = frame[:out_h, :out_w]
+
+                t_sec = idx / fps
+
+                if mode in ("auto", "hybrid"):
+                    small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (240, 135))
+                    frame_diff = 999.0 if prev_ocr_gray is None else float(
+                        np.mean(np.abs(small.astype(np.float32) - prev_ocr_gray.astype(np.float32)))
+                    )
+                    # Only skip OCR if the frame is virtually identical to the previous frame (<0.4 diff)
+                    need_ocr = (idx == 0) or (frame_diff >= 0.4 and (idx % ocr_step == 0 or frame_diff >= 2.0))
+                    if need_ocr:
+                        dets = detect_frame_polygons(frame)
+                        cached_ocr = [dt["pts"] for dt in dets]
+                        prev_ocr_gray = small
+
+                mask = _build_frame_mask(frame, t_sec, boxes, mode, cached_ocr)
+                clean = tstate.inpaint_frame(frame, mask, dilate_px=dilate)
+                proc.stdin.write(clean.tobytes())
+                idx += 1
+
+                now = time.time()
+                if now - last_save >= 0.7 or idx == total:
+                    pct = min(98, max(4, int(4 + (idx / max(1, total)) * 94)))
+                    elapsed = max(0.1, now - t0)
+                    rate = idx / elapsed
+                    rem = max(0, int((total - idx) / max(0.1, rate)))
+                    m["progress"] = pct
+                    m["message"] = f"Erasing text… frame {idx}/{total} ({rate:.1f} fps, ~{rem}s left)"
+                    _save(m)
+                    last_save = now
+
+            cap.release()
+            cap = None
+            proc.stdin.close()
+            err = proc.stderr.read().decode("utf-8", errors="ignore")
+            rc = proc.wait()
+            proc = None
+            if rc != 0:
+                raise RuntimeError(f"FFmpeg failed while saving video: {err[:300]}")
+
+            tmp_out.replace(final_out)
+            m["status"] = "done"
+            m["progress"] = 100
+            m["message"] = f"Done! Clean video ready ({idx} frames processed)."
+            m["error"] = ""
+            _save(m)
+        except Exception as e:
+            if cap is not None:
+                try:
+                    cap.release()
+                except Exception:
+                    pass
+            if proc is not None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            tmp_out.unlink(missing_ok=True)
+            if tid not in _cancel_flags:
+                m["status"] = "error"
+                m["error"] = str(e)
+                m["message"] = str(e)
+                _save(m)
+        finally:
+            with _tasks_lock:
+                _active_threads.pop(tid, None)
+            _cancel_flags.discard(tid)
