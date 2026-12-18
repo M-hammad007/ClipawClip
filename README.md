@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/Version-v0.1.0-55D927?style=flat-square&labelColor=151715">
+  <img alt="Version 0.1.1" src="https://img.shields.io/badge/Version-v0.1.1-55D927?style=flat-square&labelColor=151715">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-55D927?style=flat-square&logo=python&logoColor=white&labelColor=151715">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-55D927?style=flat-square&logo=fastapi&logoColor=white&labelColor=151715">
   <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-55D927?style=flat-square&logo=nvidia&logoColor=white&labelColor=151715">
@@ -47,7 +47,7 @@ Or **copy & paste this single card** into any Google Colab cell *(set **Runtime 
 
 It automatically installs dependencies + CUDA 12 GPU acceleration, opens a free HTTPS Cloudflare tunnel (no account/token needed), and prints your live **`https://....trycloudflare.com/app`** studio link!
 
-> **Note:** On Windows, ClipawClip installs into `C:\ClipawClip` (a short permanent path so speech & AI DLLs never hit Windows' 260-character limit). First run automatically downloads the English speech model (~480 MB) and, when you first use **Remove text**, the LaMa AI inpainting model (~198 MB).
+> **All-in-one setup:** Every 1-line command above installs **all Python dependencies, FFmpeg, VC++ runtime (Windows), NVIDIA CUDA 12 + cuDNN 9 GPU acceleration (when an NVIDIA GPU is present), and pre-downloads all AI models** (English Speech-to-Text ~480 MB, LaMa AI Text Remover ~198 MB, and RapidOCR ~15 MB) so the studio is 100% ready the moment it opens. On Windows it installs into `C:\ClipawClip` to avoid Windows' 260-character path limit.
 
 ---
 
@@ -129,4 +129,4 @@ Run the full automated test suite (starts an isolated throwaway copy on a spare 
 python tests/run.py
 ```
 
-See [CHANGELOG.md](CHANGELOG.md) for version history (current: **`v0.1.0`**).
+See [CHANGELOG.md](CHANGELOG.md) for version history (current: **`v0.1.1`**).

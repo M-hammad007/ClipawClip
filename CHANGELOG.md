@@ -5,6 +5,15 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.1] — 2026-12-19
+
+### Improved
+- **All-in-One Setup (`studio/setup_models.py`, `install.ps1`, `install.sh`, `colab/run_colab.py`):**
+  - Pre-downloads and verifies **all AI models** (English Speech-to-Text ~480 MB, LaMa AI Text Remover ~198 MB, RapidOCR text detector ~15 MB) directly during setup so the studio is 100% ready the moment it opens.
+  - Automatically installs **Microsoft Visual C++ Redistributable** on Windows, **FFmpeg**, and **NVIDIA CUDA 12 + cuDNN 9 GPU runtime** libraries whenever an NVIDIA GPU is detected.
+
+---
+
 ## [0.1.0] — 2026-12-19
 
 ### Added

@@ -111,6 +111,8 @@ def main():
     ensure_ffmpeg()
     cf_path = ensure_cloudflared()
     install_deps()
+    print("\n[+] Downloading & verifying all ClipawClip AI models...", flush=True)
+    run([sys.executable, "-m", "studio.setup_models"])
     tunnel_proc, public_url = start_tunnel(cf_path)
 
     env = os.environ.copy()
