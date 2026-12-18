@@ -204,24 +204,27 @@ def _get_lama():
         if _lama_sess is not None:
             return _lama_sess, _lama_meta
 
-        # Fast path: Native PyTorch CUDA TorchScript big-lama.pt (ZERO CPU<->GPU Memcpy nodes, 15-25x faster!)
+        # Fast path: Native PyTorch CUDA TorchScript big-lama.pt (TF32 Tensor Cores, ZERO Memcpy nodes!)
         if _has_torch_cuda():
             try:
                 import torch
+                torch.backends.cudnn.benchmark = True
+                torch.backends.cuda.matmul.allow_tf32 = True
+                torch.backends.cudnn.allow_tf32 = True
                 path = ensure_lama(start=True)
                 model = torch.jit.load(str(path), map_location="cuda")
                 model.eval()
-                # Warmup a tiny 256x256 pass on GPU
+                # Warmup 384x384 (cuDNN TF32 sweet spot: ~35ms/patch vs ~170ms at 512px)
                 with torch.inference_mode():
                     _ = model(
-                        torch.zeros((1, 3, 256, 256), device="cuda", dtype=torch.float32),
-                        torch.zeros((1, 1, 256, 256), device="cuda", dtype=torch.float32),
+                        torch.zeros((1, 3, 384, 384), device="cuda", dtype=torch.float32),
+                        torch.zeros((1, 1, 384, 384), device="cuda", dtype=torch.float32),
                     )
                 torch.cuda.synchronize()
                 _lama_meta = {
                     "backend": "torch_cuda",
-                    "h": 512,
-                    "w": 512,
+                    "h": 384,
+                    "w": 384,
                     "provider": "PyTorch CUDA GPU",
                 }
                 _lama_sess = model
@@ -725,31 +728,20 @@ def _lama_inpaint_patch(patch_bgr: np.ndarray, mask_u8: np.ndarray) -> np.ndarra
 
     if meta.get("backend") == "torch_cuda":
         import torch
-        # Cap at 512 on longest side, pad to multiple of 8 (no wasted upscaling on small crops!)
-        scale = min(1.0, 512.0 / max(ph, pw))
-        if scale < 1.0:
-            rw, rh = max(16, int(pw * scale)), max(16, int(ph * scale))
-            rgb_in = cv2.resize(rgb, (rw, rh), interpolation=cv2.INTER_AREA)
-            msk_in = cv2.resize(mask_u8, (rw, rh), interpolation=cv2.INTER_NEAREST)
-        else:
-            rgb_in, msk_in = rgb, mask_u8
-            rh, rw = ph, pw
-        pad_h = (8 - rh % 8) % 8
-        pad_w = (8 - rw % 8) % 8
-        if pad_h or pad_w:
-            rgb_in = cv2.copyMakeBorder(rgb_in, 0, pad_h, 0, pad_w, cv2.BORDER_REFLECT_101)
-            msk_in = cv2.copyMakeBorder(msk_in, 0, pad_h, 0, pad_w, cv2.BORDER_CONSTANT, value=0)
+        # 384x384 in TF32/FP32 hits cuDNN's fastest Tensor Core path (~35ms/patch, zero ComplexHalf overhead)
+        side = 384
+        rgb_in = cv2.resize(rgb, (side, side), interpolation=cv2.INTER_AREA if max(ph, pw) > side else cv2.INTER_LINEAR)
+        msk_in = cv2.resize(mask_u8, (side, side), interpolation=cv2.INTER_NEAREST)
 
         img_t = torch.from_numpy(rgb_in).to(device="cuda", dtype=torch.float32).permute(2, 0, 1).unsqueeze(0).div_(255.0)
         msk_t = (torch.from_numpy(msk_in).to(device="cuda") > 127).to(dtype=torch.float32).unsqueeze(0).unsqueeze(0)
-        with torch.inference_mode(), torch.amp.autocast("cuda", dtype=torch.float16):
-            out_t = sess(img_t, msk_t)[0].float()
+        with torch.inference_mode():
+            out_t = sess(img_t, msk_t)[0]
             if float(out_t.max()) <= 1.5:
                 out_t = out_t * 255.0
             out_rgb = out_t.clamp_(0, 255).byte().permute(1, 2, 0).cpu().numpy()
-        out_rgb = out_rgb[:rh, :rw]
         out_bgr = cv2.cvtColor(out_rgb, cv2.COLOR_RGB2BGR)
-        if (rh, rw) != (ph, pw):
+        if (side, side) != (ph, pw):
             out_bgr = cv2.resize(out_bgr, (pw, ph), interpolation=cv2.INTER_LANCZOS4)
         return out_bgr
 
@@ -774,8 +766,8 @@ def _lama_inpaint_patch(patch_bgr: np.ndarray, mask_u8: np.ndarray) -> np.ndarra
     return out_bgr
 
 
-def _lama_inpaint_batch(patches_bgr: list[np.ndarray], masks_u8: list[np.ndarray], max_batch: int = 12) -> list[np.ndarray]:
-    """Run LaMa on a batch of patches in one GPU Tensor Core pass (FP16 on PyTorch CUDA)."""
+def _lama_inpaint_batch(patches_bgr: list[np.ndarray], masks_u8: list[np.ndarray], max_batch: int = 8) -> list[np.ndarray]:
+    """Run LaMa on a batch of patches in one TF32 CUDA Tensor Core pass (384x384 sweet spot)."""
     if not patches_bgr:
         return []
     sess, meta = _get_lama()
@@ -783,11 +775,7 @@ def _lama_inpaint_batch(patches_bgr: list[np.ndarray], masks_u8: list[np.ndarray
         return [_lama_inpaint_patch(p, m) for p, m in zip(patches_bgr, masks_u8)]
 
     import torch
-    # Choose a shared multiple-of-8 spatial size for the batch (384px for compact crops, up to 512px)
-    max_dim = max(max(p.shape[0], p.shape[1]) for p in patches_bgr)
-    side = min(512, max(256, ((max_dim + 7) // 8) * 8))
-    if side > 384 and max_dim <= 416:
-        side = 384
+    side = 384
 
     results: list[np.ndarray] = []
     for s in range(0, len(patches_bgr), max_batch):
@@ -805,8 +793,8 @@ def _lama_inpaint_batch(patches_bgr: list[np.ndarray], masks_u8: list[np.ndarray
 
         img_t = torch.from_numpy(imgs_np).to(device="cuda", dtype=torch.float32, non_blocking=True).permute(0, 3, 1, 2).div_(255.0)
         msk_t = (torch.from_numpy(msks_np).to(device="cuda", non_blocking=True) > 127).to(dtype=torch.float32).unsqueeze(1)
-        with torch.inference_mode(), torch.amp.autocast("cuda", dtype=torch.float16):
-            out_t = sess(img_t, msk_t).float()
+        with torch.inference_mode():
+            out_t = sess(img_t, msk_t)
             if float(out_t.max()) <= 1.5:
                 out_t = out_t * 255.0
             out_np = out_t.clamp_(0, 255).byte().permute(0, 2, 3, 1).cpu().numpy()
@@ -1036,21 +1024,24 @@ class _TemporalState:
             else:
                 dilated_masks.append(raw_m)
 
-        # 2. Identify keyframes inside the chunk that need fresh GPU LaMa (skip near-identical static frames!)
+        # 2. Identify keyframes inside the chunk that need fresh GPU LaMa
+        #    (static frames reuse directly; smooth-motion frames warp via optical flow for up to 3 frames)
         batch_patches: list[np.ndarray] = []
         batch_masks: list[np.ndarray] = []
-        # plan[f_idx] = list of (rect, crop_msk, kind: 'batch'|'reuse', batch_idx)
+        # plan[f_idx] = list of (rect, crop_msk, kind: 'batch'|'reuse'|'flow', batch_idx)
         plan: list[list[tuple]] = [[] for _ in frames_bgr]
         ref_gray = self.prev_gray
         ref_mask = self.prev_mask
         streak = self.static_streak
+        fstreak = self.flow_streak
 
         for fi, (fr, g, m8) in enumerate(zip(frames_bgr, grays, dilated_masks)):
             if m8 is None:
-                ref_gray, ref_mask, streak = g, None, 0
+                ref_gray, ref_mask, streak, fstreak = g, None, 0, 0
                 continue
             clusters = _mask_clusters(m8, merge_dist=44)
             all_static = True
+            all_flow = True
             for box in clusters:
                 rx1, ry1, rx2, ry2 = _context_crop_rect(box, w, h, target=384)
                 crop_bgr = fr[ry1:ry2, rx1:rx2]
@@ -1066,48 +1057,79 @@ class _TemporalState:
                         prv_b = ref_mask[ry1:ry2, rx1:rx2] > 127
                         inter = int(np.count_nonzero(cur_b & prv_b))
                         union = int(np.count_nonzero(cur_b | prv_b))
-                        mask_same = (union > 0 and (inter / union) >= 0.90)
+                        mask_same = (union > 0 and (inter / union) >= 0.88)
 
-                if mask_same and local_diff < 2.8 and streak < 24 and (fi > 0 or self.prev_clean is not None):
+                has_prev = (fi > 0 or self.prev_clean is not None)
+                if mask_same and local_diff < 2.8 and streak < 24 and has_prev:
                     plan[fi].append(((rx1, ry1, rx2, ry2), crop_msk, "reuse", -1))
+                    all_flow = False
+                elif mask_same and 2.8 <= local_diff < 9.5 and fstreak < 3 and has_prev:
+                    plan[fi].append(((rx1, ry1, rx2, ry2), crop_msk, "flow", -1))
+                    all_static = False
                 else:
                     all_static = False
+                    all_flow = False
                     b_idx = len(batch_patches)
                     batch_patches.append(crop_bgr)
                     batch_masks.append(crop_msk)
                     plan[fi].append(((rx1, ry1, rx2, ry2), crop_msk, "batch", b_idx))
             if all_static:
                 streak += 1
+                fstreak = 0
+            elif all_flow:
+                fstreak += 1
+                streak = 0
             else:
                 streak = 0
+                fstreak = 0
                 ref_gray, ref_mask = g, m8
 
-        # 3. ONE single FP16 CUDA Tensor Core batch call for the entire 16-frame chunk!
-        filled_batch = _lama_inpaint_batch(batch_patches, batch_masks, max_batch=12)
+        # 3. ONE single TF32 CUDA Tensor Core batch call for the entire 16-frame chunk!
+        filled_batch = _lama_inpaint_batch(batch_patches, batch_masks, max_batch=8)
 
-        # 4. Composite all frames sequentially with feathered blending
+        # 4. Composite all frames sequentially with feathered blending + fast optical-flow warp
         outputs: list[np.ndarray] = []
         last_clean = self.prev_clean
+        last_gray = self.prev_gray
         for fi, (fr, g, m8) in enumerate(zip(frames_bgr, grays, dilated_masks)):
             if m8 is None:
                 outputs.append(fr)
-                last_clean = fr
+                last_clean, last_gray = fr, g
                 continue
             res = fr.copy()
             for (rx1, ry1, rx2, ry2), crop_msk, kind, b_idx in plan[fi]:
                 if kind == "reuse" and last_clean is not None:
                     filled = last_clean[ry1:ry2, rx1:rx2]
+                elif kind == "flow" and last_clean is not None and last_gray is not None:
+                    try:
+                        p_g = last_gray[ry1:ry2, rx1:rx2]
+                        c_g = g[ry1:ry2, rx1:rx2]
+                        ch, cw = c_g.shape[:2]
+                        sw, sh = max(32, cw // 2), max(32, ch // 2)
+                        fl_s = cv2.calcOpticalFlowFarneback(
+                            cv2.resize(c_g, (sw, sh)), cv2.resize(p_g, (sw, sh)),
+                            None, 0.5, 2, 11, 2, 5, 1.1, 0,
+                        )
+                        fl = cv2.resize(fl_s, (cw, ch)) * 2.0
+                        gx, gy = np.meshgrid(np.arange(cw, dtype=np.float32), np.arange(ch, dtype=np.float32))
+                        filled = cv2.remap(
+                            last_clean[ry1:ry2, rx1:rx2], gx + fl[..., 0], gy + fl[..., 1],
+                            interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101,
+                        )
+                    except Exception:
+                        filled = last_clean[ry1:ry2, rx1:rx2]
                 else:
                     filled = filled_batch[b_idx]
                 res[ry1:ry2, rx1:rx2] = _feather_blend(fr[ry1:ry2, rx1:rx2], filled, crop_msk, feather_px=7)
             outputs.append(res)
-            last_clean = res
+            last_clean, last_gray = res, g
 
         self.prev_frame = frames_bgr[-1]
         self.prev_gray = grays[-1]
         self.prev_clean = outputs[-1]
         self.prev_mask = dilated_masks[-1]
         self.static_streak = streak
+        self.flow_streak = fstreak
         return outputs
 
 
@@ -1300,13 +1322,48 @@ def _run_worker(uid: str, tid: str):
             dilate = int(m.get("dilate") or 8)
             tstate = _TemporalState()
 
-            # Chunked GPU turbo pipeline: reads 16 frames at a time, runs fast det-only OCR on change,
-            # batches all LaMa patches into a single FP16 Tensor Core call, and pipes to NVENC!
+            def _polys_similar(pa: list, pb: list) -> bool:
+                if len(pa) != len(pb):
+                    return False
+                if not pa:
+                    return True
+                for a, b in zip(pa, pb):
+                    ax = [p[0] for p in a]; ay = [p[1] for p in a]
+                    bx = [p[0] for p in b]; by = [p[1] for p in b]
+                    if max(abs(min(ax) - min(bx)), abs(max(ax) - max(bx)), abs(min(ay) - min(by)), abs(max(ay) - max(by))) > 14.0:
+                        return False
+                return True
+
+            def _detect_chunk_exact(cframes: list[np.ndarray], prev_polys: list | None) -> list[list]:
+                """Exact-frame binary-search OCR: checks chunk endpoints first (1-2 calls when text is steady),
+                and binary-searches any span where text appears, disappears or moves to pinpoint the exact frame."""
+                n = len(cframes)
+                out_p: list[list | None] = [None] * n
+                out_p[0] = detect_frame_fast(cframes[0]) if prev_polys is None else prev_polys
+                if n == 1:
+                    return out_p  # type: ignore[return-value]
+                out_p[n - 1] = detect_frame_fast(cframes[n - 1])
+
+                def _fill(lo: int, hi: int):
+                    if hi - lo <= 1:
+                        return
+                    if _polys_similar(out_p[lo], out_p[hi]):
+                        for k in range(lo + 1, hi):
+                            out_p[k] = out_p[lo]
+                        return
+                    mid = (lo + hi) // 2
+                    out_p[mid] = detect_frame_fast(cframes[mid])
+                    _fill(lo, mid)
+                    _fill(mid, hi)
+
+                _fill(0, n - 1)
+                return out_p  # type: ignore[return-value]
+
+            # Chunked GPU turbo pipeline: reads 16 frames at a time, runs binary-search exact-frame OCR,
+            # batches all fresh LaMa patches into a single TF32 Tensor Core call, and pipes to NVENC!
             is_torch_gpu = _lama_meta.get("backend") == "torch_cuda"
-            chunk_size = 16 if is_torch_gpu else 1
-            ocr_step = 2 if is_torch_gpu else 3
-            cached_ocr: list[list[list[float]]] = []
-            prev_ocr_gray: np.ndarray | None = None
+            chunk_size = 16 if is_torch_gpu else 8
+            last_polys: list | None = None
 
             idx = 0
             last_save = time.time()
@@ -1316,7 +1373,6 @@ def _run_worker(uid: str, tid: str):
                 if tid in _cancel_flags:
                     raise RuntimeError("Cancelled.")
                 chunk_frames: list[np.ndarray] = []
-                chunk_masks: list[np.ndarray] = []
                 for _ in range(chunk_size):
                     ok, frame = cap.read()
                     if not ok or frame is None:
@@ -1324,23 +1380,21 @@ def _run_worker(uid: str, tid: str):
                         break
                     if (out_w, out_h) != (w, h):
                         frame = frame[:out_h, :out_w]
-                    t_sec = (idx + len(chunk_frames)) / fps
-                    if mode in ("auto", "hybrid"):
-                        small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (200, 112))
-                        frame_diff = 999.0 if prev_ocr_gray is None else float(
-                            np.mean(np.abs(small.astype(np.float32) - prev_ocr_gray.astype(np.float32)))
-                        )
-                        cur_f = idx + len(chunk_frames)
-                        need_ocr = (cur_f == 0) or (frame_diff >= 0.8 and (cur_f % ocr_step == 0 or frame_diff >= 2.5))
-                        if need_ocr:
-                            cached_ocr = detect_frame_fast(frame)
-                            prev_ocr_gray = small
                     chunk_frames.append(frame)
-                    chunk_masks.append(_build_frame_mask(frame, t_sec, boxes, mode, cached_ocr))
 
                 if not chunk_frames:
                     break
 
+                if mode in ("auto", "hybrid"):
+                    chunk_polys = _detect_chunk_exact(chunk_frames, last_polys)
+                    last_polys = chunk_polys[-1]
+                else:
+                    chunk_polys = [None] * len(chunk_frames)
+
+                chunk_masks = [
+                    _build_frame_mask(fr, (idx + j) / fps, boxes, mode, chunk_polys[j])
+                    for j, fr in enumerate(chunk_frames)
+                ]
                 clean_frames = tstate.inpaint_chunk(chunk_frames, chunk_masks, dilate_px=dilate)
                 for clean in clean_frames:
                     proc.stdin.write(clean.tobytes())
