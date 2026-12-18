@@ -48,11 +48,12 @@ def ensure_cloudflared():
 
 
 def install_deps():
+    ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").is_file() else "0.1.8"
     marker = ROOT / ".colab_deps_ok"
-    if marker.is_file():
-        print("[+] Dependencies already installed.", flush=True)
+    if marker.is_file() and marker.read_text(encoding="utf-8").strip() == ver:
+        print(f"[+] Dependencies already up to date (v{ver}).", flush=True)
         return
-    print("\n[+] Installing ClipawClip Python packages...", flush=True)
+    print(f"\n[+] Installing ClipawClip v{ver} Python packages...", flush=True)
     run([sys.executable, "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements.txt")])
     has_gpu = shutil.which("nvidia-smi") is not None and subprocess.run(
         ["nvidia-smi"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
@@ -85,7 +86,7 @@ def install_deps():
                 run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu"], check=False)
     else:
         print("[i] No GPU detected (Tip: Runtime -> Change runtime type -> T4 GPU for 17x faster AI Text Remover).", flush=True)
-    marker.write_text("ok", encoding="utf-8")
+    marker.write_text(ver, encoding="utf-8")
 
 
 def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
@@ -120,7 +121,7 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.7 — Google Colab Launcher", flush=True)
+    print("  ClipawClip v0.1.8 — Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()

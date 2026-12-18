@@ -7,7 +7,7 @@ $InstallDir = if ($env:CLIPAWCLIP_DIR) { $env:CLIPAWCLIP_DIR } else { "C:\Clipaw
 
 Write-Host ""
 Write-Host "  ================================================" -ForegroundColor Green
-Write-Host "   ClipawClip v0.1.7 — Complete Studio Installer  " -ForegroundColor White
+Write-Host "   ClipawClip v0.1.8 — Complete Studio Installer  " -ForegroundColor White
 Write-Host "  ================================================" -ForegroundColor Green
 Write-Host ""
 

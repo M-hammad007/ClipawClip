@@ -8,7 +8,7 @@ INSTALL_DIR="${CLIPAWCLIP_DIR:-$HOME/ClipawClip}"
 
 echo ""
 echo "  ================================================"
-echo "   ClipawClip v0.1.7 — Complete Studio Installer  "
+echo "   ClipawClip v0.1.8 — Complete Studio Installer  "
 echo "  ================================================"
 echo ""
 

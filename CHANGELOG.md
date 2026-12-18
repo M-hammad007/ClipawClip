@@ -5,6 +5,13 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.1.8] — 2026-12-19
+
+### Improved
+- **True 1-Cell Auto-Updating Colab Setup (`colab/run_colab.py`):** Version-stamped `.colab_deps_ok` so re-running the single Colab launch cell automatically pulls the latest version, installs any new/updated GPU dependencies (`onnxruntime-gpu`, etc.), verifies all AI models, and launches—zero extra commands ever needed.
+
+---
+
 ## [0.1.7] — 2026-12-19
 
 ### Performance
