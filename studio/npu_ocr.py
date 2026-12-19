@@ -94,20 +94,28 @@ def _get_compiled():
         return _compiled
 
 
-def _unclip_box(box: np.ndarray, unclip_ratio: float = 1.6) -> np.ndarray:
-    """Expand a 4-point minAreaRect box outward along its edge normals (DBNet standard unclip)."""
+def _unclip_box(box: np.ndarray, unclip_ratio: float = 1.75) -> np.ndarray:
+    """Expand a 4-point minAreaRect box using exact pyclipper DBNet offset (matches RapidOCR)."""
     area = cv2.contourArea(box)
     peri = cv2.arcLength(box, True)
     if peri <= 1e-5 or area <= 1e-5:
         return box
     dist = area * unclip_ratio / peri
+    try:
+        import pyclipper
+        pco = pyclipper.PyclipperOffset()
+        pco.AddPath(box.astype(np.int32).tolist(), pyclipper.JT_ROUND, pyclipper.ET_CLOSEDPOLYGON)
+        expanded = pco.Execute(dist)
+        if expanded:
+            pts = np.array(expanded[0], dtype=np.float32)
+            rect = cv2.minAreaRect(pts)
+            return cv2.boxPoints(rect)
+    except Exception:
+        pass
     center = box.mean(axis=0)
-    # Expand each vertex radially from center proportional to box axes
     vecs = box - center
-    norms = np.linalg.norm(vecs, axis=1, keepdims=True)
-    norms = np.maximum(norms, 1e-5)
-    # Slightly more expansion along the shorter axis (text height)
-    return box + (vecs / norms) * (dist * 1.18)
+    norms = np.maximum(np.linalg.norm(vecs, axis=1, keepdims=True), 1e-5)
+    return box + (vecs / norms) * (dist * 1.35)
 
 
 def _order_quad(pts: np.ndarray) -> np.ndarray:
@@ -125,9 +133,9 @@ def _order_quad(pts: np.ndarray) -> np.ndarray:
 
 def detect_polygons(
     frame_bgr: np.ndarray,
-    thresh: float = 0.30,
-    box_thresh: float = 0.52,
-    unclip_ratio: float = 1.55,
+    thresh: float = 0.26,
+    box_thresh: float = 0.42,
+    unclip_ratio: float = 1.75,
 ) -> list[list[list[float]]]:
     """Run DBNet text detection on the Intel AI Boost NPU and return 4-point polygons in original coords."""
     compiled = _get_compiled()
@@ -160,7 +168,7 @@ def detect_polygons(
             continue
         rect = cv2.minAreaRect(cnt)
         rw, rh = rect[1]
-        if min(rw, rh) < 3.0:
+        if min(rw, rh) < 2.0:
             continue
         box = cv2.boxPoints(rect)
         # Fast box score: mean probability inside bounding rect
