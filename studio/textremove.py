@@ -1522,7 +1522,7 @@ def _run_worker(uid: str, tid: str):
             #   Stage 2 (NVIDIA GPU):      ROI-cropped keyframe ProPainter (or LaMa fallback)
             #   Stage 3 (NVENC / FFmpeg):  async H.264 hardware encode + audio copy
             is_torch_gpu = _lama_meta.get("backend") == "torch_cuda"
-            chunk_size = 48 if use_propainter else (16 if is_torch_gpu else 8)
+            chunk_size = 32 if use_propainter else (16 if is_torch_gpu else 8)
 
             q_in: queue.Queue = queue.Queue(maxsize=2)
             q_out: queue.Queue = queue.Queue(maxsize=2)

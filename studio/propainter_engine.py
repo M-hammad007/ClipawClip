@@ -285,7 +285,8 @@ def _run_propainter_core(
         else:
             m_s = m_nat
         m_bin = (m_s > 127).astype(np.uint8)
-        fm = scipy.ndimage.binary_dilation(m_bin, iterations=2).astype(np.uint8)
+        # Wide flow mask (4 iterations) so RAFT never pulls zero-motion vectors from static text edges
+        fm = scipy.ndimage.binary_dilation(m_bin, iterations=4).astype(np.uint8)
         proc_rgb.append(rgb)
         proc_masks.append(m_bin)
         flow_masks.append(fm)
@@ -304,7 +305,7 @@ def _run_propainter_core(
         else:
             t_len = n
 
-        short_len = 32 if max(pw, ph) <= 448 else 16
+        short_len = 32 if max(pw, ph) <= 512 else 16
         with torch.amp.autocast("cuda", dtype=torch.float16):
             if t_len > short_len:
                 ff_list, fb_list = [], []
@@ -431,15 +432,16 @@ def inpaint_clip(
     frames_bgr: list[np.ndarray],
     raw_masks_u8: list[np.ndarray],
     dilate_px: int = -1,
-    neighbor_length: int = 10,
+    neighbor_length: int = 8,
     ref_stride: int = 10,
-    raft_iters: int = 6,
-    max_long_side: int = 512,
+    raft_iters: int = 8,
+    max_long_side: int = 480,
 ) -> list[np.ndarray]:
-    """Run ROI-cropped every-frame ProPainter across a temporal clip of BGR frames.
+    """Run full-frame-context FP16 ProPainter across a temporal clip of BGR frames.
 
-    Every masked frame runs through true ProPainter (zero Farneback smear on moving hands/faces),
-    while ROI cropping skips untouched background regions for 3x faster processing and native sharpness.
+    Full-frame optical flow gives RAFT complete scene/body/hand motion context (zero smearing
+    when hands or faces cross behind subtitles), while only the masked pixels are feather-composited
+    back onto the 100% untouched native-resolution video.
     """
     n = len(frames_bgr)
     if n == 0:
@@ -456,44 +458,35 @@ def inpaint_clip(
         eff_feather = max(3, min(7, eff_dilate // 2 + 1))
 
     native_masks = [_adaptive_dilate(m, eff_dilate) for m in raw_masks_u8]
-    rois = _roi_clusters_for_clip(native_masks, orig_w, orig_h)
-    if not rois:
+    active_indices = [i for i in range(n) if np.any(native_masks[i])]
+    if not active_indices:
         return frames_bgr
 
-    outputs = [fr.copy() for fr in frames_bgr]
+    # Process only the active span (+1 neighbor frame on each side for clean flow), leaving empty frames untouched
+    lo = max(0, active_indices[0] - 1)
+    hi = min(n, active_indices[-1] + 2)
+    clean_span = _run_propainter_core(
+        frames_bgr[lo:hi],
+        native_masks[lo:hi],
+        neighbor_length=neighbor_length,
+        ref_stride=ref_stride,
+        raft_iters=raft_iters,
+        max_long_side=max_long_side,
+    )
 
-    for (rx1, ry1, rx2, ry2) in rois:
-        roi_crops = [fr[ry1:ry2, rx1:rx2] for fr in frames_bgr]
-        roi_msks = [m[ry1:ry2, rx1:rx2] for m in native_masks]
-        active_indices = [i for i in range(n) if np.any(roi_msks[i])]
-        if not active_indices:
-            continue
+    outputs = list(frames_bgr)
 
-        # Run true FP16 ProPainter on EVERY active frame inside this tight ROI crop
-        # (includes 1-frame neighbor context around active span for clean RAFT flow)
-        lo = max(0, active_indices[0] - 1)
-        hi = min(n, active_indices[-1] + 2)
-        clean_span = _run_propainter_core(
-            roi_crops[lo:hi],
-            roi_msks[lo:hi],
-            neighbor_length=neighbor_length,
-            ref_stride=ref_stride,
-            raft_iters=raft_iters,
-            max_long_side=max_long_side,
-        )
+    def _comp(idx: int):
+        pred = clean_span[idx - lo]
+        return idx, _feather_composite(frames_bgr[idx], pred, native_masks[idx], feather_px=eff_feather)
 
-        # Feather-composite only the masked pixels back onto native-resolution frames in parallel
-        def _comp(idx: int):
-            pred = clean_span[idx - lo]
-            return idx, _feather_composite(outputs[idx][ry1:ry2, rx1:rx2], pred, roi_msks[idx], feather_px=eff_feather)
-
-        if len(active_indices) >= 8:
-            with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
-                for idx, comp_roi in ex.map(_comp, active_indices):
-                    outputs[idx][ry1:ry2, rx1:rx2] = comp_roi
-        else:
-            for idx in active_indices:
-                _, comp_roi = _comp(idx)
-                outputs[idx][ry1:ry2, rx1:rx2] = comp_roi
+    if len(active_indices) >= 8:
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
+            for idx, comp_fr in ex.map(_comp, active_indices):
+                outputs[idx] = comp_fr
+    else:
+        for idx in active_indices:
+            _, comp_fr = _comp(idx)
+            outputs[idx] = comp_fr
 
     return outputs
