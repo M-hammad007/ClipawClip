@@ -4878,6 +4878,15 @@ function drawTextRemove(onlyProgress = false) {
   const running = cur.status === "running";
   const showCompare = TR.viewKind === "compare" && TR.compare;
   const videoSrc = TR.viewKind === "output" && cur.has_output ? cur.output_url + "?t=" + Math.floor(cur.created * 10) + "_" + cur.progress : cur.input_url;
+
+  // Preserve the live <video> element across re-renders whenever the video source hasn't changed
+  // so clicking tracks, dragging bars, adding markers, or zooming NEVER blinks or reloads the video!
+  const prevVid = $("#trVid");
+  const reuseVid = (!showCompare && prevVid && prevVid.dataset.srcKey === videoSrc) ? prevVid : null;
+  if (reuseVid) {
+    TR.curTime = reuseVid.currentTime || TR.curTime || 0;
+    reuseVid.remove();
+  }
   const dur = Math.max(0.1, Number(cur.duration) || 1);
   const selBox = TR.boxes.find(b => b.id === TR.selId) || null;
   const flt = (TR.tlFilter || "").trim().toLowerCase();
@@ -4980,7 +4989,7 @@ function drawTextRemove(onlyProgress = false) {
                 <span class="tr-tag" style="right:10px;border-color:var(--brand-line);color:var(--brand)">AI Cleaned</span>
               </div>
             ` : `
-              <video id="trVid" src="${videoSrc}" playsinline preload="metadata"></video>
+              ${reuseVid ? `<span id="trVidSlot"></span>` : `<video id="trVid" src="${videoSrc}" data-src-key="${esc(videoSrc)}" playsinline preload="metadata"></video>`}
               <div class="tr-overlay" id="trOverlay" style="z-index:12"></div>
             `}
           </div>
@@ -5177,6 +5186,11 @@ function drawTextRemove(onlyProgress = false) {
       </nav>
     </div>
   `;
+
+  if (reuseVid) {
+    const slot = $("#trVidSlot");
+    if (slot) slot.replaceWith(reuseVid);
+  }
 
   trBindStage();
 }
@@ -5571,7 +5585,7 @@ function trBindStage() {
 
   if (!vid) return;
   vid.onloadedmetadata = () => {
-    if (TR.curTime > 0 && TR.curTime < (vid.duration || dur)) {
+    if (TR.curTime > 0 && Math.abs((vid.currentTime || 0) - TR.curTime) > 0.15 && TR.curTime < (vid.duration || dur)) {
       try { vid.currentTime = TR.curTime; } catch {}
     }
     syncTrOverlay();
@@ -5581,8 +5595,10 @@ function trBindStage() {
   vid.ontimeupdate = () => trUpdatePlayhead(vid.currentTime || 0);
   vid.onplay = () => { if (playBtn) playBtn.innerHTML = ic("pause"); };
   vid.onpause = () => { if (playBtn) playBtn.innerHTML = ic("play"); };
+  if (playBtn) playBtn.innerHTML = vid.paused ? ic("play") : ic("pause");
   window.addEventListener("resize", syncTrOverlay, {passive: true});
-  setTimeout(syncTrOverlay, 80);
+  if (vid.readyState >= 1) syncTrOverlay();
+  else setTimeout(syncTrOverlay, 80);
 
   if (!ov) return;
   let drag = null;
