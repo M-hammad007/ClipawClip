@@ -11,9 +11,9 @@ import httpx
 
 from . import config
 
-REPO = (config.env("PEAKCUT_UPDATE_REPO") or "").strip().strip("/")
-BRANCH = (config.env("PEAKCUT_UPDATE_BRANCH") or "main").strip()
-ON = config.env("PEAKCUT_UPDATE_CHECK", "0") != "0" and bool(re.fullmatch(r"[\w.\-]+/[\w.\-]+", REPO))
+REPO = (config.env("CLIPAWCLIP_UPDATE_REPO") or "").strip().strip("/")
+BRANCH = (config.env("CLIPAWCLIP_UPDATE_BRANCH") or "main").strip()
+ON = config.env("CLIPAWCLIP_UPDATE_CHECK", "0") != "0" and bool(re.fullmatch(r"[\w.\-]+/[\w.\-]+", REPO))
 EVERY = 60
 UA = {"User-Agent": "clipawclip-update-check"}
 _state = {"checked": 0.0, "result": None, "seen": "", "notes": None}

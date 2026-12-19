@@ -69,7 +69,7 @@ It automatically installs dependencies + CUDA 12 GPU acceleration, opens a free 
 ### 3. Bring Your Own AI (or Run With No Key)
 Configure your AI provider directly in **Settings → AI** (or in `.env`):
 
-| `PEAKCUT_AI_PROVIDER` | Service | API Keys |
+| `CLIPAWCLIP_AI_PROVIDER` | Service | API Keys |
 |---|---|---|
 | `gemini` | Google Gemini | https://aistudio.google.com/apikey |
 | `openai` | OpenAI | https://platform.openai.com/api-keys |
@@ -78,7 +78,7 @@ Configure your AI provider directly in **Settings → AI** (or in `.env`):
 | `openrouter` | OpenRouter | https://openrouter.ai/keys |
 | `anthropic` | Claude | https://console.anthropic.com |
 | `ollama` | Local Ollama (no key) | https://ollama.com |
-| `custom` | Any OpenAI-compatible endpoint | Set `PEAKCUT_AI_BASE_URL` |
+| `custom` | Any OpenAI-compatible endpoint | Set `CLIPAWCLIP_AI_BASE_URL` |
 
 *No AI key?* ClipawClip still works - clips are picked automatically by audio energy & speech activity.
 
@@ -113,11 +113,11 @@ Everything is configured via environment variables (see [`.env.example`](.env.ex
 
 | Setting | Purpose |
 |---|---|
-| `PEAKCUT_ACCOUNTS=1` | Enable multi-user accounts, email/Google sign-in, and the `/admin` dashboard |
-| `PEAKCUT_DATA` | Where videos, clips, and the database live (default `./data`) |
-| `PEAKCUT_MAX_UPLOAD_MB` | Maximum video upload size in MB (default `2048`) |
+| `CLIPAWCLIP_ACCOUNTS=1` | Enable multi-user accounts, email/Google sign-in, and the `/admin` dashboard |
+| `CLIPAWCLIP_DATA` | Where videos, clips, and the database live (default `./data`) |
+| `CLIPAWCLIP_MAX_UPLOAD_MB` | Maximum video upload size in MB (default `2048`) |
 | `DATABASE_URL` | PostgreSQL URL for multi-user servers (defaults to SQLite) |
-| `PEAKCUT_AI_PROVIDER`, `PEAKCUT_AI_MODELS`, `PEAKCUT_AI_KEY` | AI provider & key (or set in **Settings → AI**) |
+| `CLIPAWCLIP_AI_PROVIDER`, `CLIPAWCLIP_AI_MODELS`, `CLIPAWCLIP_AI_KEY` | AI provider & key (or set in **Settings → AI**) |
 
 ---
 

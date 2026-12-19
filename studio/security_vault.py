@@ -25,7 +25,7 @@ PROVIDERS_PATH = config.DATA_DIR / "studio_providers.enc"
 
 def _master_key() -> bytes:
     """Return a 32-byte master key from env or a local 0600 key file."""
-    env_k = config.env("PEAKCUT_VAULT_KEY") or config.env("PEAKCUT_SECRET")
+    env_k = config.env("CLIPAWCLIP_VAULT_KEY") or config.env("CLIPAWCLIP_SECRET")
     if env_k:
         return hashlib.sha256(env_k.encode("utf-8")).digest()
     VAULT_KEY_PATH.parent.mkdir(parents=True, exist_ok=True)

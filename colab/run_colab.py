@@ -1,7 +1,7 @@
 """ClipawClip - Zero-config Google Colab GPU launcher.
 
 Installs dependencies (with NVIDIA CUDA 12 GPU acceleration when a Colab GPU is attached),
-opens a free Cloudflare HTTPS tunnel (no account or ngrok token needed), sets PEAKCUT_PUBLIC_URL
+opens a free Cloudflare HTTPS tunnel (no account or ngrok token needed), sets CLIPAWCLIP_PUBLIC_URL
 automatically, and starts the ClipawClip studio.
 
 Usage in a Google Colab cell:
@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(os.environ.get("PEAKCUT_PORT", "8765"))
+PORT = int(os.environ.get("CLIPAWCLIP_PORT", "8765"))
 CF_BIN = Path("/usr/local/bin/cloudflared")
 CF_URL = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
 
@@ -135,11 +135,11 @@ def main():
     tunnel_proc, public_url = start_tunnel(cf_path)
 
     env = os.environ.copy()
-    env.setdefault("PEAKCUT_HOST", "0.0.0.0")
-    env.setdefault("PEAKCUT_PORT", str(PORT))
-    env["PEAKCUT_PUBLIC_URL"] = public_url
-    env.setdefault("PEAKCUT_ACCOUNTS", "0")
-    env.setdefault("PEAKCUT_AUTO_RELOAD", "0")
+    env.setdefault("CLIPAWCLIP_HOST", "0.0.0.0")
+    env.setdefault("CLIPAWCLIP_PORT", str(PORT))
+    env["CLIPAWCLIP_PUBLIC_URL"] = public_url
+    env.setdefault("CLIPAWCLIP_ACCOUNTS", "0")
+    env.setdefault("CLIPAWCLIP_AUTO_RELOAD", "0")
 
     print("\n" + "=" * 62, flush=True)
     print("  CLIPAWCLIP IS READY! CLICK THE LINK BELOW TO OPEN STUDIO:", flush=True)

@@ -1,7 +1,7 @@
 /* ================================================================
-   ClipawClip Creative Studio UI
-   Higgsfield-inspired multi-model workspace + Honest Rollover Credits
-   + Tools Drawer + Interactive Guided Tour
+   ClipawClip Creative Studio UI & Liquid Glass Motion Engine
+   Multi-model workspace + Honest Rollover Credits + Tools Drawer
+   + Interactive Guided Tour + Global CC Motion Engine
    ================================================================ */
 (function () {
   const ST = {
@@ -11,7 +11,6 @@
     cast: [],
     poll: null,
     toolsOpen: false,
-    // Active form states per studio
     cine: { model: "kling-2.6-pro", camera: "dolly_in", style: "anamorphic_35", aspect: "16:9", duration: 5, resolution: "720p", prompt: "" },
     prism: { model: "flux-pro-1.1", style: "golden_kodak", aspect: "3:4", resolution: "1K", prompt: "" },
     kinetic: { model: "kling-motion", camera: "handheld", style: "editorial", aspect: "9:16", duration: 5, resolution: "720p", prompt: "", charName: "", refName: "" },
@@ -40,6 +39,258 @@
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // ================================================================ Crisp Inline SVG Icons
+  const SVG = {
+    arrow: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11"/><path d="M10.5 4.5 16 10l-5.5 5.5"/></svg>`,
+    play: `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.2 4.3a1 1 0 0 1 1.52-.85l8.35 5.2a1 1 0 0 1 0 1.7l-8.35 5.2A1 1 0 0 1 6.2 14.7V4.3Z"/></svg>`,
+    wand: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 16.5 9.5-9.5"/><path d="M13 3.5v2.4M16.5 7h-2.4M10.6 7H8.2M13 9.4v2.4"/></svg>`,
+    download: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5v9"/><path d="m6.5 9.5 3.5 3.5 3.5-3.5"/><path d="M4 15.5h12"/></svg>`,
+    trash: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6h11"/><path d="M7.5 6V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V6"/><path d="M6 6l.8 9.5a1.2 1.2 0 0 0 1.2 1h4a1.2 1.2 0 0 0 1.2-1L14 6"/></svg>`,
+    check: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px;vertical-align:-2px"><path d="m3.5 8.5 3 3 6-6.5"/></svg>`,
+    star4: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="ccStarGrad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#C8FFAE"/><stop offset="100%" stop-color="#55D927"/></linearGradient></defs><path d="M12 1.8C12.75 7.45 16.55 11.25 22.2 12C16.55 12.75 12.75 16.55 12 22.2C11.25 16.55 7.45 12.75 1.8 12C7.45 11.25 11.25 7.45 12 1.8Z" fill="url(#ccStarGrad)"/></svg>`,
+  };
+
+  function ccAiStarHtml(size = "sm") {
+    const cls = size ? ` ${size}` : "";
+    return `<span class="cc-ai-star-orb${cls}" aria-hidden="true"><span class="cc-ai-star">${SVG.star4}</span></span>`;
+  }
+
+  function ccThinkPillHtml(label = "Generating...", size = "sm") {
+    return `<span class="cc-think-pill">${ccAiStarHtml(size)}<span class="cc-shimmer-txt">${esc(label)}</span></span>`;
+  }
+
+  function ccSkeletonCardHtml(count = 2) {
+    let out = "";
+    for (let i = 0; i < count; i++) {
+      out += `<div class="cc-skel-card" aria-hidden="true">
+        <div class="cc-skel cc-skel-media"></div>
+        <div class="cc-skel-body">
+          <div class="cc-skel cc-skel-line w-75"></div>
+          <div class="cc-skel cc-skel-line w-55"></div>
+          <div class="cc-skel-foot">
+            <div class="cc-skel cc-skel-line w-40"></div>
+            <div class="cc-skel cc-skel-pill"></div>
+          </div>
+        </div>
+      </div>`;
+    }
+    return out;
+  }
+
+  // ================================================================ Global CC Motion Engine
+  const motionState = {
+    bound: false,
+    observer: null,
+    rafId: 0,
+    reducedMotion: false,
+  };
+
+  function isReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function syncSeg(seg) {
+    if (!seg || !seg.isConnected) return;
+    let ind = seg.querySelector(":scope > .cc-seg-ind");
+    if (!ind) {
+      ind = document.createElement("span");
+      ind.className = "cc-seg-ind";
+      ind.setAttribute("aria-hidden", "true");
+      seg.prepend(ind);
+    }
+    const active = seg.querySelector(":scope > button.on, :scope > button[aria-selected='true']") || seg.querySelector(":scope > button");
+    if (!active) {
+      ind.style.opacity = "0";
+      return;
+    }
+    const left = active.offsetLeft;
+    const width = active.offsetWidth;
+    if (width > 0) {
+      ind.style.width = `${width}px`;
+      ind.style.transform = `translate3d(${left}px, 0, 0)`;
+      ind.style.opacity = "1";
+    }
+  }
+
+  function syncBubbleSlider(wrap) {
+    if (!wrap || !wrap.isConnected) return;
+    const inp = wrap.querySelector('input[type="range"]');
+    if (!inp) return;
+    let bubble = wrap.querySelector(".cc-slider-bubble");
+    if (!bubble) {
+      bubble = document.createElement("span");
+      bubble.className = "cc-slider-bubble";
+      bubble.setAttribute("aria-hidden", "true");
+      wrap.appendChild(bubble);
+    }
+    const min = Number(inp.min === "" ? 0 : inp.min);
+    const max = Number(inp.max === "" ? 100 : inp.max);
+    const val = Number(inp.value === "" ? min : inp.value);
+    const span = max - min || 1;
+    const pct = clamp(((val - min) / span) * 100, 0, 100);
+    wrap.style.setProperty("--cc-pct", `${pct.toFixed(2)}%`);
+    const prefix = inp.dataset.prefix || wrap.dataset.prefix || "";
+    const unit = inp.dataset.unit || wrap.dataset.unit || "";
+    bubble.textContent = `${prefix}${inp.value}${unit}`;
+  }
+
+  function bindGlobalMotionEvents() {
+    if (motionState.bound) return;
+    motionState.bound = true;
+
+    let activeMag = null;
+    let activeTilt = null;
+
+    document.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      const reduced = isReducedMotion();
+
+      // 05-B Stealth Frost Magnetic Pull + Cursor Spotlight
+      const mag = e.target.closest(".cc-mag-btn, .btn-frost");
+      if (activeMag && activeMag !== mag) {
+        activeMag.classList.remove("cc-mag-active");
+        activeMag.style.transform = "";
+        activeMag = null;
+      }
+      if (mag && !mag.disabled) {
+        const r = mag.getBoundingClientRect();
+        const mx = e.clientX - r.left;
+        const my = e.clientY - r.top;
+        mag.style.setProperty("--mx", `${mx.toFixed(1)}px`);
+        mag.style.setProperty("--my", `${my.toFixed(1)}px`);
+        if (!reduced) {
+          const dx = mx - r.width / 2;
+          const dy = my - r.height / 2;
+          mag.classList.add("cc-mag-active");
+          mag.style.transform = `translate3d(${(dx * 0.2).toFixed(2)}px, ${(dy * 0.26).toFixed(2)}px, 0)`;
+          activeMag = mag;
+        }
+      }
+
+      // UI-3A 3D Tilt + Emerald Spotlight Card
+      const tilt = e.target.closest(".cc-tilt-card");
+      if (activeTilt && activeTilt !== tilt) {
+        activeTilt.classList.remove("cc-tilt-active");
+        activeTilt.style.transform = "";
+        activeTilt = null;
+      }
+      if (tilt) {
+        const r = tilt.getBoundingClientRect();
+        const mx = e.clientX - r.left;
+        const my = e.clientY - r.top;
+        tilt.style.setProperty("--mx", `${mx.toFixed(1)}px`);
+        tilt.style.setProperty("--my", `${my.toFixed(1)}px`);
+        if (!reduced && r.width > 0 && r.height > 0) {
+          const nx = clamp((mx / r.width) * 2 - 1, -1, 1);
+          const ny = clamp((my / r.height) * 2 - 1, -1, 1);
+          const rotY = nx * 7;
+          const rotX = -ny * 7;
+          tilt.classList.add("cc-tilt-active");
+          tilt.style.transform = `perspective(900px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateZ(0)`;
+          activeTilt = tilt;
+        }
+      }
+    }, { passive: true });
+
+    const resetPointers = () => {
+      if (activeMag) {
+        activeMag.classList.remove("cc-mag-active");
+        activeMag.style.transform = "";
+        activeMag = null;
+      }
+      if (activeTilt) {
+        activeTilt.classList.remove("cc-tilt-active");
+        activeTilt.style.transform = "";
+        activeTilt = null;
+      }
+    };
+    document.addEventListener("pointerleave", resetPointers, { passive: true });
+    window.addEventListener("blur", resetPointers, { passive: true });
+
+    // UI-1A Sliding Liquid Glass Switcher click sync
+    document.addEventListener("click", e => {
+      const btn = e.target.closest(".cc-seg > button");
+      if (!btn) return;
+      const seg = btn.parentElement;
+      if (!seg) return;
+      // Slide immediately if caller manages classes or after microtask
+      requestAnimationFrame(() => syncSeg(seg));
+    });
+
+    // UI-4A Floating Bubble iOS Slider live tracking
+    document.addEventListener("input", e => {
+      const wrap = e.target.closest?.(".cc-bubble-slider");
+      if (wrap) syncBubbleSlider(wrap);
+    });
+    document.addEventListener("pointerdown", e => {
+      const wrap = e.target.closest?.(".cc-bubble-slider");
+      if (wrap) {
+        wrap.classList.add("dragging");
+        syncBubbleSlider(wrap);
+      }
+    });
+    const endDrag = () => {
+      document.querySelectorAll(".cc-bubble-slider.dragging").forEach(w => w.classList.remove("dragging"));
+    };
+    window.addEventListener("pointerup", endDrag, { passive: true });
+    window.addEventListener("pointercancel", endDrag, { passive: true });
+
+    // Keep segmented indicators aligned on viewport resize
+    window.addEventListener("resize", () => {
+      if (motionState.rafId) return;
+      motionState.rafId = requestAnimationFrame(() => {
+        motionState.rafId = 0;
+        document.querySelectorAll(".cc-seg").forEach(syncSeg);
+      });
+    }, { passive: true });
+
+    // Automatically initialize newly rendered .cc-seg & .cc-bubble-slider nodes
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      let mutRaf = 0;
+      motionState.observer = new MutationObserver(() => {
+        if (mutRaf) return;
+        mutRaf = requestAnimationFrame(() => {
+          mutRaf = 0;
+          document.querySelectorAll(".cc-seg").forEach(syncSeg);
+          document.querySelectorAll(".cc-bubble-slider").forEach(syncBubbleSlider);
+        });
+      });
+      motionState.observer.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function initCCMotion(root = document) {
+    bindGlobalMotionEvents();
+    const scope = root && typeof root.querySelectorAll === "function" ? root : document;
+    scope.querySelectorAll(".cc-seg").forEach(syncSeg);
+    scope.querySelectorAll(".cc-bubble-slider").forEach(syncBubbleSlider);
+    // Double-check after layout settles (fonts/modals)
+    requestAnimationFrame(() => {
+      scope.querySelectorAll(".cc-seg").forEach(syncSeg);
+      scope.querySelectorAll(".cc-bubble-slider").forEach(syncBubbleSlider);
+    });
+  }
+
+  window.initCCMotion = initCCMotion;
+  window.ccAiStarHtml = ccAiStarHtml;
+  window.ccThinkPillHtml = ccThinkPillHtml;
+  window.ccSkeletonCardHtml = ccSkeletonCardHtml;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => initCCMotion(document));
+  } else {
+    initCCMotion(document);
+  }
+
+  // ================================================================ API Helpers
   async function stApi(url, opts = {}) {
     const r = await fetch(url, {
       credentials: "same-origin",
@@ -138,7 +389,7 @@
     dr.innerHTML = `
       <div class="st-tools-head">
         <b>Agency Tools</b>
-        <span>Post-production & growth</span>
+        <span>Post-production &amp; growth</span>
       </div>
       ${tools.map(t => `
         <button type="button" class="st-tool-item ${cur === t.v ? "on" : ""}" data-st-tool="${t.v}">
@@ -150,7 +401,7 @@
     anchorBtn?.classList.add("open");
     if (anchorBtn) {
       const r = anchorBtn.getBoundingClientRect();
-      const left = Math.min(window.innerWidth - 326, r.right + 10);
+      const left = Math.min(window.innerWidth - 332, r.right + 10);
       const top = Math.max(14, Math.min(window.innerHeight - dr.offsetHeight - 16, r.top - 10));
       dr.style.left = (window.innerWidth <= 900 ? 16 : left) + "px";
       dr.style.top = top + "px";
@@ -170,11 +421,12 @@
     const isImg = g.kind === "image";
     let mediaHtml = "";
     if (running) {
+      const pct = Math.max(6, Math.min(100, Number(g.progress || 8)));
       mediaHtml = `<div class="st-gen-prog">
         <span class="st-chip green">${esc(g.model_name)}</span>
-        <b style="font-size:13px;color:#F5F7F4">${esc(g.stage || "Rendering...")}</b>
-        <div class="st-bar"><i style="width:${Number(g.progress || 8)}%"></i></div>
-        <button type="button" class="st-btn danger" style="padding:5px 10px;font-size:11.5px" data-st-act="cancel" data-id="${esc(g.id)}">Cancel &amp; refund ${g.credits} cr</button>
+        ${ccThinkPillHtml(g.stage || "Rendering shot...", "sm")}
+        <div class="cc-liq-progress" style="width:84%"><i class="cc-liq-fill" style="width:${pct}%"></i></div>
+        <button type="button" class="cc-mag-btn sm danger" data-st-act="cancel" data-id="${esc(g.id)}">Cancel &amp; refund ${g.credits} cr</button>
       </div>`;
     } else if (g.status === "done" && g.media_url) {
       mediaHtml = isImg
@@ -187,16 +439,16 @@
       </div>`;
     }
 
-    return `<article class="st-gen-card">
+    return `<article class="st-gen-card cc-tilt-card">
       <div class="st-gen-media">${mediaHtml}</div>
       <div class="st-gen-meta">
         <p title="${esc(g.prompt)}">${esc(g.prompt)}</p>
         <div class="st-gen-foot">
           <span>${esc(g.model_name)} · ${esc(g.aspect)} · ${g.credits} cr</span>
-          <div style="display:flex;gap:6px">
-            ${g.status === "done" && isImg ? `<button type="button" class="st-btn" style="padding:4px 8px;font-size:11px" data-st-act="animate-img" data-id="${esc(g.id)}">Animate</button>` : ""}
-            ${g.status === "done" && g.media_url ? `<a class="st-btn" style="padding:4px 8px;font-size:11px;text-decoration:none" href="${esc(g.media_url)}?download=1" download>Save</a>` : ""}
-            <button type="button" class="st-btn" style="padding:4px 8px;font-size:11px" data-st-act="del-gen" data-id="${esc(g.id)}">Remove</button>
+          <div style="display:flex;gap:6px;align-items:center">
+            ${g.status === "done" && isImg ? `<button type="button" class="cc-morph-pill sm" data-st-act="animate-img" data-id="${esc(g.id)}" title="Animate in CineForge"><span class="cc-morph-ic">${SVG.wand}</span><span class="cc-morph-lbl">Animate</span></button>` : ""}
+            ${g.status === "done" && g.media_url ? `<a class="cc-morph-pill sm" href="${esc(g.media_url)}?download=1" download title="Download render"><span class="cc-morph-ic">${SVG.download}</span><span class="cc-morph-lbl">Save</span></a>` : ""}
+            <button type="button" class="cc-morph-pill sm danger" data-st-act="del-gen" data-id="${esc(g.id)}" title="Remove render"><span class="cc-morph-ic">${SVG.trash}</span><span class="cc-morph-lbl">Remove</span></button>
           </div>
         </div>
       </div>
@@ -212,41 +464,44 @@
 
   // ================================================================ Views
   function hubHtml() {
-    const modeBadge = ST.catalog?.mode === "live"
-      ? `<span class="st-chip green">Live API Active</span>`
-      : `<span class="st-chip green">Interactive Preview Mode · Plug in API keys anytime</span>`;
+    const modeText = ST.catalog?.mode === "live"
+      ? "Live API Active"
+      : "Interactive Preview Mode · Plug in API keys anytime";
     const tpls = ST.catalog?.templates || [];
     const recent = ST.gens.slice(0, 4);
 
     return `<div class="st-wrap">
       <section class="st-hero">
         <div>
-          <div class="st-eyebrow">${modeBadge}</div>
+          <div class="st-eyebrow">${ccAiStarHtml("sm")}<span>${modeText}</span></div>
           <h2>Direct cinema videos, short dramas, and viral clips in one studio.</h2>
           <p>Switch seamlessly between Kling 2.6, Veo 3.1, Wan 2.5, Seedance, and FLUX Pro with transparent rollover credits, 100% auto-refund on failed renders, and built-in ClipStrike + GhostErase tools.</p>
           <div class="st-hero-actions">
-            <button type="button" class="st-cta" data-act="go" data-v="cineforge">Launch CineForge Video</button>
-            <button type="button" class="st-btn" data-act="go" data-v="storyboard">Direct a Short Drama</button>
-            <button type="button" class="st-btn" data-st-act="tour">Take 60s Tour</button>
+            <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
+              <span class="cc-glide-label">Launch CineForge Video</span>
+              <span class="cc-glide-orb">${SVG.arrow}</span>
+            </button>
+            <button type="button" class="cc-mag-btn" data-act="go" data-v="storyboard">Direct a Short Drama</button>
+            <button type="button" class="cc-mag-btn" data-st-act="tour">Take 60s Tour</button>
           </div>
         </div>
         <div class="st-hero-cards">
-          <button type="button" class="st-quick-card" data-act="go" data-v="cineforge">
+          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="cineforge">
             <div class="k-top"><span class="st-chip green">Video</span><span class="k-tag">12-32 cr</span></div>
             <b>CineForge</b>
             <small>12 camera motions, Kling, Veo 3.1, Wan 2.5 &amp; Seedance.</small>
           </button>
-          <button type="button" class="st-quick-card" data-act="go" data-v="prism">
+          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="prism">
             <div class="k-top"><span class="st-chip green">Image</span><span class="k-tag">4-6 cr</span></div>
             <b>Prism Stills</b>
             <small>35mm cinema stills with FLUX Pro &amp; Nano Banana.</small>
           </button>
-          <button type="button" class="st-quick-card" data-act="go" data-v="kinetic">
+          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="kinetic">
             <div class="k-top"><span class="st-chip green">Motion</span><span class="k-tag">16-24 cr</span></div>
             <b>Kinetic Control</b>
             <small>Transfer real dance, gestures &amp; camera paths cleanly.</small>
           </button>
-          <button type="button" class="st-quick-card" data-act="go" data-v="storyboard">
+          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="storyboard">
             <div class="k-top"><span class="st-chip green">Drama</span><span class="k-tag">6 shots</span></div>
             <b>Storyboard</b>
             <small>1 idea to a 6-scene short drama with locked @Characters.</small>
@@ -257,14 +512,14 @@
       <section>
         <div class="st-sec-head">
           <div><h3>Featured Cinema Presets</h3><p>Click any preset to load its exact camera path, lighting, and prompt into the studio.</p></div>
-          <button type="button" class="st-btn" data-st-act="open-credits">Honest Rollover Credits</button>
+          <button type="button" class="cc-mag-btn" data-st-act="open-credits">Honest Rollover Credits</button>
         </div>
         <div class="st-tpl-grid">
           ${tpls.map(t => `
-            <article class="st-tpl" data-cam="${esc(t.camera)}">
+            <article class="st-tpl cc-tilt-card" data-cam="${esc(t.camera)}">
               <div class="st-tpl-vis">
                 <img class="st-bg" src="${esc(t.thumb || "/assets/demos/hero_cinema.png")}" alt="${esc(t.title)}" loading="lazy">
-                <span class="st-play-dot">&#9654;</span>
+                <span class="st-play-dot">${SVG.play}</span>
                 <div class="badges">
                   <span class="st-chip">${esc(t.tag)}</span>
                   <span class="st-chip green">${t.credits} cr</span>
@@ -279,7 +534,7 @@
                 <p>${esc(t.prompt)}</p>
                 <div class="st-tpl-foot">
                   <span style="font-size:11.5px;color:#7D867C">${esc(modelById(t.model).name)}</span>
-                  <button type="button" class="st-btn" style="padding:6px 11px;font-size:12px" data-st-act="remix" data-tpl="${esc(t.id)}">Remix Look</button>
+                  <button type="button" class="cc-mag-btn sm" data-st-act="remix" data-tpl="${esc(t.id)}">Remix Look</button>
                 </div>
               </div>
             </article>`).join("")}
@@ -289,7 +544,7 @@
       ${recent.length ? `<section>
         <div class="st-sec-head">
           <div><h3>Recent Studio Renders</h3><p>Your latest CineForge, Prism, Kinetic &amp; Storyboard outputs.</p></div>
-          <button type="button" class="st-btn" data-act="go" data-v="studiolib">Open Library</button>
+          <button type="button" class="cc-mag-btn" data-act="go" data-v="studiolib">Open Library</button>
         </div>
         <div class="st-gen-grid">${recent.map(genCardHtml).join("")}</div>
       </section>` : ""}
@@ -318,7 +573,7 @@
       <div class="st-studio">
         <div class="st-panel">
           <div class="st-field">
-            <label><span>Video Model</span><span style="color:#75E84A">${esc(modelById(st.model).eta || "~35s")}</span></label>
+            <label><span>Video Model</span><span style="color:#98F76B">${esc(modelById(st.model).eta || "~35s")}</span></label>
             <div class="st-models">
               ${models.map(m => `
                 <button type="button" class="st-model-card ${st.model === m.id ? "on" : ""}" data-st-set="cine.model" data-val="${esc(m.id)}">
@@ -329,13 +584,13 @@
           </div>
 
           <div class="st-field">
-            <label><span>Shot Prompt</span><span style="font-size:11px;color:#707870">Insert @Cast below</span></label>
+            <label><span>Shot Prompt</span><span style="font-size:11px;color:#768076">Insert @Cast below</span></label>
             <textarea class="st-textarea" id="stCinePrompt" placeholder="Describe your scene, subject, lighting, and movement...">${esc(st.prompt)}</textarea>
             <div style="margin-top:6px">${castChipsHtml("cine")}</div>
           </div>
 
           <div class="st-field">
-            <label><span>Camera Motion Preset (hover to preview)</span><span style="color:#75E84A">${esc(st.camera.replace("_", " "))}</span></label>
+            <label><span>Camera Motion Preset (hover to preview)</span><span style="color:#98F76B">${esc(st.camera.replace("_", " "))}</span></label>
             <div class="st-cams">
               ${cams.map(c => `
                 <button type="button" class="st-cam ${st.camera === c.id ? "on" : ""}" data-cam-fx="${esc(c.id)}" data-st-set="cine.camera" data-val="${esc(c.id)}" title="${esc(c.desc)}">
@@ -352,24 +607,34 @@
             </select>
           </div>
 
+          <div class="st-field">
+            <label><span>Aspect Ratio</span></label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
+              ${["16:9", "9:16", "1:1"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="cine.aspect" data-val="${a}">${a}</button>`).join("")}
+            </div>
+          </div>
+
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
             <div class="st-field">
-              <label><span>Aspect</span></label>
-              <div class="st-seg">
-                ${["16:9", "9:16", "1:1"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="cine.aspect" data-val="${a}">${a}</button>`).join("")}
+              <label><span>Duration</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
+                ${[5, 10].map(d => `<button type="button" class="${Number(st.duration) === d ? "on" : ""}" data-st-set="cine.duration" data-val="${d}">${d}s</button>`).join("")}
               </div>
             </div>
             <div class="st-field">
-              <label><span>Duration &amp; Quality</span></label>
-              <div class="st-seg">
-                ${[5, 10].map(d => `<button type="button" class="${Number(st.duration) === d ? "on" : ""}" data-st-set="cine.duration" data-val="${d}">${d}s</button>`).join("")}
+              <label><span>Quality</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
                 ${["720p", "1080p"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="cine.resolution" data-val="${q}">${q}</button>`).join("")}
               </div>
             </div>
           </div>
 
-          <button type="button" class="st-cta" style="width:100%" data-st-act="gen-cine">
-            Generate Cinema Shot · ${cost} credits
+          <button type="button" class="cc-laser-btn block" data-st-act="gen-cine">
+            ${ccAiStarHtml("sm")}
+            <span>Generate Cinema Shot · ${cost} credits</span>
           </button>
           <small style="text-align:center;color:#7C847B;font-size:11px">100% auto-refund if cancelled or failed. Credits never expire.</small>
         </div>
@@ -382,9 +647,10 @@
           ${gens.length
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
+                 <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
                  <b style="font-family:'Space Grotesk',sans-serif;font-size:17px;color:#F5F7F4">Your cinema canvas is ready</b>
-                 <p style="font-size:13px;color:#8A9289;margin:8px 0 16px">Try a prompt on the left or remix a featured camera preset from Studio Hub.</p>
-                 <button type="button" class="st-btn" data-st-act="fill-sample" data-studio="cine">Fill Sample Cinema Prompt</button>
+                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Try a prompt on the left or remix a featured camera preset from Studio Hub.</p>
+                 <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="cine">Fill Sample Cinema Prompt</button>
                </div>`}
         </div>
       </div>
@@ -426,17 +692,24 @@
           </div>
 
           <div class="st-field">
-            <label><span>Aspect &amp; Resolution</span></label>
-            <div class="st-seg">
+            <label><span>Aspect Ratio</span></label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
               ${["3:4", "16:9", "9:16", "1:1"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="prism.aspect" data-val="${a}">${a}</button>`).join("")}
             </div>
-            <div class="st-seg" style="margin-top:6px">
+          </div>
+
+          <div class="st-field">
+            <label><span>Resolution</span></label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
               ${["1K", "2K"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="prism.resolution" data-val="${q}">${q} Still</button>`).join("")}
             </div>
           </div>
 
-          <button type="button" class="st-cta" style="width:100%" data-st-act="gen-prism">
-            Generate Cinema Still · ${cost} credits
+          <button type="button" class="cc-laser-btn block" data-st-act="gen-prism">
+            ${ccAiStarHtml("sm")}
+            <span>Generate Cinema Still · ${cost} credits</span>
           </button>
         </div>
 
@@ -447,9 +720,10 @@
           ${gens.length
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
+                 <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
                  <b style="font-family:'Space Grotesk',sans-serif;font-size:17px;color:#F5F7F4">Generate photoreal cinema stills</b>
-                 <p style="font-size:13px;color:#8A9289;margin:8px 0 16px">Build character keyframes first, then animate them with 1 click.</p>
-                 <button type="button" class="st-btn" data-st-act="fill-sample" data-studio="prism">Fill Sample Still Prompt</button>
+                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Build character keyframes first, then animate them with 1 click.</p>
+                 <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="prism">Fill Sample Still Prompt</button>
                </div>`}
         </div>
       </div>
@@ -488,16 +762,26 @@
             <div style="margin-top:6px">${castChipsHtml("kinetic")}</div>
           </div>
 
-          <div class="st-field">
-            <label><span>Duration &amp; Aspect</span></label>
-            <div class="st-seg">
-              ${["9:16", "16:9"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="kinetic.aspect" data-val="${a}">${a}</button>`).join("")}
-              ${[5, 10].map(d => `<button type="button" class="${Number(st.duration) === d ? "on" : ""}" data-st-set="kinetic.duration" data-val="${d}">${d}s</button>`).join("")}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="st-field">
+              <label><span>Aspect</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
+                ${["9:16", "16:9"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="kinetic.aspect" data-val="${a}">${a}</button>`).join("")}
+              </div>
+            </div>
+            <div class="st-field">
+              <label><span>Duration</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
+                ${[5, 10].map(d => `<button type="button" class="${Number(st.duration) === d ? "on" : ""}" data-st-set="kinetic.duration" data-val="${d}">${d}s</button>`).join("")}
+              </div>
             </div>
           </div>
 
-          <button type="button" class="st-cta" style="width:100%" data-st-act="gen-kinetic">
-            Transfer Motion · ${cost} credits
+          <button type="button" class="cc-laser-btn block" data-st-act="gen-kinetic">
+            ${ccAiStarHtml("sm")}
+            <span>Transfer Motion · ${cost} credits</span>
           </button>
         </div>
 
@@ -508,9 +792,10 @@
           ${gens.length
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
+                 <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
                  <b style="font-family:'Space Grotesk',sans-serif;font-size:17px;color:#F5F7F4">Ready for motion transfer</b>
-                 <p style="font-size:13px;color:#8A9289;margin:8px 0 16px">Load a sample streetwear choreography prompt to test Kinetic right away.</p>
-                 <button type="button" class="st-btn" data-st-act="fill-sample" data-studio="kinetic">Fill Sample Motion Prompt</button>
+                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Load a sample streetwear choreography prompt to test Kinetic right away.</p>
+                 <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="kinetic">Fill Sample Motion Prompt</button>
                </div>`}
         </div>
       </div>
@@ -535,8 +820,9 @@
             <label><span>Short Drama Concept</span><span>Lock Cast Elements below</span></label>
             <input class="st-input" id="stSbConcept" value="${esc(sb.concept)}" placeholder="e.g. Two estranged siblings meet in a midnight diner to uncover a hidden family secret...">
           </div>
-          <button type="button" class="st-cta" data-st-act="sb-plan" ${sb.planning ? "disabled" : ""}>
-            ${sb.planning ? "Building Storyboard..." : "Build 6-Shot Storyboard"}
+          <button type="button" class="cc-laser-btn" data-st-act="sb-plan" ${sb.planning ? "disabled" : ""}>
+            ${ccAiStarHtml("sm")}
+            <span>${sb.planning ? "Building Storyboard..." : "Build 6-Shot Storyboard"}</span>
           </button>
         </div>
         <div class="st-cast-bar">
@@ -546,14 +832,22 @@
         </div>
       </div>
 
-      ${plan ? `<section>
+      ${sb.planning ? `<section>
+        <div style="margin-bottom:14px">${ccThinkPillHtml("Directing 6-shot drama sequence & camera paths...", "sm")}</div>
+        <div class="st-sb-grid">${ccSkeletonCardHtml(3)}</div>
+      </section>` : ""}
+
+      ${plan && !sb.planning ? `<section>
         <div class="st-sec-head">
           <div><h3>${plan.shots.length}-Shot Drama Sequence</h3><p>Total batch cost: ${plan.total_credits} credits · Edit any shot or animate individually.</p></div>
-          <button type="button" class="st-cta" data-st-act="sb-animate-all">Animate All ${plan.shots.length} Shots · ${plan.total_credits} cr</button>
+          <button type="button" class="cc-laser-btn" data-st-act="sb-animate-all">
+            ${ccAiStarHtml("sm")}
+            <span>Animate All ${plan.shots.length} Shots · ${plan.total_credits} cr</span>
+          </button>
         </div>
         <div class="st-sb-grid">
           ${plan.shots.map(sh => `
-            <div class="st-shot">
+            <div class="st-shot cc-tilt-card">
               <div class="st-shot-top">
                 <span class="st-shot-num">Shot ${sh.idx} · ${esc(sh.title)}</span>
                 <span class="st-chip">${esc(sh.camera.replace("_", " "))}</span>
@@ -562,7 +856,7 @@
               <p style="font-size:12px;color:#D8DFD7;margin:0;line-height:1.45">${esc(sh.prompt)}</p>
               <div class="st-gen-foot" style="margin-top:auto;padding-top:6px">
                 <span>${esc(modelById(sh.model).name)} · ${sh.duration}s</span>
-                <button type="button" class="st-btn" style="padding:5px 10px;font-size:11.5px" data-st-act="sb-animate-one" data-idx="${sh.idx - 1}">Animate · ${calcCost(sh.model, sh.duration, "720p")} cr</button>
+                <button type="button" class="cc-mag-btn sm" data-st-act="sb-animate-one" data-idx="${sh.idx - 1}">Animate · ${calcCost(sh.model, sh.duration, "720p")} cr</button>
               </div>
             </div>`).join("")}
         </div>
@@ -591,7 +885,10 @@
             </select>
           </div>
           <div class="st-field" style="margin:0"><label><span>@Tag</span></label><input class="st-input" id="stCastTag" placeholder="Elena"></div>
-          <button type="button" class="st-cta" data-st-act="cast-add">Save Element</button>
+          <button type="button" class="cc-glide-btn sm" data-st-act="cast-add">
+            <span class="cc-glide-label">Save Element</span>
+            <span class="cc-glide-orb">${SVG.arrow}</span>
+          </button>
         </div>
         <div class="st-field" style="margin:0">
           <label><span>Visual Identity Description</span></label>
@@ -601,7 +898,7 @@
 
       <div class="st-tpl-grid">
         ${ST.cast.map(el => `
-          <article class="st-tpl">
+          <article class="st-tpl cc-tilt-card">
             <div class="st-cast-thumb">
               <img src="${esc(el.thumb || (el.kind === "location" ? "/assets/demos/cast_diner.png" : "/assets/demos/cast_kai.png"))}" alt="${esc(el.name)}" loading="lazy">
             </div>
@@ -613,8 +910,8 @@
               <b>${esc(el.name)}</b>
               <p style="-webkit-line-clamp:3">${esc(el.desc || "No description yet.")}</p>
               <div class="st-tpl-foot">
-                <button type="button" class="st-btn" style="padding:5px 10px;font-size:11.5px" data-st-act="use-cast-cine" data-tag="${esc(el.tag)}">Use in CineForge</button>
-                <button type="button" class="st-btn danger" style="padding:5px 9px;font-size:11.5px" data-st-act="cast-del" data-id="${esc(el.id)}">Delete</button>
+                <button type="button" class="cc-mag-btn sm" data-st-act="use-cast-cine" data-tag="${esc(el.tag)}">Use in CineForge</button>
+                <button type="button" class="cc-mag-btn sm danger" data-st-act="cast-del" data-id="${esc(el.id)}">Delete</button>
               </div>
             </div>
           </article>`).join("")}
@@ -628,7 +925,8 @@
     return `<div class="st-wrap">
       <div class="st-sec-head" style="margin:0">
         <div><h3>Studio Media Library</h3><p>Every generated video, cinema still, motion render, and short drama shot.</p></div>
-        <div class="st-seg" style="max-width:440px">
+        <div class="cc-seg" style="max-width:460px">
+          <span class="cc-seg-ind" aria-hidden="true"></span>
           ${[["all", "All"], ["cineforge", "Video"], ["prism", "Images"], ["kinetic", "Motion"], ["storyboard", "Drama"]].map(([k, lbl]) =>
             `<button type="button" class="${f === k ? "on" : ""}" data-st-act="lib-filter" data-val="${k}">${lbl}</button>`
           ).join("")}
@@ -636,10 +934,14 @@
       </div>
       ${list.length
         ? `<div class="st-gen-grid">${list.map(genCardHtml).join("")}</div>`
-        : `<div class="st-panel" style="text-align:center;padding:48px 20px">
+        : `<div class="st-panel" style="text-align:center;padding:48px 20px;align-items:center">
+             ${ccAiStarHtml("lg")}
              <b style="font-family:'Space Grotesk',sans-serif;font-size:16px;color:#F5F7F4">No studio renders yet</b>
-             <p style="font-size:13px;color:#8A9289;margin:6px 0 14px">Create your first video in CineForge or still in Prism to populate your library.</p>
-             <button type="button" class="st-cta" data-act="go" data-v="cineforge">Open CineForge</button>
+             <p style="font-size:13px;color:#8A9289;margin:0 0 8px">Create your first video in CineForge or still in Prism to populate your library.</p>
+             <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
+               <span class="cc-glide-label">Open CineForge</span>
+               <span class="cc-glide-orb">${SVG.arrow}</span>
+             </button>
            </div>`}
     </div>`;
   }
@@ -666,11 +968,14 @@
             <label><span>Dialogue Script / Voice Direction</span></label>
             <textarea class="st-textarea" id="stVoxPrompt" placeholder="Enter character dialogue or narration lines to sync...">${esc(st.prompt)}</textarea>
           </div>
-          <button type="button" class="st-cta" style="width:100%" data-st-act="gen-vox">Run VoxSync · ${cost} credits</button>
+          <button type="button" class="cc-laser-btn block" data-st-act="gen-vox">
+            ${ccAiStarHtml("sm")}
+            <span>Run VoxSync · ${cost} credits</span>
+          </button>
         </div>
         <div class="st-stage">
           <div class="st-sec-head" style="margin:0"><div><h3>VoxSync Output</h3><p>Studio dialogue, dubbing, and frame-accurate character lipsync.</p></div></div>
-          ${gens.length ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>` : `<div style="margin:auto;color:#8A9289;font-size:13px">Enter a dialogue line on the left to generate a VoxSync preview.</div>`}
+          ${gens.length ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>` : `<div style="margin:auto;text-align:center;color:#8A9289;font-size:13px"><div style="margin-bottom:12px">${ccAiStarHtml("lg")}</div>Enter a dialogue line on the left to generate a VoxSync preview.</div>`}
         </div>
       </div>
     </div>`;
@@ -685,51 +990,58 @@
     const provs = Object.values(ST.catalog?.providers || {});
 
     const annual = ST.billing === "annual";
-    d.innerHTML = `<div class="dlg" style="max-width:860px;width:94vw">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+    d.innerHTML = `<div class="dlg" style="max-width:880px;width:94vw">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
         <div>
           <h2 style="margin:0;font-family:'Space Grotesk',sans-serif">Upgrade &amp; Honest Rollover Credits</h2>
-          <p style="margin:4px 0 0;font-size:12.5px;color:#9AA399">Balance: <b style="color:#75E84A">${Number(w.balance).toLocaleString()} credits</b> · Plan: <b>${esc(w.plan)}</b> · Zero silent expirations.</p>
+          <p style="margin:4px 0 0;font-size:12.5px;color:#9AA399">Balance: <b style="color:#98F76B">${Number(w.balance).toLocaleString()} credits</b> · Plan: <b>${esc(w.plan)}</b> · Zero silent expirations.</p>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <div class="st-bill-toggle">
+          <div class="cc-seg">
+            <span class="cc-seg-ind" aria-hidden="true"></span>
             <button type="button" class="${!annual ? "on" : ""}" data-st-act="bill-cycle" data-val="monthly">Monthly</button>
             <button type="button" class="${annual ? "on" : ""}" data-st-act="bill-cycle" data-val="annual">Annual · Save 25%</button>
           </div>
-          <button type="button" class="st-btn" data-st-act="close-dlg">Close</button>
+          <button type="button" class="cc-mag-btn sm" data-st-act="close-dlg">Close</button>
         </div>
       </div>
 
       <div class="st-plans-grid">
         ${(w.plans || []).map(p => {
           const price = p.price_mo === 0 ? 0 : (annual ? Math.round(p.price_mo * 0.75) : p.price_mo);
+          const isHot = p.id === "studio";
           return `
-          <div class="st-plan ${p.id === "studio" ? "hot" : ""}">
+          <div class="st-plan cc-tilt-card ${isHot ? "hot" : ""}">
             <div style="display:flex;justify-content:space-between;align-items:center"><h4>${esc(p.name)}</h4><span class="st-chip green">${esc(p.badge)}</span></div>
             <div class="pr">$${price}<small>/mo${annual && price > 0 ? " billed yearly" : ""}</small></div>
             <div style="font-size:11.5px;color:#C8D0C7;font-weight:600">${p.credits_mo.toLocaleString()} rollover credits/mo</div>
             <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-            <button type="button" class="${p.id === "studio" ? "st-cta" : "st-btn"}" style="width:100%;padding:8px" data-st-act="buy-plan" data-id="${esc(p.id)}">
-              ${w.plan === p.id ? "Current Plan (+Top-up)" : `Get ${esc(p.name)}`}
-            </button>
+            ${isHot
+              ? `<button type="button" class="cc-glide-btn block sm" data-st-act="buy-plan" data-id="${esc(p.id)}">
+                   <span class="cc-glide-label">${w.plan === p.id ? "Current Plan (+Top-up)" : `Get ${esc(p.name)}`}</span>
+                   <span class="cc-glide-orb">${SVG.arrow}</span>
+                 </button>`
+              : `<button type="button" class="cc-mag-btn" style="width:100%" data-st-act="buy-plan" data-id="${esc(p.id)}">
+                   ${w.plan === p.id ? "Current Plan (+Top-up)" : `Get ${esc(p.name)}`}
+                 </button>`}
           </div>`;
         }).join("")}
       </div>
 
       <div class="st-trust-strip">
-        <div><b style="color:#75E84A">100% Auto-Refund</b><br>Failed or cancelled renders</div>
-        <div><b style="color:#75E84A">Rollover Forever</b><br>Credits never wipe on renewal</div>
-        <div><b style="color:#75E84A">Commercial Rights</b><br>Full ownership of your exports</div>
-        <div><b style="color:#75E84A">1-Click Cancel</b><br>Zero retention traps</div>
+        <div><b style="color:#98F76B">100% Auto-Refund</b><br>Failed or cancelled renders</div>
+        <div><b style="color:#98F76B">Rollover Forever</b><br>Credits never wipe on renewal</div>
+        <div><b style="color:#98F76B">Commercial Rights</b><br>Full ownership of your exports</div>
+        <div><b style="color:#98F76B">1-Click Cancel</b><br>Zero retention traps</div>
       </div>
 
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08)">
         <b style="font-size:13px;color:#F5F7F4">One-Time Credit Packs (Never Expire)</b>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px">
           ${(w.packs || []).map(pk => `
-            <button type="button" class="st-btn" style="justify-content:space-between;padding:10px 12px" data-st-act="buy-pack" data-id="${esc(pk.id)}">
-              <span><b>${esc(pk.label)}</b><br><small style="color:#8A9289">${esc(pk.tag)}</small></span>
-              <span style="color:#75E84A;font-weight:700">$${pk.price}</span>
+            <button type="button" class="cc-mag-btn" style="justify-content:space-between;padding:10px 14px;border-radius:14px" data-st-act="buy-pack" data-id="${esc(pk.id)}">
+              <span style="text-align:left"><b>${esc(pk.label)}</b><br><small style="color:#8A9289">${esc(pk.tag)}</small></span>
+              <span style="color:#98F76B;font-weight:700">$${pk.price}</span>
             </button>`).join("")}
         </div>
       </div>
@@ -739,12 +1051,12 @@
         <p style="margin:3px 0 8px;font-size:11.5px;color:#8A9289">Keys are encrypted at rest with HMAC-authenticated AES keystream and never sent back to the browser.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           ${provs.map(pr => `
-            <div style="display:flex;gap:6px;align-items:center;padding:8px;border:1px solid #2A302A;border-radius:10px;background:#101210">
+            <div style="display:flex;gap:6px;align-items:center;padding:9px;border:1px solid rgba(255,255,255,0.09);border-radius:13px;background:rgba(12,16,12,0.72)">
               <div style="flex:1;min-width:0">
-                <b style="font-size:12px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#75E84A;font-size:10.5px">● ${esc(pr.masked)}</span>` : `<span style="color:#707870;font-size:10.5px">Preview mode</span>`}
-                <input class="st-input" style="margin-top:4px;padding:6px 8px;font-size:11.5px" type="password" placeholder="Paste ${esc(pr.name)} API key..." data-prov-inp="${esc(pr.id)}">
+                <b style="font-size:12px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#98F76B;font-size:10.5px">${SVG.check} ${esc(pr.masked)}</span>` : `<span style="color:#768076;font-size:10.5px">Preview mode</span>`}
+                <input class="st-input" style="margin-top:5px;padding:6px 9px;font-size:11.5px" type="password" placeholder="Paste ${esc(pr.name)} API key..." data-prov-inp="${esc(pr.id)}">
               </div>
-              <button type="button" class="st-btn" style="padding:6px 10px;font-size:11.5px" data-st-act="save-prov" data-id="${esc(pr.id)}">Save</button>
+              <button type="button" class="cc-mag-btn sm" data-st-act="save-prov" data-id="${esc(pr.id)}">Save</button>
             </div>`).join("")}
         </div>
       </div>
@@ -753,9 +1065,9 @@
         <b style="font-size:12.5px;color:#F5F7F4">Recent Credit Ledger</b>
         <div style="max-height:110px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px">
           ${w.ledger.slice(0, 8).map(e => `
-            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#A1A7A0;padding:4px 8px;background:#101210;border-radius:7px">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#A1A7A0;padding:5px 10px;background:rgba(12,16,12,0.72);border-radius:9px">
               <span>${esc(e.reason)}</span>
-              <b style="color:${e.delta >= 0 ? "#75E84A" : "#FCA5A5"}">${e.delta >= 0 ? "+" : ""}${e.delta} cr</b>
+              <b style="color:${e.delta >= 0 ? "#98F76B" : "#FCA5A5"}">${e.delta >= 0 ? "+" : ""}${e.delta} cr</b>
             </div>`).join("")}
         </div>
       </div>` : ""}
@@ -771,6 +1083,7 @@
       </div>
     </div>`;
     if (!d.open) d.showModal();
+    initCCMotion(d);
   }
 
   // ================================================================ Interactive Guided Tour
@@ -816,17 +1129,24 @@
       const s = steps[idx];
       if (typeof window.go === "function" && window.S?.view !== s.view) window.go(s.view);
       overlay.innerHTML = `<div class="st-tour-card" role="dialog" aria-label="Studio Tour">
-        <span class="st-chip green" style="align-self:flex-start">${esc(s.badge)}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${ccAiStarHtml("sm")}
+          <span class="st-chip green">${esc(s.badge)}</span>
+        </div>
         <h3>${esc(s.title)}</h3>
         <p>${esc(s.body)}</p>
         <div class="st-tour-foot">
-          <button type="button" class="st-btn" data-tr="skip">Skip tour</button>
-          <div style="display:flex;gap:8px">
-            ${idx > 0 ? `<button type="button" class="st-btn" data-tr="prev">Back</button>` : ""}
-            <button type="button" class="st-cta" data-tr="next">${idx === steps.length - 1 ? "Start Creating" : "Next"}</button>
+          <button type="button" class="cc-mag-btn sm" data-tr="skip">Skip tour</button>
+          <div style="display:flex;gap:8px;align-items:center">
+            ${idx > 0 ? `<button type="button" class="cc-mag-btn sm" data-tr="prev">Back</button>` : ""}
+            <button type="button" class="cc-glide-btn sm" data-tr="next">
+              <span class="cc-glide-label">${idx === steps.length - 1 ? "Start Creating" : "Next"}</span>
+              <span class="cc-glide-orb">${SVG.arrow}</span>
+            </button>
           </div>
         </div>
       </div>`;
+      initCCMotion(overlay);
     }
 
     overlay.addEventListener("click", e => {
@@ -850,6 +1170,12 @@
   async function renderStudioView(v) {
     const slot = document.getElementById("stView");
     if (!slot) return;
+    if (!ST.catalog) {
+      slot.innerHTML = `<div class="st-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between">${ccThinkPillHtml("Loading ClipawClip Studio...", "sm")}</div>
+        <div class="st-tpl-grid">${ccSkeletonCardHtml(3)}</div>
+      </div>`;
+    }
     await ensureLoaded(false);
     if (v === "hub") slot.innerHTML = hubHtml();
     else if (v === "cineforge") slot.innerHTML = cineforgeHtml();
@@ -859,6 +1185,7 @@
     else if (v === "cast") slot.innerHTML = castVaultHtml();
     else if (v === "studiolib") slot.innerHTML = studioLibHtml();
     else if (v === "voxsync") slot.innerHTML = voxSyncHtml();
+    initCCMotion(slot);
   }
 
   // ================================================================ Global Event Delegation
@@ -1105,6 +1432,10 @@
     ensureLoaded,
     openCreditsModal,
     startStudioTour,
+    initCCMotion,
+    aiStarHtml: ccAiStarHtml,
+    thinkPillHtml: ccThinkPillHtml,
+    skeletonCardHtml: ccSkeletonCardHtml,
     getBalance: () => (ST.wallet ? Number(ST.wallet.balance) : null),
   };
 })();

@@ -29,8 +29,8 @@ import numpy as np
 
 from . import config, ctx, media, npu_ocr, propainter_engine
 
-LAMA_URL = config.env("PEAKCUT_LAMA_URL") or "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
-LAMA_PT_URL = config.env("PEAKCUT_LAMA_PT_URL") or "https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"
+LAMA_URL = config.env("CLIPAWCLIP_LAMA_URL") or "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+LAMA_PT_URL = config.env("CLIPAWCLIP_LAMA_PT_URL") or "https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"
 LAMA_DIR = config.MODELS_DIR / "lama"
 LAMA_PATH = LAMA_DIR / "lama_fp32.onnx"
 LAMA_PT_PATH = LAMA_DIR / "big-lama.pt"
