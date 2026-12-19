@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=5">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=6">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -4934,7 +4934,10 @@ function drawTextRemove(onlyProgress = false) {
         <aside class="tr-dock-left">
           <div class="tr-dock-head">
             <span>Projects (${TR.items.length})</span>
-            <button type="button" class="tr-tp-btn" style="height:24px;padding:0 8px;font-size:11px" data-act="tr-pick">${ic("plus")}New</button>
+            <div class="row" style="gap:5px">
+              <button type="button" class="tr-tp-btn" style="height:24px;padding:0 8px;font-size:11px" data-act="tr-pick">${ic("plus")}New</button>
+              <button type="button" class="tr-mob-sheet-close" data-act="tr-mob" data-m="timeline" aria-label="Close">×</button>
+            </div>
           </div>
           <div class="tr-proj-list">
             ${TR.items.map(it => `
@@ -4965,7 +4968,7 @@ function drawTextRemove(onlyProgress = false) {
               </div>
             ` : `
               <video id="trVid" src="${videoSrc}" playsinline preload="metadata"></video>
-              ${TR.viewKind === "input" ? `<div class="tr-overlay" id="trOverlay"></div>` : ""}
+              <div class="tr-overlay" id="trOverlay" style="z-index:12"></div>
             `}
           </div>
           ${!showCompare ? `
@@ -4998,7 +5001,10 @@ function drawTextRemove(onlyProgress = false) {
         <aside class="tr-dock-right">
           <div class="tr-dock-head">
             <span>Inspector</span>
-            ${provBadge}
+            <div class="row" style="gap:6px">
+              ${provBadge}
+              <button type="button" class="tr-mob-sheet-close" data-act="tr-mob" data-m="timeline" aria-label="Close">×</button>
+            </div>
           </div>
           <div class="tr-insp-body">
             ${selBox ? `
@@ -5137,6 +5143,14 @@ function drawTextRemove(onlyProgress = false) {
             </div>` : ""}
         </div>
       </section>
+
+      <nav class="tr-mob-dock" aria-label="Mobile tools">
+        <button type="button" class="tr-mob-ic ${TR.mobTab === "timeline" ? "on" : ""}" data-act="tr-mob" data-m="timeline"><i>${ic("film")}</i><span>Timeline</span></button>
+        <button type="button" class="tr-mob-ic" data-act="tr-detect" ${TR.detecting || running ? "disabled" : ""}><i>${ic("sparkles")}</i><span>Detect</span></button>
+        <button type="button" class="tr-mob-ic ${TR.mobTab === "inspector" ? "on" : ""}" data-act="tr-mob" data-m="inspector"><i>${ic("sliders")}</i><span>Inspector</span></button>
+        <button type="button" class="tr-mob-ic" data-act="tr-preview" ${TR.previewing || running ? "disabled" : ""}><i>${ic("eye")}</i><span>Preview</span></button>
+        <button type="button" class="tr-mob-ic ${TR.mobTab === "projects" ? "on" : ""}" data-act="tr-mob" data-m="projects"><i>${ic("folder")}</i><span>Projects</span></button>
+      </nav>
     </div>
   `;
 
@@ -5177,10 +5191,24 @@ function syncTrOverlay() {
   if (!vid || !ov || !wrap) return;
   const vr = vid.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
   if (!vr.width || !vr.height) return;
-  ov.style.left = (vr.left - wr.left) + "px";
-  ov.style.top = (vr.top - wr.top) + "px";
-  ov.style.width = vr.width + "px";
-  ov.style.height = vr.height + "px";
+  // Compute the exact painted video frame inside object-fit: contain (excludes black letterbox bars!)
+  const cur = trActive();
+  const natW = vid.videoWidth || Number(cur?.width) || vr.width;
+  const natH = vid.videoHeight || Number(cur?.height) || vr.height;
+  const natAspect = natW / Math.max(1, natH);
+  const boxAspect = vr.width / Math.max(1, vr.height);
+  let pw = vr.width, ph = vr.height;
+  if (natAspect > boxAspect) {
+    ph = vr.width / natAspect;
+  } else {
+    pw = vr.height * natAspect;
+  }
+  const ox = (vr.left - wr.left) + (vr.width - pw) / 2;
+  const oy = (vr.top - wr.top) + (vr.height - ph) / 2;
+  ov.style.left = ox + "px";
+  ov.style.top = oy + "px";
+  ov.style.width = pw + "px";
+  ov.style.height = ph + "px";
   renderTrBoxes();
 }
 
@@ -5949,7 +5977,11 @@ document.addEventListener("click", async e => {
       return drawTextRemove();
     }
     if (a === "tr-view") { TR.viewKind = d.k; return drawTextRemove(); }
-    if (a === "tr-mode") { TR.mode = d.m; return drawTextRemove(); }
+    if (a === "tr-mode") {
+      TR.mode = d.m;
+      if (TR.viewKind === "output") TR.viewKind = "input";
+      return drawTextRemove();
+    }
     if (a === "tr-dilate-set") { TR.dilate = Number(d.v); return drawTextRemove(); }
     if (a === "tr-clear-boxes") { TR.boxes = []; TR.selId = null; return drawTextRemove(); }
     if (a === "tr-box-sel") { TR.selId = d.id; return drawTextRemove(); }
