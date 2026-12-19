@@ -1856,12 +1856,14 @@ body.tr-standalone #heroSlot {
   }
   .tr-tb-file,
   .tr-tb-brand { display: none; }
-  .tr-tb-back { padding: 0 9px; height: 30px; font-size: 12px; }
-  .tr-tb-act { height: 30px; padding: 0 9px; font-size: 11.5px; }
+  .tr-tb-back { padding: 0 7px; height: 28px; font-size: 11px; }
+  .tr-tb-act { height: 28px; padding: 0 7px; font-size: 11px; gap: 4px; }
   .tr-tb-act span.t { display: none; }
   .tr-tb-act.primary span.t { display: inline; }
   .tr-tb-right [data-act="tr-detect"],
-  .tr-tb-right [data-act="tr-preview"] { display: none; }
+  .tr-tb-right [data-act="tr-preview"],
+  .tr-tb-right [data-act="tr-shortcuts"] { display: none; }
+  .tr-tl-gh span:last-child { display: none; }
 
   .tr-dock-mid {
     flex: 1;

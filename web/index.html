@@ -4917,6 +4917,9 @@ function drawTextRemove(onlyProgress = false) {
 
         <div class="tr-tb-right">
           <div id="trProgBox">${running ? `<span class="tr-tb-prog"><b style="color:#75E84A">${cur.progress || 1}%</b> ${esc(cur.message || "Processing...")}</span>` : cur.status === "error" ? `<span class="tr-tb-prog" style="border-color:var(--error);color:#FCA5A5">${esc(cur.error || "Error")}</span>` : ""}</div>
+          <button type="button" class="tr-tb-act" data-act="tr-shortcuts" title="Keyboard shortcuts (?)">
+            <span style="font-family:ui-monospace,monospace;font-weight:700;color:#75E84A">?</span><span class="t">Shortcuts</span>
+          </button>
           <button type="button" class="tr-tb-act" data-act="tr-detect" ${TR.detecting || running ? "disabled" : ""} title="Auto-detect timed subtitles & watermarks">
             ${ic("sparkles")}<span class="t">${TR.detecting ? "Scanning..." : "Auto-detect"}</span>
           </button>
@@ -5918,6 +5921,36 @@ document.addEventListener("click", async e => {
       } catch (err) { toast(err.message, "bad"); }
       return;
     }
+    if (a === "tr-shortcuts") {
+      const d = $("#formdlg"); if (!d) return;
+      const rows = [
+        ["Space", "Play / Pause video"],
+        ["← / →", "Step 1 frame backward / forward"],
+        ["Shift + ← / →", "Jump 1 second backward / forward"],
+        ["M", "Drop timeline marker at playhead"],
+        ["[  /  ]", "Set selected mask In (start) / Out (end) to playhead"],
+        ["S", "Split selected mask box at playhead"],
+        ["Del / Backspace", "Delete selected mask box"],
+        ["+  /  -", "Zoom timeline in / out (1x to 4x)"],
+        ["Right-click / Dbl-click", "Remove a marker diamond on the ruler"],
+        ["?", "Open or close this shortcuts guide"],
+      ];
+      d.innerHTML = `<form method="dialog" class="dlg" style="max-width:460px;width:92vw">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:18px">GhostErase Shortcuts</h2>
+          <button type="submit" class="st-btn" style="padding:5px 10px">Close</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${rows.map(([k, desc]) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:9px;background:#111411;border:1px solid #242924">
+              <span style="font-size:12.5px;color:#C5CBC4">${desc}</span>
+              <kbd style="font-family:ui-monospace,monospace;font-size:11px;font-weight:700;color:#75E84A;background:#19281A;border:1px solid rgba(85,217,39,.35);border-radius:6px;padding:3px 7px;white-space:nowrap">${k}</kbd>
+            </div>`).join("")}
+        </div>
+      </form>`;
+      if (!d.open) d.showModal();
+      return;
+    }
     if (a === "tr-play") { const v = $("#trVid"); if (v) v.paused ? v.play() : v.pause(); return; }
     if (a === "tr-step") {
       const v = $("#trVid"), cur = trActive();
@@ -6205,6 +6238,29 @@ document.addEventListener("keydown", e => {
         drawTextRemove();
         return;
       }
+    }
+    if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
+      e.preventDefault();
+      document.querySelector('[data-act="tr-shortcuts"]')?.click();
+      return;
+    }
+    if ((e.key === "s" || e.key === "S") && TR.selId) {
+      e.preventDefault();
+      document.querySelector('[data-act="tr-box-split"]')?.click();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && TR.selId) {
+      e.preventDefault();
+      TR.boxes = TR.boxes.filter(x => x.id !== TR.selId);
+      TR.selId = null;
+      drawTextRemove();
+      return;
+    }
+    if (e.key === "+" || e.key === "=" || e.key === "-") {
+      e.preventDefault();
+      TR.zoom = Math.max(1, Math.min(4, TR.zoom + (e.key === "-" ? -1 : 1)));
+      drawTextRemove();
+      return;
     }
     if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && v && cur) {
       e.preventDefault();
