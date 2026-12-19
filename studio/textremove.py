@@ -423,6 +423,8 @@ def public(m: dict) -> dict:
         "boxes": m.get("boxes") or [],
         "mode": m.get("mode") or "hybrid",
         "dilate": int(m["dilate"]) if m.get("dilate") is not None else -1,
+        "trim_start": float(m.get("trim_start") or 0.0),
+        "trim_end": float(m.get("trim_end") or 0.0),
         "created": float(m.get("created") or 0),
         "has_output": has_out,
         "input_url": f"/api/textremove/{m['id']}/video/input",
@@ -1470,17 +1472,36 @@ def preview_frame(tid: str, t_sec: float, boxes: list[dict], mode: str = "hybrid
 
 
 # ================================================================ full video processing
-def start_process(tid: str, boxes: list[dict], mode: str = "hybrid", dilate: int = -1) -> dict:
+def start_process(
+    tid: str,
+    boxes: list[dict],
+    mode: str = "hybrid",
+    dilate: int = -1,
+    trim_start: float = 0.0,
+    trim_end: float = 0.0,
+) -> dict:
     m = get(tid)
     if not m:
         raise ValueError("Task not found")
     if m.get("status") == "running":
         raise RuntimeError("This video is already being processed.")
 
+    dur = float(m.get("duration") or 0.0)
+    ts = max(0.0, float(trim_start or 0.0))
+    te = float(trim_end or 0.0)
+    if dur > 0:
+        ts = min(ts, max(0.0, dur - 0.1))
+        if te <= 0 or te > dur:
+            te = dur
+        if te <= ts + 0.1:
+            te = min(dur, ts + 0.1)
+
     m["boxes"] = boxes
     m["mode"] = mode if mode in ("auto", "regions", "hybrid") else "hybrid"
     d_val = int(dilate)
     m["dilate"] = -1 if d_val < 0 else max(0, min(24, d_val))
+    m["trim_start"] = round(ts, 3)
+    m["trim_end"] = round(te, 3)
     m["status"] = "running"
     m["progress"] = 1
     m["error"] = ""
@@ -1554,25 +1575,45 @@ def _run_worker(uid: str, tid: str):
             if total <= 0:
                 total = max(1, int(float(m.get("duration") or 1.0) * fps))
 
+            # Apply optional timeline video trim [trim_start, trim_end] so ONLY that slice is processed
+            dur_s = total / fps if fps > 0 else float(m.get("duration") or 1.0)
+            trim_s = max(0.0, min(dur_s - 0.1, float(m.get("trim_start") or 0.0)))
+            trim_e = float(m.get("trim_end") or 0.0)
+            if trim_e <= trim_s + 0.05 or trim_e > dur_s:
+                trim_e = dur_s
+            is_trimmed = (trim_s > 0.03) or (trim_e < dur_s - 0.03)
+            start_frame = int(round(trim_s * fps)) if is_trimmed else 0
+            end_frame = min(total, int(round(trim_e * fps))) if is_trimmed else total
+            target_frames = max(1, end_frame - start_frame)
+            if start_frame > 0:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
+
             # Ensure even dimensions for yuv420p H.264
             out_w = w - (w % 2)
             out_h = h - (h % 2)
 
-            # Start FFmpeg pipe: raw BGR frames -> H.264 (NVENC GPU if available, else libx264) + copy audio
+            # Start FFmpeg pipe: raw BGR frames -> H.264 (NVENC GPU if available, else libx264) + synced audio
             vcodec = (
                 ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "19", "-pix_fmt", "yuv420p"]
                 if _has_nvenc()
                 else ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p"]
             )
+            audio_in = (
+                ["-ss", f"{trim_s:.6f}", "-t", f"{max(0.1, trim_e - trim_s):.6f}", "-i", str(src)]
+                if is_trimmed
+                else ["-i", str(src)]
+            )
+            acodec = ["-c:a", "aac", "-b:a", "192k"] if is_trimmed else ["-c:a", "copy"]
             cmd = [
                 "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
                 "-f", "rawvideo", "-vcodec", "rawvideo",
                 "-pix_fmt", "bgr24", "-s", f"{out_w}x{out_h}", "-r", f"{fps:.6f}",
                 "-i", "-",
-                "-i", str(src),
+                *audio_in,
                 "-map", "0:v:0", "-map", "1:a?",
                 *vcodec,
-                "-c:a", "copy",
+                *acodec,
+                "-shortest",
                 "-movflags", "+faststart",
                 str(tmp_out),
             ]
@@ -1634,13 +1675,14 @@ def _run_worker(uid: str, tid: str):
 
             def _stage1_decode_ocr():
                 last_polys: list | None = None
-                f_cursor = 0
+                f_cursor = start_frame
                 try:
-                    while not stop_evt.is_set():
+                    while not stop_evt.is_set() and f_cursor < end_frame:
                         if tid in _cancel_flags:
                             break
                         cframes: list[np.ndarray] = []
-                        for _ in range(chunk_size):
+                        want = min(chunk_size, end_frame - f_cursor)
+                        for _ in range(want):
                             ok, frame = cap.read()
                             if not ok or frame is None:
                                 break
@@ -1728,11 +1770,11 @@ def _run_worker(uid: str, tid: str):
 
                     idx += len(clean_frames)
                     now = time.time()
-                    if now - last_save >= 0.7 or idx >= total:
-                        pct = min(98, max(4, int(4 + (idx / max(1, total)) * 94)))
+                    if now - last_save >= 0.7 or idx >= target_frames:
+                        pct = min(98, max(4, int(4 + (idx / max(1, target_frames)) * 94)))
                         elapsed = max(0.1, now - t0)
                         rate = idx / elapsed
-                        rem = max(0, int((total - idx) / max(0.1, rate)))
+                        rem = max(0, int((target_frames - idx) / max(0.1, rate)))
                         if rem >= 3600:
                             eta_str = f"~{rem // 3600}h {(rem % 3600) // 60}m left"
                         elif rem >= 60:
@@ -1740,7 +1782,7 @@ def _run_worker(uid: str, tid: str):
                         else:
                             eta_str = f"~{rem}s left"
                         m["progress"] = pct
-                        m["message"] = f"Erasing text... frame {idx}/{total} ({rate:.1f} fps, {eta_str})"
+                        m["message"] = f"Erasing text... frame {idx}/{target_frames} ({rate:.1f} fps, {eta_str})"
                         _save(m)
                         last_save = now
             finally:

@@ -1339,10 +1339,12 @@ def process_textremove(tid: str, body: dict = Body(...)):
     boxes = body.get("boxes") if isinstance(body.get("boxes"), list) else (m.get("boxes") or [])
     mode = str(body.get("mode") or m.get("mode") or "hybrid")
     dilate = int(body.get("dilate") if body.get("dilate") is not None else (m["dilate"] if m.get("dilate") is not None else -1))
+    trim_start = float(body.get("trim_start") or 0.0)
+    trim_end = float(body.get("trim_end") or 0.0)
     if mode == "regions" and not any(b.get("enabled", True) for b in boxes):
         raise HTTPException(400, "Draw at least one region or switch to Auto mode.")
     try:
-        out = textremove.start_process(tid, boxes, mode=mode, dilate=dilate)
+        out = textremove.start_process(tid, boxes, mode=mode, dilate=dilate, trim_start=trim_start, trim_end=trim_end)
     except RuntimeError as e:
         raise HTTPException(409, str(e))
     except Exception as e:

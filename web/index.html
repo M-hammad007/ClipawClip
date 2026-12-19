@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=6">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=7">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -4704,11 +4704,11 @@ $("#postdlg").addEventListener("click", e => { if (e.target === e.currentTarget)
 
 /* ============================================================ AI text remover studio (NLE Timeline Editor) */
 const TR = {
-  items: [], activeId: null, model: null, boxes: [], selId: null,
+  items: [], activeId: null, model: null, boxes: [], selId: null, selIds: new Set(),
   mode: "hybrid", dilate: -1, viewKind: "input", compare: null,
   detecting: false, previewing: false, uploading: false, pollTimer: null,
   markers: [], zoom: 1, tlFilter: "", curTime: 0, mobTab: "timeline",
-  leftW: 220, rightW: 292, tlH: 220,
+  leftW: 220, rightW: 292, tlH: 220, trimStart: 0, trimEnd: 0,
 };
 
 function trActive() { return TR.items.find(x => x.id === TR.activeId) || null; }
@@ -4758,6 +4758,9 @@ async function loadTextRemove(selectId) {
       TR.boxes = (cur.boxes || []).map(b => ({...b}));
       TR.mode = cur.mode || "hybrid";
       TR.dilate = cur.dilate !== undefined && cur.dilate !== null ? Number(cur.dilate) : -1;
+      TR.trimStart = Number(cur.trim_start || 0);
+      TR.trimEnd = Number(cur.trim_end || cur.duration || 0);
+      TR.selIds = new Set();
       trLoadMarkers(cur.id);
       if (cur.status === "done" && cur.has_output && TR.viewKind === "input" && selectId) TR.viewKind = "output";
     }
@@ -4898,6 +4901,13 @@ function drawTextRemove(onlyProgress = false) {
   }).join("");
 
   const curPct = Math.max(0, Math.min(100, ((TR.curTime || 0) / dur) * 100));
+  const tStart = Math.max(0, Math.min(dur - 0.1, Number(TR.trimStart || 0)));
+  const tEnd = (TR.trimEnd > tStart + 0.1 && TR.trimEnd <= dur) ? Number(TR.trimEnd) : dur;
+  const isTrimmed = tStart > 0.04 || tEnd < dur - 0.04;
+  const v1Left = (tStart / dur) * 100;
+  const v1Width = Math.max(2, ((tEnd - tStart) / dur) * 100);
+  const v1RightDim = Math.max(0, 100 - (v1Left + v1Width));
+  const multiCount = TR.selIds.size;
 
   root.innerHTML = `
     <div class="tr-shell" id="trShell" data-mob="${esc(TR.mobTab)}" style="--tr-left:${TR.leftW}px;--tr-right:${TR.rightW}px;--tr-tl-h:${TR.tlH}px">
@@ -5078,9 +5088,13 @@ function drawTextRemove(onlyProgress = false) {
             <div class="tr-tl-title">
               <span>Timeline</span>
               <span class="st-chip green">${TR.boxes.length} mask${TR.boxes.length === 1 ? "" : "s"}</span>
+              ${isTrimmed ? `<span class="st-chip green">Trim ${fmt(tStart)}–${fmt(tEnd)}</span>` : ""}
+              ${multiCount > 1 ? `<span class="st-chip green">${multiCount} selected</span>` : ""}
               <span class="st-chip">${TR.markers.length} marker${TR.markers.length === 1 ? "" : "s"}</span>
             </div>
             <div class="tr-tp-group" style="flex-wrap:wrap">
+              ${isTrimmed ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px" data-act="tr-trim-reset" title="Reset video to full length">Reset trim</button>` : ""}
+              ${multiCount > 1 ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px;color:#FCA5A5" data-act="tr-multi-del">Delete ${multiCount}</button>` : ""}
               <input type="search" class="tr-tl-search" id="trTlSearch" value="${esc(TR.tlFilter)}" placeholder="Search tracks...">
               <button type="button" class="tr-tp-btn marker" style="height:28px" data-act="tr-mk-add">◆ +Marker</button>
               ${TR.markers.length ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px;color:#FCA5A5" data-act="tr-mk-clear" title="Remove all markers">Clear markers</button>` : ""}
@@ -5107,10 +5121,16 @@ function drawTextRemove(onlyProgress = false) {
               <div class="tr-tl-canvas" id="trTlCanvas" style="width:${TR.zoom * 100}%">
                 <div class="tr-tl-ruler" id="trTlRuler">${ticksHtml}${markersHtml}</div>
                 ${markerLinesHtml}
+                ${v1Left > 0.1 ? `<div class="tr-tl-dim l" id="trDimL" style="width:${v1Left.toFixed(3)}%"></div>` : `<div class="tr-tl-dim l" id="trDimL" style="width:0%"></div>`}
+                ${v1RightDim > 0.1 ? `<div class="tr-tl-dim r" id="trDimR" style="width:${v1RightDim.toFixed(3)}%"></div>` : `<div class="tr-tl-dim r" id="trDimR" style="width:0%"></div>`}
                 <div class="tr-tl-playhead" id="trPlayhead" style="left:${curPct.toFixed(2)}%"></div>
 
                 <div class="tr-tl-lane">
-                  <div class="tr-tl-v1bar">${esc(cur.name)} · ${cur.width}×${cur.height} · ${Math.round(cur.fps || 30)}fps</div>
+                  <div class="tr-tl-v1clip ${isTrimmed ? "trimmed" : ""}" id="trV1Clip" data-v1-clip="1" style="left:${v1Left.toFixed(3)}%;width:${v1Width.toFixed(3)}%">
+                    <span class="tr-tl-hdl l" data-v1-hdl="left" title="Drag to trim video start (only trimmed range will be processed)"></span>
+                    <span class="clbl">${esc(cur.name)} · ${isTrimmed ? `Trim ${fmt(tStart)}–${fmt(tEnd)} (${(tEnd - tStart).toFixed(1)}s)` : `Full ${fmt(dur)} · Drag edges to trim`}</span>
+                    <span class="tr-tl-hdl r" data-v1-hdl="right" title="Drag to trim video end (only trimmed range will be processed)"></span>
+                  </div>
                 </div>
 
                 ${visibleBoxes.map((b, i) => {
@@ -5120,8 +5140,9 @@ function drawTextRemove(onlyProgress = false) {
                   const en = Math.max(st + 0.05, Math.min(dur, Number(b.end > 0 ? b.end : dur)));
                   const lp = (st / dur) * 100;
                   const wp = Math.max(1.5, ((en - st) / dur) * 100);
+                  const isSel = TR.selId === b.id || TR.selIds.has(b.id);
                   return `<div class="tr-tl-lane">
-                    <div class="tr-tl-clip ${b.enabled === false ? "off" : ""} ${TR.selId === b.id ? "sel" : ""}"
+                    <div class="tr-tl-clip ${b.enabled === false ? "off" : ""} ${isSel ? "sel" : ""}"
                          data-tl-box="${esc(b.id)}" style="--tc:${tc};left:${lp.toFixed(3)}%;width:${wp.toFixed(3)}%">
                       <span class="tr-tl-hdl l" data-tl-hdl="left" title="Drag to trim start"></span>
                       <span class="cdot"></span>
@@ -5359,7 +5380,7 @@ function trBindStage() {
     ruler.onpointerup = () => { scrubbing = false; };
   }
 
-  // Interactive Draggable & Trimmable Timeline Clips with magnetic snapping to Playhead & Markers
+  // Interactive V1 Video Trim, Multi-Row Drag Marquee Selection, and Group Clip Drag/Trim
   if (canvas) {
     const snapTime = (t, totalDur) => {
       const thresh = totalDur * 0.014 / TR.zoom;
@@ -5371,53 +5392,172 @@ function trBindStage() {
     };
     let tlDrag = null;
     canvas.onpointerdown = e => {
-      const clip = e.target.closest(".tr-tl-clip");
-      if (!clip) return;
-      const bid = clip.dataset.tlBox;
-      const bx = TR.boxes.find(x => x.id === bid);
-      if (!bx) return;
-      e.stopPropagation();
-      TR.selId = bx.id;
-      const hdl = e.target.closest("[data-tl-hdl]")?.dataset.tlHdl || "move";
+      if (e.target.closest("#trTlRuler")) return;
       const totalDur = vid?.duration || dur;
-      const st0 = Math.max(0, Number(bx.start || 0));
-      const en0 = Math.max(st0 + 0.05, Number(bx.end > 0 ? bx.end : totalDur));
-      canvas.setPointerCapture(e.pointerId);
-      tlDrag = { bx, clip, hdl, sx: e.clientX, st0, en0, totalDur, moved: false };
+
+      // 1. Trimming V1 Video Layer (left or right handle) -> only processes trimmed range!
+      const v1Hdl = e.target.closest("[data-v1-hdl]")?.dataset.v1Hdl;
+      if (v1Hdl) {
+        e.stopPropagation();
+        const st0 = Math.max(0, Math.min(totalDur - 0.1, Number(TR.trimStart || 0)));
+        const en0 = (TR.trimEnd > st0 + 0.1 && TR.trimEnd <= totalDur) ? Number(TR.trimEnd) : totalDur;
+        canvas.setPointerCapture(e.pointerId);
+        tlDrag = { kind: "v1", hdl: v1Hdl, sx: e.clientX, st0, en0, totalDur };
+        return;
+      }
+
+      // 2. Dragging / Trimming a mask clip (supports group move when multiple rows are selected!)
+      const clip = e.target.closest(".tr-tl-clip");
+      if (clip) {
+        const bid = clip.dataset.tlBox;
+        const bx = TR.boxes.find(x => x.id === bid);
+        if (!bx) return;
+        e.stopPropagation();
+        if (e.shiftKey || e.ctrlKey || e.metaKey) {
+          if (TR.selIds.has(bid)) TR.selIds.delete(bid); else TR.selIds.add(bid);
+          TR.selId = bid;
+          return drawTextRemove();
+        }
+        if (!TR.selIds.has(bid)) {
+          TR.selIds = new Set([bid]);
+        }
+        TR.selId = bid;
+        const hdl = e.target.closest("[data-tl-hdl]")?.dataset.tlHdl || "move";
+        const group = (hdl === "move" && TR.selIds.size > 1)
+          ? TR.boxes.filter(x => TR.selIds.has(x.id)).map(x => ({
+              bx: x,
+              el: canvas.querySelector(`[data-tl-box="${x.id}"]`),
+              st0: Math.max(0, Number(x.start || 0)),
+              en0: Math.max(Math.max(0, Number(x.start || 0)) + 0.05, Number(x.end > 0 ? x.end : totalDur)),
+            }))
+          : [{
+              bx, el: clip,
+              st0: Math.max(0, Number(bx.start || 0)),
+              en0: Math.max(Math.max(0, Number(bx.start || 0)) + 0.05, Number(bx.end > 0 ? bx.end : totalDur)),
+            }];
+        canvas.setPointerCapture(e.pointerId);
+        tlDrag = { kind: "clip", hdl, sx: e.clientX, totalDur, group, primary: group[0] };
+        return;
+      }
+
+      // 3. Drag-Marquee Multi-Select across multiple timeline rows!
+      if (e.target.closest(".tr-tl-lane") && !e.target.closest("[data-v1-clip]")) {
+        const cr = canvas.getBoundingClientRect();
+        const sx = e.clientX - cr.left, sy = e.clientY - cr.top;
+        const boxEl = document.createElement("div");
+        boxEl.className = "tr-marquee";
+        canvas.appendChild(boxEl);
+        canvas.setPointerCapture(e.pointerId);
+        tlDrag = { kind: "marquee", sx, sy, boxEl, cr };
+      }
     };
+
     canvas.onpointermove = e => {
       if (!tlDrag) return;
       const r = canvas.getBoundingClientRect();
-      const dxSec = ((e.clientX - tlDrag.sx) / Math.max(1, r.width)) * tlDrag.totalDur;
-      if (Math.abs(e.clientX - tlDrag.sx) > 2) tlDrag.moved = true;
-      let ns = tlDrag.st0, ne = tlDrag.en0;
-      const minSpan = Math.min(0.15, tlDrag.totalDur * 0.02);
-      if (tlDrag.hdl === "move") {
-        const span = tlDrag.en0 - tlDrag.st0;
-        ns = Math.max(0, Math.min(tlDrag.totalDur - span, tlDrag.st0 + dxSec));
-        ns = snapTime(ns, tlDrag.totalDur);
-        ne = Math.min(tlDrag.totalDur, ns + span);
-      } else if (tlDrag.hdl === "left") {
-        ns = Math.max(0, Math.min(tlDrag.en0 - minSpan, tlDrag.st0 + dxSec));
-        ns = snapTime(ns, tlDrag.totalDur);
-      } else if (tlDrag.hdl === "right") {
-        ne = Math.max(tlDrag.st0 + minSpan, Math.min(tlDrag.totalDur, tlDrag.en0 + dxSec));
-        ne = snapTime(ne, tlDrag.totalDur);
+
+      if (tlDrag.kind === "v1") {
+        const dxSec = ((e.clientX - tlDrag.sx) / Math.max(1, r.width)) * tlDrag.totalDur;
+        const minLen = Math.min(0.4, tlDrag.totalDur * 0.05);
+        let ns = tlDrag.st0, ne = tlDrag.en0;
+        if (tlDrag.hdl === "left") {
+          ns = Math.max(0, Math.min(tlDrag.en0 - minLen, tlDrag.st0 + dxSec));
+          ns = snapTime(ns, tlDrag.totalDur);
+        } else {
+          ne = Math.max(tlDrag.st0 + minLen, Math.min(tlDrag.totalDur, tlDrag.en0 + dxSec));
+          ne = snapTime(ne, tlDrag.totalDur);
+        }
+        TR.trimStart = Number(ns.toFixed(2));
+        TR.trimEnd = Number(ne.toFixed(2));
+        const lp = (ns / tlDrag.totalDur) * 100;
+        const wp = Math.max(2, ((ne - ns) / tlDrag.totalDur) * 100);
+        const v1 = $("#trV1Clip");
+        if (v1) {
+          v1.style.left = lp.toFixed(3) + "%";
+          v1.style.width = wp.toFixed(3) + "%";
+          v1.classList.add("trimmed");
+          const lbl = v1.querySelector(".clbl");
+          if (lbl) lbl.textContent = `Trim ${fmt(ns)}–${fmt(ne)} (${(ne - ns).toFixed(1)}s)`;
+        }
+        if ($("#trDimL")) $("#trDimL").style.width = lp.toFixed(3) + "%";
+        if ($("#trDimR")) $("#trDimR").style.width = Math.max(0, 100 - (lp + wp)).toFixed(3) + "%";
+        return;
       }
-      tlDrag.bx.start = Number(ns.toFixed(2));
-      tlDrag.bx.end = Number(ne.toFixed(2));
-      const lp = (ns / tlDrag.totalDur) * 100;
-      const wp = Math.max(1.5, ((ne - ns) / tlDrag.totalDur) * 100);
-      tlDrag.clip.style.left = lp.toFixed(3) + "%";
-      tlDrag.clip.style.width = wp.toFixed(3) + "%";
-      const lbl = tlDrag.clip.querySelector(".clbl");
-      if (lbl) lbl.textContent = `${tlDrag.bx.label || "Box"} · ${fmt(ns)}–${fmt(ne)}`;
-      if ($("#trInspStart")) $("#trInspStart").value = ns.toFixed(2);
-      if ($("#trInspEnd")) $("#trInspEnd").value = ne.toFixed(2);
-      renderTrBoxes();
+
+      if (tlDrag.kind === "marquee") {
+        const cx = Math.max(0, Math.min(r.width, e.clientX - r.left));
+        const cy = Math.max(34, Math.min(r.height, e.clientY - r.top));
+        const x1 = Math.min(tlDrag.sx, cx), y1 = Math.min(tlDrag.sy, cy);
+        const w = Math.abs(cx - tlDrag.sx), h = Math.abs(cy - tlDrag.sy);
+        tlDrag.boxEl.style.cssText = `left:${x1}px;top:${y1}px;width:${w}px;height:${h}px`;
+        const mRect = { left: r.left + x1, right: r.left + x1 + w, top: r.top + y1, bottom: r.top + y1 + h };
+        const picked = new Set();
+        canvas.querySelectorAll(".tr-tl-clip").forEach(el => {
+          const br = el.getBoundingClientRect();
+          const hit = !(br.right < mRect.left || br.left > mRect.right || br.bottom < mRect.top || br.top > mRect.bottom);
+          el.classList.toggle("sel", hit);
+          if (hit) picked.add(el.dataset.tlBox);
+        });
+        tlDrag.picked = picked;
+        return;
+      }
+
+      if (tlDrag.kind === "clip") {
+        const dxSec = ((e.clientX - tlDrag.sx) / Math.max(1, r.width)) * tlDrag.totalDur;
+        const minSpan = Math.min(0.15, tlDrag.totalDur * 0.02);
+        if (tlDrag.hdl === "move") {
+          // Clamp group delta so no selected clip leaves [0, totalDur]
+          const minDx = Math.max(...tlDrag.group.map(g => -g.st0));
+          const maxDx = Math.min(...tlDrag.group.map(g => tlDrag.totalDur - g.en0));
+          let clampedDx = Math.max(minDx, Math.min(maxDx, dxSec));
+          if (tlDrag.group.length === 1) {
+            const p = tlDrag.primary;
+            const snapped = snapTime(p.st0 + clampedDx, tlDrag.totalDur);
+            clampedDx = snapped - p.st0;
+          }
+          for (const g of tlDrag.group) {
+            const ns = Math.max(0, Math.min(tlDrag.totalDur - (g.en0 - g.st0), g.st0 + clampedDx));
+            const ne = Math.min(tlDrag.totalDur, ns + (g.en0 - g.st0));
+            g.bx.start = Number(ns.toFixed(2));
+            g.bx.end = Number(ne.toFixed(2));
+            if (g.el) {
+              g.el.style.left = ((ns / tlDrag.totalDur) * 100).toFixed(3) + "%";
+              g.el.style.width = Math.max(1.5, ((ne - ns) / tlDrag.totalDur) * 100).toFixed(3) + "%";
+              const lbl = g.el.querySelector(".clbl");
+              if (lbl) lbl.textContent = `${g.bx.label || "Box"} · ${fmt(ns)}–${fmt(ne)}`;
+            }
+          }
+        } else {
+          const g = tlDrag.primary;
+          let ns = g.st0, ne = g.en0;
+          if (tlDrag.hdl === "left") {
+            ns = snapTime(Math.max(0, Math.min(g.en0 - minSpan, g.st0 + dxSec)), tlDrag.totalDur);
+          } else {
+            ne = snapTime(Math.max(g.st0 + minSpan, Math.min(tlDrag.totalDur, g.en0 + dxSec)), tlDrag.totalDur);
+          }
+          g.bx.start = Number(ns.toFixed(2));
+          g.bx.end = Number(ne.toFixed(2));
+          if (g.el) {
+            g.el.style.left = ((ns / tlDrag.totalDur) * 100).toFixed(3) + "%";
+            g.el.style.width = Math.max(1.5, ((ne - ns) / tlDrag.totalDur) * 100).toFixed(3) + "%";
+            const lbl = g.el.querySelector(".clbl");
+            if (lbl) lbl.textContent = `${g.bx.label || "Box"} · ${fmt(ns)}–${fmt(ne)}`;
+          }
+        }
+        const p = tlDrag.primary.bx;
+        if ($("#trInspStart")) $("#trInspStart").value = Number(p.start).toFixed(2);
+        if ($("#trInspEnd")) $("#trInspEnd").value = Number(p.end).toFixed(2);
+        renderTrBoxes();
+      }
     };
+
     canvas.onpointerup = () => {
       if (!tlDrag) return;
+      if (tlDrag.kind === "marquee") {
+        tlDrag.boxEl.remove();
+        TR.selIds = tlDrag.picked || new Set();
+        TR.selId = TR.selIds.size ? [...TR.selIds][0] : null;
+      }
       tlDrag = null;
       drawTextRemove();
     };
@@ -6016,8 +6156,23 @@ document.addEventListener("click", async e => {
       return drawTextRemove();
     }
     if (a === "tr-dilate-set") { TR.dilate = Number(d.v); return drawTextRemove(); }
-    if (a === "tr-clear-boxes") { TR.boxes = []; TR.selId = null; return drawTextRemove(); }
-    if (a === "tr-box-sel") { TR.selId = d.id; return drawTextRemove(); }
+    if (a === "tr-trim-reset") {
+      const cur = trActive();
+      TR.trimStart = 0;
+      TR.trimEnd = cur ? Number(cur.duration || 0) : 0;
+      toast("Video trim reset to full length", "ok");
+      return drawTextRemove();
+    }
+    if (a === "tr-multi-del") {
+      const n = TR.selIds.size;
+      TR.boxes = TR.boxes.filter(x => !TR.selIds.has(x.id));
+      TR.selIds = new Set();
+      TR.selId = null;
+      toast(`Deleted ${n} mask tracks`, "ok");
+      return drawTextRemove();
+    }
+    if (a === "tr-clear-boxes") { TR.boxes = []; TR.selId = null; TR.selIds = new Set(); return drawTextRemove(); }
+    if (a === "tr-box-sel") { TR.selId = d.id; TR.selIds = new Set([d.id]); return drawTextRemove(); }
     if (a === "tr-box-toggle") {
       e.stopPropagation();
       const bx = TR.boxes.find(x => x.id === d.id);
@@ -6070,7 +6225,10 @@ document.addEventListener("click", async e => {
     if (a === "tr-process") {
       const cur = trActive(); if (!cur) return;
       try {
-        const r = await send(`/api/textremove/${cur.id}/process`, {boxes: TR.boxes, mode: TR.mode, dilate: TR.dilate});
+        const r = await send(`/api/textremove/${cur.id}/process`, {
+          boxes: TR.boxes, mode: TR.mode, dilate: TR.dilate,
+          trim_start: TR.trimStart || 0, trim_end: TR.trimEnd || cur.duration || 0,
+        });
         TR.model = r.model || TR.model;
         const idx = TR.items.findIndex(x => x.id === cur.id);
         if (idx >= 0 && r.item) TR.items[idx] = r.item;
@@ -6249,9 +6407,11 @@ document.addEventListener("keydown", e => {
       document.querySelector('[data-act="tr-box-split"]')?.click();
       return;
     }
-    if ((e.key === "Delete" || e.key === "Backspace") && TR.selId) {
+    if ((e.key === "Delete" || e.key === "Backspace") && (TR.selIds.size || TR.selId)) {
       e.preventDefault();
-      TR.boxes = TR.boxes.filter(x => x.id !== TR.selId);
+      const kill = TR.selIds.size ? TR.selIds : new Set([TR.selId]);
+      TR.boxes = TR.boxes.filter(x => !kill.has(x.id));
+      TR.selIds = new Set();
       TR.selId = null;
       drawTextRemove();
       return;

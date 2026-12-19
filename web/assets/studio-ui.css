@@ -1988,3 +1988,57 @@ body.tr-standalone #heroSlot {
     color: #75E84A;
   }
 }
+
+
+/* Trimmable V1 Video Bar, Dimmed Cutout Zones & Multi-Row Drag Marquee */
+.tr-tl-v1clip {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  min-width: 28px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.22), rgba(85, 217, 39, 0.20));
+  border: 1.5px solid rgba(147, 197, 253, 0.55);
+  color: #E2EEFF;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 11px;
+  font-weight: 600;
+  z-index: 4;
+  box-sizing: border-box;
+  touch-action: none;
+}
+.tr-tl-v1clip.trimmed {
+  border-color: #55D927;
+  background: linear-gradient(90deg, rgba(85, 217, 39, 0.22), rgba(56, 189, 248, 0.22));
+}
+.tr-tl-v1clip span.clbl {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.tr-tl-v1clip .tr-tl-hdl { opacity: 0.9; }
+.tr-tl-v1clip .tr-tl-hdl::after { background: #93C5FD; width: 3px; height: 13px; }
+.tr-tl-v1clip.trimmed .tr-tl-hdl::after { background: #75E84A; }
+
+.tr-tl-dim {
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  background: rgba(5, 6, 5, 0.68);
+  pointer-events: none;
+  z-index: 5;
+}
+.tr-tl-dim.l { left: 0; border-right: 1.5px dashed rgba(85, 217, 39, 0.55); }
+.tr-tl-dim.r { right: 0; border-left: 1.5px dashed rgba(85, 217, 39, 0.55); }
+
+.tr-marquee {
+  position: absolute;
+  border: 1.5px solid #55D927;
+  background: rgba(85, 217, 39, 0.16);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 12;
+}
