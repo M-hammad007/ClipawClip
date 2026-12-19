@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -421,7 +422,7 @@ def public(m: dict) -> dict:
         "duration": float(m.get("duration") or 0.0),
         "boxes": m.get("boxes") or [],
         "mode": m.get("mode") or "hybrid",
-        "dilate": int(m.get("dilate") or 8),
+        "dilate": int(m["dilate"]) if m.get("dilate") is not None else -1,
         "created": float(m.get("created") or 0),
         "has_output": has_out,
         "input_url": f"/api/textremove/{m['id']}/video/input",
@@ -629,7 +630,7 @@ def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list
         low = txt.lower().replace(" ", "")
         if any(k in low for k in ("tiktok", "capcut", "shorts", "reels", "instagram")):
             bh = py2 - py1
-            icon_pad = bh * 1.15
+            icon_pad = bh * 1.75
             px1 = max(0.0, px1 - icon_pad)
             pts = [[px1, py1], [px2, py1], [px2, py2], [px1, py2]]
         x1 = max(0.0, px1 / w)
@@ -826,7 +827,7 @@ def detect_frame_fast(frame_bgr: np.ndarray) -> list[list[list[float]]]:
         # expand left slightly when a compact box sits near the edge so its square logo mark is erased too.
         near_edge = (px1 / w > 0.62) or (px2 / w < 0.38)
         if near_edge and 1.3 <= (bw / bh) <= 5.2 and bh < h * 0.08:
-            px1 = max(0.0, px1 - bh * 1.15)
+            px1 = max(0.0, px1 - bh * 1.75)
             scaled = [[px1, py1], [px2, py1], [px2, py2], [px1, py2]]
         polys.append(scaled)
     return polys
@@ -979,7 +980,7 @@ class _TemporalState:
         self.static_streak: int = 0
         self.flow_streak: int = 0
 
-    def inpaint_frame(self, frame_bgr: np.ndarray, raw_mask_u8: np.ndarray, dilate_px: int = 8) -> np.ndarray:
+    def inpaint_frame(self, frame_bgr: np.ndarray, raw_mask_u8: np.ndarray, dilate_px: int = -1) -> np.ndarray:
         if not np.any(raw_mask_u8):
             self.prev_frame = frame_bgr
             self.prev_gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
@@ -988,6 +989,11 @@ class _TemporalState:
             self.static_streak = 0
             self.flow_streak = 0
             return frame_bgr
+
+        if dilate_px < 0:
+            dilate_px, eff_feather = propainter_engine.auto_halo_and_feather(frame_bgr, raw_mask_u8)
+        else:
+            eff_feather = max(3, min(8, int(dilate_px) // 2 + 2))
 
         h, w = frame_bgr.shape[:2]
         # Adaptive tight dilation: each connected text region is dilated proportionally to its own height
@@ -1094,7 +1100,7 @@ class _TemporalState:
                     except Exception:
                         pass
 
-            result[ry1:ry2, rx1:rx2] = _feather_blend(crop_bgr, filled, crop_msk, feather_px=7)
+            result[ry1:ry2, rx1:rx2] = _feather_blend(crop_bgr, filled, crop_msk, feather_px=eff_feather)
 
         self.prev_frame = frame_bgr
         self.prev_gray = curr_gray
@@ -1102,11 +1108,16 @@ class _TemporalState:
         self.prev_mask = mask_u8
         return result
 
-    def inpaint_chunk(self, frames_bgr: list[np.ndarray], raw_masks: list[np.ndarray], dilate_px: int = 8) -> list[np.ndarray]:
+    def inpaint_chunk(self, frames_bgr: list[np.ndarray], raw_masks: list[np.ndarray], dilate_px: int = -1) -> list[np.ndarray]:
         """Batched GPU chunk processor: groups all fresh LaMa crops across a chunk of frames into a single
         FP16 CUDA Tensor Core batch call while keeping static-scene caching & temporal blending."""
         if not frames_bgr:
             return []
+        if dilate_px < 0:
+            si = next((i for i, rm in enumerate(raw_masks) if np.any(rm)), 0)
+            dilate_px, eff_feather = propainter_engine.auto_halo_and_feather(frames_bgr[si], raw_masks[si])
+        else:
+            eff_feather = max(3, min(8, int(dilate_px) // 2 + 2))
         if _lama_meta.get("backend") != "torch_cuda" or len(frames_bgr) <= 1:
             return [self.inpaint_frame(f, m, dilate_px=dilate_px) for f, m in zip(frames_bgr, raw_masks)]
 
@@ -1233,7 +1244,7 @@ class _TemporalState:
                         filled = last_clean[ry1:ry2, rx1:rx2]
                 else:
                     filled = filled_batch[b_idx]
-                res[ry1:ry2, rx1:rx2] = _feather_blend(fr[ry1:ry2, rx1:rx2], filled, crop_msk, feather_px=7)
+                res[ry1:ry2, rx1:rx2] = _feather_blend(fr[ry1:ry2, rx1:rx2], filled, crop_msk, feather_px=eff_feather)
             outputs.append(res)
             last_clean, last_gray = res, g
 
@@ -1356,7 +1367,7 @@ def preview_frame(tid: str, t_sec: float, boxes: list[dict], mode: str = "hybrid
 
 
 # ================================================================ full video processing
-def start_process(tid: str, boxes: list[dict], mode: str = "hybrid", dilate: int = 8) -> dict:
+def start_process(tid: str, boxes: list[dict], mode: str = "hybrid", dilate: int = -1) -> dict:
     m = get(tid)
     if not m:
         raise ValueError("Task not found")
@@ -1365,7 +1376,8 @@ def start_process(tid: str, boxes: list[dict], mode: str = "hybrid", dilate: int
 
     m["boxes"] = boxes
     m["mode"] = mode if mode in ("auto", "regions", "hybrid") else "hybrid"
-    m["dilate"] = max(0, min(24, int(dilate)))
+    d_val = int(dilate)
+    m["dilate"] = -1 if d_val < 0 else max(0, min(24, d_val))
     m["status"] = "running"
     m["progress"] = 1
     m["error"] = ""
@@ -1465,7 +1477,7 @@ def _run_worker(uid: str, tid: str):
 
             boxes = m.get("boxes") or []
             mode = m.get("mode") or "hybrid"
-            dilate = int(m.get("dilate") or 8)
+            dilate = int(m["dilate"]) if m.get("dilate") is not None else -1
             tstate = _TemporalState()
 
             def _polys_similar(pa: list, pb: list) -> bool:
@@ -1505,60 +1517,140 @@ def _run_worker(uid: str, tid: str):
                 _fill(0, n - 1)
                 return out_p  # type: ignore[return-value]
 
-            # ProPainter uses 24-frame temporal clips (borrows sharp real pixels across neighboring frames);
-            # LaMa fallback uses 16-frame GPU batches or 8-frame CPU chunks.
+            # 3-stage concurrent CPU + Intel NPU + NVIDIA GPU pipeline:
+            #   Stage 1 (CPU + Intel NPU): decode 32-frame chunks + binary-search exact-frame OCR + mask build
+            #   Stage 2 (NVIDIA GPU):      ROI-cropped keyframe ProPainter (or LaMa fallback)
+            #   Stage 3 (NVENC / FFmpeg):  async H.264 hardware encode + audio copy
             is_torch_gpu = _lama_meta.get("backend") == "torch_cuda"
-            chunk_size = 24 if use_propainter else (16 if is_torch_gpu else 8)
-            last_polys: list | None = None
+            chunk_size = 48 if use_propainter else (16 if is_torch_gpu else 8)
+
+            q_in: queue.Queue = queue.Queue(maxsize=2)
+            q_out: queue.Queue = queue.Queue(maxsize=2)
+            stage_err: list[BaseException] = []
+            stop_evt = threading.Event()
+
+            def _stage1_decode_ocr():
+                last_polys: list | None = None
+                f_cursor = 0
+                try:
+                    while not stop_evt.is_set():
+                        if tid in _cancel_flags:
+                            break
+                        cframes: list[np.ndarray] = []
+                        for _ in range(chunk_size):
+                            ok, frame = cap.read()
+                            if not ok or frame is None:
+                                break
+                            if (out_w, out_h) != (w, h):
+                                frame = frame[:out_h, :out_w]
+                            cframes.append(frame)
+                        if not cframes:
+                            break
+                        if mode in ("auto", "hybrid"):
+                            cpolys = _detect_chunk_exact(cframes, last_polys)
+                            last_polys = cpolys[-1]
+                        else:
+                            cpolys = [None] * len(cframes)
+                        cmasks = [
+                            _build_frame_mask(fr, (f_cursor + j) / fps, boxes, mode, cpolys[j])
+                            for j, fr in enumerate(cframes)
+                        ]
+                        f_cursor += len(cframes)
+                        while not stop_evt.is_set():
+                            try:
+                                q_in.put((cframes, cmasks), timeout=0.25)
+                                break
+                            except queue.Full:
+                                if tid in _cancel_flags:
+                                    return
+                except BaseException as exc:
+                    stage_err.append(exc)
+                    stop_evt.set()
+                finally:
+                    while True:
+                        try:
+                            q_in.put(None, timeout=0.25)
+                            break
+                        except queue.Full:
+                            if stop_evt.is_set():
+                                break
+
+            def _stage3_encode():
+                try:
+                    while True:
+                        item = q_out.get()
+                        if item is None:
+                            break
+                        for clean in item:
+                            proc.stdin.write(clean.tobytes())
+                except BaseException as exc:
+                    stage_err.append(exc)
+                    stop_evt.set()
+
+            t_dec = threading.Thread(target=_stage1_decode_ocr, daemon=True, name=f"tr-dec-{tid}")
+            t_enc = threading.Thread(target=_stage3_encode, daemon=True, name=f"tr-enc-{tid}")
+            t_dec.start()
+            t_enc.start()
 
             idx = 0
             last_save = time.time()
             t0 = time.time()
-            eof = False
-            while not eof:
-                if tid in _cancel_flags:
-                    raise RuntimeError("Cancelled.")
-                chunk_frames: list[np.ndarray] = []
-                for _ in range(chunk_size):
-                    ok, frame = cap.read()
-                    if not ok or frame is None:
-                        eof = True
+            try:
+                while True:
+                    if tid in _cancel_flags:
+                        stop_evt.set()
+                        raise RuntimeError("Cancelled.")
+                    if stage_err:
+                        raise stage_err[0]
+                    try:
+                        item = q_in.get(timeout=0.25)
+                    except queue.Empty:
+                        continue
+                    if item is None:
                         break
-                    if (out_w, out_h) != (w, h):
-                        frame = frame[:out_h, :out_w]
-                    chunk_frames.append(frame)
+                    chunk_frames, chunk_masks = item
+                    if use_propainter:
+                        clean_frames = propainter_engine.inpaint_clip(chunk_frames, chunk_masks, dilate_px=dilate)
+                    else:
+                        clean_frames = tstate.inpaint_chunk(chunk_frames, chunk_masks, dilate_px=dilate)
 
-                if not chunk_frames:
-                    break
+                    while not stop_evt.is_set():
+                        try:
+                            q_out.put(clean_frames, timeout=0.25)
+                            break
+                        except queue.Full:
+                            if tid in _cancel_flags:
+                                stop_evt.set()
+                                raise RuntimeError("Cancelled.")
 
-                if mode in ("auto", "hybrid"):
-                    chunk_polys = _detect_chunk_exact(chunk_frames, last_polys)
-                    last_polys = chunk_polys[-1]
-                else:
-                    chunk_polys = [None] * len(chunk_frames)
+                    idx += len(clean_frames)
+                    now = time.time()
+                    if now - last_save >= 0.7 or idx >= total:
+                        pct = min(98, max(4, int(4 + (idx / max(1, total)) * 94)))
+                        elapsed = max(0.1, now - t0)
+                        rate = idx / elapsed
+                        rem = max(0, int((total - idx) / max(0.1, rate)))
+                        if rem >= 3600:
+                            eta_str = f"~{rem // 3600}h {(rem % 3600) // 60}m left"
+                        elif rem >= 60:
+                            eta_str = f"~{rem // 60}m {rem % 60:02d}s left"
+                        else:
+                            eta_str = f"~{rem}s left"
+                        m["progress"] = pct
+                        m["message"] = f"Erasing text... frame {idx}/{total} ({rate:.1f} fps, {eta_str})"
+                        _save(m)
+                        last_save = now
+            finally:
+                stop_evt.set()
+                try:
+                    q_out.put(None, timeout=1.0)
+                except Exception:
+                    pass
+                t_dec.join(timeout=5.0)
+                t_enc.join(timeout=10.0)
 
-                chunk_masks = [
-                    _build_frame_mask(fr, (idx + j) / fps, boxes, mode, chunk_polys[j])
-                    for j, fr in enumerate(chunk_frames)
-                ]
-                if use_propainter:
-                    clean_frames = propainter_engine.inpaint_clip(chunk_frames, chunk_masks, dilate_px=dilate)
-                else:
-                    clean_frames = tstate.inpaint_chunk(chunk_frames, chunk_masks, dilate_px=dilate)
-                for clean in clean_frames:
-                    proc.stdin.write(clean.tobytes())
-                idx += len(clean_frames)
-
-                now = time.time()
-                if now - last_save >= 0.7 or idx == total:
-                    pct = min(98, max(4, int(4 + (idx / max(1, total)) * 94)))
-                    elapsed = max(0.1, now - t0)
-                    rate = idx / elapsed
-                    rem = max(0, int((total - idx) / max(0.1, rate)))
-                    m["progress"] = pct
-                    m["message"] = f"Erasing text… frame {idx}/{total} ({rate:.1f} fps, ~{rem}s left)"
-                    _save(m)
-                    last_save = now
+            if stage_err:
+                raise stage_err[0]
 
             cap.release()
             cap = None

@@ -1298,7 +1298,7 @@ async def preview_textremove_frame(tid: str, body: dict = Body(...)):
     t_sec = float(body.get("t") or 0.0)
     boxes = body.get("boxes") if isinstance(body.get("boxes"), list) else (m.get("boxes") or [])
     mode = str(body.get("mode") or m.get("mode") or "hybrid")
-    dilate = int(body.get("dilate") if body.get("dilate") is not None else (m.get("dilate") or 8))
+    dilate = int(body.get("dilate") if body.get("dilate") is not None else (m["dilate"] if m.get("dilate") is not None else -1))
     uid = ctx.uid()
     def _do():
         with ctx.as_user(uid):
@@ -1323,7 +1323,7 @@ def process_textremove(tid: str, body: dict = Body(...)):
         raise HTTPException(404, "Not found")
     boxes = body.get("boxes") if isinstance(body.get("boxes"), list) else (m.get("boxes") or [])
     mode = str(body.get("mode") or m.get("mode") or "hybrid")
-    dilate = int(body.get("dilate") if body.get("dilate") is not None else (m.get("dilate") or 8))
+    dilate = int(body.get("dilate") if body.get("dilate") is not None else (m["dilate"] if m.get("dilate") is not None else -1))
     if mode == "regions" and not any(b.get("enabled", True) for b in boxes):
         raise HTTPException(400, "Draw at least one region or switch to Auto mode.")
     try:

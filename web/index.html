@@ -4672,7 +4672,7 @@ $("#postdlg").addEventListener("click", e => { if (e.target === e.currentTarget)
 /* ============================================================ AI text remover studio */
 const TR = {
   items: [], activeId: null, model: null, boxes: [], selId: null,
-  mode: "hybrid", dilate: 8, viewKind: "input", compare: null,
+  mode: "hybrid", dilate: -1, viewKind: "input", compare: null,
   detecting: false, previewing: false, uploading: false, pollTimer: null,
 };
 
@@ -4689,7 +4689,7 @@ async function loadTextRemove(selectId) {
     if (cur) {
       TR.boxes = (cur.boxes || []).map(b => ({...b}));
       TR.mode = cur.mode || "hybrid";
-      TR.dilate = cur.dilate ?? 8;
+      TR.dilate = cur.dilate !== undefined && cur.dilate !== null ? Number(cur.dilate) : -1;
       if (cur.status === "done" && cur.has_output && TR.viewKind === "input" && selectId) TR.viewKind = "output";
     }
   } catch (e) { toast(e.message, "bad"); }
@@ -4885,11 +4885,12 @@ function drawTextRemove(onlyProgress = false) {
         <div class="tr-sec">
           <div class="row" style="justify-content:space-between">
             <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">Edge feather &amp; halo margin</span>
-            <span class="pill ok" style="font-size:11px;padding:2px 8px" id="trDilateVal">${TR.dilate}px</span>
+            <span class="pill ok" style="font-size:11px;padding:2px 8px" id="trDilateVal">${TR.dilate < 0 ? "Auto (AI)" : TR.dilate + "px"}</span>
           </div>
-          <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate}" style="--p:${((TR.dilate - 2) / 16 * 100).toFixed(1)}%">
+          <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate < 0 ? 8 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 8 : TR.dilate) - 2) / 16 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
           <div class="tr-presets">
-            <button type="button" class="tr-preset ${TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">Tight · 4px</button>
+            <button type="button" class="tr-preset ${TR.dilate < 0 ? "on" : ""}" data-act="tr-dilate-set" data-v="-1">Auto (AI)</button>
+            <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">Tight · 4px</button>
             <button type="button" class="tr-preset ${TR.dilate > 5 && TR.dilate <= 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">Balanced · 8px</button>
             <button type="button" class="tr-preset ${TR.dilate > 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="14">Wide · 14px</button>
           </div>
@@ -4979,8 +4980,9 @@ function trBindStage() {
     TR.dilate = Number(dil.value);
     const pct = ((TR.dilate - 2) / 16 * 100).toFixed(1) + "%";
     dil.style.setProperty("--p", pct);
+    dil.style.opacity = "1";
     const v = $("#trDilateVal"); if (v) v.textContent = TR.dilate + "px";
-    $$(".tr-preset").forEach((el, i) => el.classList.toggle("on", i === 0 ? TR.dilate <= 5 : i === 1 ? (TR.dilate > 5 && TR.dilate <= 11) : TR.dilate > 11));
+    $$(".tr-preset").forEach((el, i) => el.classList.toggle("on", i === 0 ? false : i === 1 ? TR.dilate <= 5 : i === 2 ? (TR.dilate > 5 && TR.dilate <= 11) : TR.dilate > 11));
   };
 
   const comp = $("#trCompare");
@@ -5509,7 +5511,7 @@ document.addEventListener("click", async e => {
     if (a === "tr-play") { const v = $("#trVid"); if (v) v.paused ? v.play() : v.pause(); return; }
     if (a === "tr-view") { TR.viewKind = d.k; return drawTextRemove(); }
     if (a === "tr-mode") { TR.mode = d.m; return drawTextRemove(); }
-    if (a === "tr-dilate-set") { TR.dilate = Number(d.v) || 8; return drawTextRemove(); }
+    if (a === "tr-dilate-set") { TR.dilate = Number(d.v); return drawTextRemove(); }
     if (a === "tr-clear-boxes") { TR.boxes = []; TR.selId = null; return drawTextRemove(); }
     if (a === "tr-box-sel") { TR.selId = d.id; renderTrBoxes(); $$("#trRegList .tr-reg").forEach(el => el.classList.toggle("sel", el.dataset.id === d.id)); return; }
     if (a === "tr-box-toggle") {
