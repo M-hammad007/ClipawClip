@@ -592,6 +592,54 @@ def _is_overlay_text(pts: list[list[float]], txt: str, img_w: int, img_h: int) -
     return False
 
 
+def _expand_for_punct_and_emoji(
+    frame_bgr: np.ndarray,
+    px1: float,
+    py1: float,
+    px2: float,
+    py2: float,
+) -> tuple[float, float, float, float]:
+    """Check immediately right/left of a detected text box for trailing punctuation dots
+    (., 。, !, ?) or colorful emojis that DBNet text detection sometimes leaves just outside."""
+    h, w = frame_bgr.shape[:2]
+    bh = max(8.0, py2 - py1)
+    # Small guaranteed right margin for trailing period/comma/outline (~22% of text height)
+    pad_r = max(4.0, min(14.0, bh * 0.24))
+    new_x2 = min(float(w), px2 + pad_r)
+
+    # Probe a tight horizontal window right of the text box for an attached emoji or trailing dot cluster
+    probe_x1 = int(max(0, min(w - 1, round(px2 - 2))))
+    probe_x2 = int(max(probe_x1 + 1, min(w, round(px2 + bh * 1.45))))
+    probe_y1 = int(max(0, min(h - 1, round(py1 - bh * 0.12))))
+    probe_y2 = int(max(probe_y1 + 1, min(h, round(py2 + bh * 0.12))))
+    if probe_x2 - probe_x1 >= 4 and probe_y2 - probe_y1 >= 6:
+        patch = frame_bgr[probe_y1:probe_y2, probe_x1:probe_x2]
+        gray = cv2.cvtColor(patch, cv2.COLOR_BGR2GRAY)
+        # Compare against a clean strip right above/below to detect high-contrast foreground blobs (dots/emojis)
+        gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+        grad = cv2.magnitude(gx, gy)
+        # Also detect saturated colorful emoji pixels (high HSV saturation)
+        hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
+        fg = (grad > 55.0) | ((hsv[:, :, 1] > 110) & (hsv[:, :, 2] > 90))
+        col_hits = fg.sum(axis=0)
+        # Scan left-to-right from the text edge; allow small gap (<= 0.45*bh) between word and dot/emoji
+        max_gap = max(4, int(round(bh * 0.45)))
+        gap = 0
+        last_hit = -1
+        for cx in range(len(col_hits)):
+            if col_hits[cx] >= 2:
+                last_hit = cx
+                gap = 0
+            else:
+                gap += 1
+                if gap > max_gap and last_hit >= 0:
+                    break
+        if last_hit >= 0:
+            new_x2 = max(new_x2, min(float(w), float(probe_x1 + last_hit + max(4, int(bh * 0.18)))))
+    return px1, py1, new_x2, py2
+
+
 def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list[dict]:
     """Run RapidOCR on a single BGR frame and return overlay-only polygons + text."""
     ocr = _get_ocr()
@@ -625,6 +673,8 @@ def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         px1, py1, px2, py2 = float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys))
+        px1, py1, px2, py2 = _expand_for_punct_and_emoji(frame_bgr, px1, py1, px2, py2)
+        pts = [[px1, py1], [px2, py1], [px2, py2], [px1, py2]]
         # Social watermarks like "TikTok" have a square logo icon immediately to the left of the text:
         # expand left automatically so the logo mark is erased cleanly along with the word.
         low = txt.lower().replace(" ", "")
@@ -677,7 +727,9 @@ def _same_band(a: dict, b: dict) -> bool:
 
 
 def detect_video_regions(tid: str) -> list[dict]:
-    """Sample keyframes across the video and cluster detected text into toggleable regions."""
+    """Sample frames densely across the video and build razor-tight, timeline-synced mask segments.
+    Boxes only span the exact time range where that text actually appears (never stretched to full
+    video unless the text is present throughout the clip)."""
     m = get(tid)
     if not m:
         raise ValueError("Task not found")
@@ -689,11 +741,16 @@ def detect_video_regions(tid: str) -> list[dict]:
     fps = float(m.get("fps") or 30.0)
     dur = float(m.get("duration") or (total / fps if fps > 0 else 0.0))
 
-    # Sample up to 14 evenly spaced frames across the clip
-    n_samples = min(max(4, int(dur * 1.2)), 14)
+    # Dense sampling (~every 0.35s, between 8 and 64 frames) so start/end times sync tightly to the timeline
+    step_sec = max(0.25, min(0.5, dur / 36.0)) if dur > 0 else 0.35
+    n_samples = min(64, max(8, int(round(dur / step_sec)) + 1)) if dur > 0 else 8
     sample_indices = sorted({int(i * max(1, total - 1) / max(1, n_samples - 1)) for i in range(n_samples)})
+    max_gap_sec = max(0.75, step_sec * 2.2)
 
-    clusters: list[dict] = []
+    # Active open segments: each tracks a tight text slot while continuously visible
+    open_segs: list[dict] = []
+    closed_segs: list[dict] = []
+
     for idx in sample_indices:
         cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
         ok, frame = cap.read()
@@ -701,58 +758,102 @@ def detect_video_regions(tid: str) -> list[dict]:
             continue
         t = idx / fps
         dets = detect_frame_polygons(frame)
+
+        used_seg_ids: set[int] = set()
         for det in dets:
             matched = None
-            for cl in clusters:
-                if _same_band(cl, det):
-                    matched = cl
-                    break
-            if matched:
-                x1 = min(matched["x"], det["x"])
-                y1 = min(matched["y"], det["y"])
-                x2 = max(matched["x"] + matched["w"], det["x"] + det["w"])
-                y2 = max(matched["y"] + matched["h"], det["y"] + det["h"])
-                matched["x"], matched["y"], matched["w"], matched["h"] = x1, y1, x2 - x1, y2 - y1
-                matched["hits"] += 1
-                matched["t_min"] = min(matched["t_min"], t)
-                matched["t_max"] = max(matched["t_max"], t)
-                matched["is_watermark"] = matched.get("is_watermark") or det.get("is_watermark", False)
-                if det["text"] not in matched["texts"] and len(matched["texts"]) < 4:
-                    matched["texts"].append(det["text"])
+            for si, seg in enumerate(open_segs):
+                if si in used_seg_ids:
+                    continue
+                # Match same spatial slot AND continuous in time AND similar text (or watermark)
+                if _same_band(seg, det) and (t - seg["t_max"]) <= max_gap_sec:
+                    # If text changed completely (new subtitle line), split into a fresh timeline segment
+                    # so each subtitle gets its own razor-tight box & exact [start, end]!
+                    prev_txt = (seg["texts"][-1] if seg["texts"] else "").lower()
+                    cur_txt = (det["text"] or "").lower()
+                    same_txt = (prev_txt == cur_txt) or (prev_txt in cur_txt) or (cur_txt in prev_txt) or (
+                        seg.get("is_watermark") and det.get("is_watermark")
+                    )
+                    if same_txt:
+                        matched = (si, seg)
+                        break
+            if matched is not None:
+                si, seg = matched
+                used_seg_ids.add(si)
+                seg["xs"].append((det["x"], det["x"] + det["w"]))
+                seg["ys"].append((det["y"], det["y"] + det["h"]))
+                seg["x"] = min(seg["x"], det["x"])
+                seg["y"] = min(seg["y"], det["y"])
+                seg["w"] = max(seg["x"] + seg["w"], det["x"] + det["w"]) - seg["x"]
+                seg["h"] = max(seg["y"] + seg["h"], det["y"] + det["h"]) - seg["y"]
+                seg["hits"] += 1
+                seg["t_max"] = t
+                seg["is_watermark"] = seg.get("is_watermark") or det.get("is_watermark", False)
+                if det["text"] not in seg["texts"] and len(seg["texts"]) < 3:
+                    seg["texts"].append(det["text"])
             else:
-                clusters.append({
+                open_segs.append({
                     "x": det["x"], "y": det["y"], "w": det["w"], "h": det["h"],
+                    "xs": [(det["x"], det["x"] + det["w"])],
+                    "ys": [(det["y"], det["y"] + det["h"])],
                     "hits": 1, "t_min": t, "t_max": t,
                     "texts": [det["text"]],
                     "is_watermark": bool(det.get("is_watermark", False)),
                 })
-    cap.release()
 
-    # Drop transient 1-frame off-center non-watermark hits (typically in-scene background text)
-    if len(sample_indices) >= 4:
-        kept_clusters = []
-        for cl in clusters:
-            cx = cl["x"] + cl["w"] * 0.5
-            centered = 0.25 <= cx <= 0.75
-            if cl["hits"] >= 2 or cl.get("is_watermark") or centered:
-                kept_clusters.append(cl)
-        clusters = kept_clusters
+        # Close any segments that haven't been seen recently so they get exact end times
+        still_open = []
+        for seg in open_segs:
+            if (t - seg["t_max"]) > max_gap_sec:
+                closed_segs.append(seg)
+            else:
+                still_open.append(seg)
+        open_segs = still_open
+
+    cap.release()
+    all_segs = closed_segs + open_segs
+
+    # Drop transient 1-frame off-center non-watermark noise (in-scene background text)
+    if len(sample_indices) >= 6:
+        kept = []
+        for seg in all_segs:
+            cx = seg["x"] + seg["w"] * 0.5
+            centered = 0.22 <= cx <= 0.78
+            if seg["hits"] >= 2 or seg.get("is_watermark") or centered:
+                kept.append(seg)
+        all_segs = kept
+
+    # Sort chronologically by start time so timeline tracks read naturally top-to-bottom
+    all_segs.sort(key=lambda s: (s["t_min"], s["y"]))
 
     # Keep manual boxes the user already drew, replace old auto boxes
     manual = [b for b in (m.get("boxes") or []) if b.get("kind") == "manual"]
     auto_boxes = []
-    # Razor-tight padding (~0.4% = 2-4px) so each box hugs the exact text with zero wasted area
-    pad_x, pad_y = 0.004, 0.003
-    for i, cl in enumerate(clusters):
-        x = max(0.0, cl["x"] - pad_x)
-        y = max(0.0, cl["y"] - pad_y)
-        w = min(1.0 - x, cl["w"] + 2 * pad_x)
-        h = min(1.0 - y, cl["h"] + 2 * pad_y)
-        label = " / ".join(cl["texts"][:2])
-        if len(label) > 36:
-            label = label[:35] + "…"
-        # If seen across multiple samples or long span, default to full video so no subtitle flickers through
-        full_video = cl["hits"] >= 2 or (cl["t_max"] - cl["t_min"]) >= dur * 0.35
+    pad_x, pad_y = 0.002, 0.002
+    half_step = step_sec * 0.55
+
+    for i, seg in enumerate(all_segs[:32]):
+        # Use 90th-percentile tight bounds so one noisy frame never bloats the box
+        x1 = float(np.percentile([p[0] for p in seg["xs"]], 10))
+        x2 = float(np.percentile([p[1] for p in seg["xs"]], 90))
+        y1 = float(np.percentile([p[0] for p in seg["ys"]], 10))
+        y2 = float(np.percentile([p[1] for p in seg["ys"]], 90))
+        x = max(0.0, x1 - pad_x)
+        y = max(0.0, y1 - pad_y)
+        w = min(1.0 - x, max(0.015, (x2 - x1) + 2 * pad_x))
+        h = min(1.0 - y, max(0.012, (y2 - y1) + 2 * pad_y))
+        label = " / ".join(seg["texts"][:2])
+        if len(label) > 30:
+            label = label[:29] + "..."
+
+        # Only span full video if actually present across >=85% of the video
+        span = seg["t_max"] - seg["t_min"]
+        full_video = dur > 0 and (span >= dur * 0.85)
+        st_t = 0.0 if full_video else round(max(0.0, seg["t_min"] - half_step), 2)
+        en_t = round(dur, 2) if full_video else round(min(dur, seg["t_max"] + half_step), 2)
+        if en_t <= st_t + 0.15:
+            en_t = round(min(dur, st_t + max(0.35, step_sec)), 2)
+
         auto_boxes.append({
             "id": f"auto_{os.urandom(3).hex()}",
             "kind": "auto",
@@ -761,15 +862,15 @@ def detect_video_regions(tid: str) -> list[dict]:
             "y": round(y, 4),
             "w": round(w, 4),
             "h": round(h, 4),
-            "start": 0.0 if full_video else round(max(0.0, cl["t_min"] - 0.5), 2),
-            "end": round(dur, 2) if full_video else round(min(dur, cl["t_max"] + 0.5), 2),
+            "start": st_t,
+            "end": en_t,
             "enabled": True,
         })
 
     m["boxes"] = manual + auto_boxes
     m["message"] = (
-        f"Found {len(auto_boxes)} text region{'s' if len(auto_boxes) != 1 else ''}. Toggle any off or draw more."
-        if auto_boxes else "No text was auto-detected. Draw a box directly on the video to erase any overlay."
+        f"Found {len(auto_boxes)} timed text segment{'s' if len(auto_boxes) != 1 else ''}. Drag bars on the timeline to fine-tune."
+        if auto_boxes else "No overlay text detected. Drag on the video to draw a mask box."
     )
     _save(m)
     return m["boxes"]
@@ -822,6 +923,8 @@ def detect_frame_fast(frame_bgr: np.ndarray) -> list[list[list[float]]]:
         xs = [p[0] for p in scaled]
         ys = [p[1] for p in scaled]
         px1, py1, px2, py2 = min(xs), min(ys), max(xs), max(ys)
+        px1, py1, px2, py2 = _expand_for_punct_and_emoji(frame_bgr, px1, py1, px2, py2)
+        scaled = [[px1, py1], [px2, py1], [px2, py2], [px1, py2]]
         bw, bh = px2 - px1, py2 - py1
         # Social watermarks (e.g. "TikTok" icon on left of word) sit near left/right edges with ~1.5-5x aspect:
         # expand left slightly when a compact box sits near the edge so its square logo mark is erased too.

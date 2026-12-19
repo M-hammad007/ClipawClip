@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=3">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=4">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -4707,6 +4707,7 @@ const TR = {
   mode: "hybrid", dilate: -1, viewKind: "input", compare: null,
   detecting: false, previewing: false, uploading: false, pollTimer: null,
   markers: [], zoom: 1, tlFilter: "", curTime: 0, mobTab: "timeline",
+  leftW: 220, rightW: 292, tlH: 220,
 };
 
 function trActive() { return TR.items.find(x => x.id === TR.activeId) || null; }
@@ -4826,7 +4827,7 @@ function drawTextRemove(onlyProgress = false) {
   if (onlyProgress && cur && $("#trProgBox")) {
     const pb = $("#trProgBox");
     if (cur.status === "running") {
-      pb.innerHTML = trProgHtml(cur);
+      pb.innerHTML = `<span class="tr-tb-prog"><b style="color:#75E84A">${cur.progress || 1}%</b> ${esc(cur.message || "Processing...")}</span>`;
       return;
     }
   }
@@ -4836,22 +4837,35 @@ function drawTextRemove(onlyProgress = false) {
   if (!cur) {
     const recent = trRecentClips();
     root.innerHTML = `
-      <div class="tr-drop" id="trDrop">
-        <input type="file" id="trFile" accept="video/*,.mp4,.mov,.mkv,.webm" hidden>
-        <div class="tr-ic">${ic("eraser")}</div>
-        <h2>${TR.uploading ? "Uploading video…" : "Remove text, subtitles & watermarks"}</h2>
-        <p>Drop a video here or pick one from your computer. AI detects text and reconstructs the background seamlessly.</p>
-        <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
-          <button type="button" class="btn primary" data-act="tr-pick" ${TR.uploading ? "disabled" : ""}>${ic("up")}${TR.uploading ? "Uploading…" : "Upload video"}</button>
-          ${provBadge}
+      <div class="tr-shell" style="overflow-y:auto">
+        <header class="tr-topbar">
+          <div class="tr-tb-left">
+            <button type="button" class="tr-tb-back" data-act="go" data-v="hub">← ClipawClip</button>
+            <span class="tr-tb-brand"><i></i>GhostErase</span>
+          </div>
+          <div class="tr-tb-right">
+            ${provBadge}
+            <button type="button" class="tr-tb-act primary" data-act="tr-pick" ${TR.uploading ? "disabled" : ""}>${ic("up")}<span class="t">${TR.uploading ? "Uploading..." : "Upload video"}</span></button>
+          </div>
+        </header>
+        <div style="max-width:1120px;width:100%;margin:24px auto;padding:0 18px">
+          <div class="tr-drop" id="trDrop">
+            <input type="file" id="trFile" accept="video/*,.mp4,.mov,.mkv,.webm" hidden>
+            <div class="tr-ic">${ic("eraser")}</div>
+            <h2>${TR.uploading ? "Uploading video..." : "Remove text, subtitles, dots & emojis"}</h2>
+            <p>Drop a video here to open the standalone GhostErase NLE timeline editor.</p>
+            <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
+              <button type="button" class="st-cta" data-act="tr-pick" ${TR.uploading ? "disabled" : ""}>${ic("up")}${TR.uploading ? "Uploading..." : "Upload video"}</button>
+            </div>
+          </div>
+          ${TR.items.length ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h2>Your Projects</h2><p class="sub">Click any project to reopen its timeline workspace.</p></div></div>
+            <div class="tr-hist" style="margin-top:8px">${TR.items.map(it => trHistCard(it, false)).join("")}</div></div>` : ""}
+          ${recent.length ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h2>Import from ClipStrike</h2><p class="sub">Send a finished clip directly into GhostErase.</p></div></div>
+            <div class="tr-hist" style="margin-top:8px">${recent.map(c => `<div class="tr-hcard" data-act="tr-clip-send" data-j="${esc(c.jid)}" data-c="${esc(c.cid)}">
+              <div class="tr-hthumb">${c.cover ? `<img src="${c.cover}" alt="">` : ""}</div>
+              <div class="tr-hmeta"><div style="min-width:0"><b>${esc(c.title)}</b><small>Open in GhostErase</small></div></div></div>`).join("")}</div></div>` : ""}
         </div>
       </div>
-      ${recent.length ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h2>Or pick a finished clip</h2><p class="sub">Import any clip from your library straight into Text Remover.</p></div></div>
-        <div class="tr-hist" style="margin-top:8px">${recent.map(c => `<div class="tr-hcard" data-act="tr-clip-send" data-j="${esc(c.jid)}" data-c="${esc(c.cid)}">
-          <div class="tr-hthumb">${c.cover ? `<img src="${c.cover}" alt="">` : ""}</div>
-          <div class="tr-hmeta"><div style="min-width:0"><b>${esc(c.title)}</b><small>Click to open</small></div></div></div>`).join("")}</div></div>` : ""}
-      ${TR.items.length ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h2>Recent projects</h2><p class="sub">Pick up where you left off or download a clean video.</p></div></div>
-        <div class="tr-hist" style="margin-top:8px">${TR.items.map(it => trHistCard(it, false)).join("")}</div></div>` : ""}
     `;
     trBindDrop();
     return;
@@ -4865,7 +4879,6 @@ function drawTextRemove(onlyProgress = false) {
   const flt = (TR.tlFilter || "").trim().toLowerCase();
   const visibleBoxes = flt ? TR.boxes.filter((b, i) => (b.label || `Box ${i + 1}`).toLowerCase().includes(flt)) : TR.boxes;
 
-  // Compute crisp ruler tick marks based on duration and zoom
   const tickCount = Math.min(24, Math.max(5, Math.round(8 * TR.zoom)));
   const ticksHtml = Array.from({length: tickCount + 1}, (_, i) => {
     const pct = (i / tickCount) * 100;
@@ -4875,7 +4888,7 @@ function drawTextRemove(onlyProgress = false) {
 
   const markersHtml = TR.markers.map(mk => {
     const pct = Math.max(0, Math.min(100, (mk.t / dur) * 100));
-    return `<div class="tr-tl-marker" style="left:${pct.toFixed(2)}%" data-act="tr-mk-jump" data-id="${esc(mk.id)}" title="${esc(mk.label)} (${trFmtTc(mk.t)}) · Click to jump"></div>`;
+    return `<div class="tr-tl-marker" style="left:${pct.toFixed(2)}%" data-act="tr-mk-jump" data-mk-id="${esc(mk.id)}" data-id="${esc(mk.id)}" title="${esc(mk.label)} (${trFmtTc(mk.t)}) · Click to jump, right-click or double-click to remove"></div>`;
   }).join("");
 
   const markerLinesHtml = TR.markers.map(mk => {
@@ -4886,21 +4899,58 @@ function drawTextRemove(onlyProgress = false) {
   const curPct = Math.max(0, Math.min(100, ((TR.curTime || 0) / dur) * 100));
 
   root.innerHTML = `
-    <div class="tr-nle" data-mob="${esc(TR.mobTab)}">
-      <div class="tr-nle-top">
-        <div class="tr-stage-card">
-          <div class="tr-stage-bar">
-            <div class="row" style="gap:8px;min-width:0">
-              <button class="btn sm ghost" data-act="tr-new">${ic("up")}New</button>
-              <b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px" title="${esc(cur.name)}">${esc(cur.name)}</b>
-              <span class="sub" style="font-size:11.5px">${cur.width}×${cur.height} · ${fmt(dur)}</span>
-            </div>
-            <div class="row" style="gap:6px">
-              <button class="btn sm ${TR.viewKind === "input" ? "primary" : ""}" data-act="tr-view" data-k="input">Original</button>
-              ${TR.compare ? `<button class="btn sm ${TR.viewKind === "compare" ? "primary" : ""}" data-act="tr-view" data-k="compare">Compare</button>` : ""}
-              ${cur.has_output ? `<button class="btn sm ${TR.viewKind === "output" ? "primary" : ""}" data-act="tr-view" data-k="output">${ic("check")}Cleaned</button>` : ""}
-            </div>
+    <div class="tr-shell" id="trShell" data-mob="${esc(TR.mobTab)}" style="--tr-left:${TR.leftW}px;--tr-right:${TR.rightW}px;--tr-tl-h:${TR.tlH}px">
+      <input type="file" id="trFile" accept="video/*,.mp4,.mov,.mkv,.webm" hidden>
+
+      <header class="tr-topbar">
+        <div class="tr-tb-left">
+          <button type="button" class="tr-tb-back" data-act="go" data-v="hub" title="Return to ClipawClip Studio">← ClipawClip</button>
+          <span class="tr-tb-brand"><i></i>GhostErase</span>
+          <span class="tr-tb-file" title="${esc(cur.name)}">${esc(cur.name)}</span>
+          <div class="tr-tp-group">
+            <button type="button" class="tr-tb-act ${TR.viewKind === "input" ? "dl" : ""}" data-act="tr-view" data-k="input">Original</button>
+            ${TR.compare ? `<button type="button" class="tr-tb-act ${TR.viewKind === "compare" ? "dl" : ""}" data-act="tr-view" data-k="compare">Compare</button>` : ""}
+            ${cur.has_output ? `<button type="button" class="tr-tb-act ${TR.viewKind === "output" ? "dl" : ""}" data-act="tr-view" data-k="output">${ic("check")}Cleaned</button>` : ""}
           </div>
+        </div>
+
+        <div class="tr-tb-right">
+          <div id="trProgBox">${running ? `<span class="tr-tb-prog"><b style="color:#75E84A">${cur.progress || 1}%</b> ${esc(cur.message || "Processing...")}</span>` : cur.status === "error" ? `<span class="tr-tb-prog" style="border-color:var(--error);color:#FCA5A5">${esc(cur.error || "Error")}</span>` : ""}</div>
+          <button type="button" class="tr-tb-act" data-act="tr-detect" ${TR.detecting || running ? "disabled" : ""} title="Auto-detect timed subtitles & watermarks">
+            ${ic("sparkles")}<span class="t">${TR.detecting ? "Scanning..." : "Auto-detect"}</span>
+          </button>
+          <button type="button" class="tr-tb-act" data-act="tr-preview" ${TR.previewing || running ? "disabled" : ""} title="Preview cleaned frame">
+            ${ic("eye")}<span class="t">${TR.previewing ? "Previewing..." : "Preview"}</span>
+          </button>
+          ${running
+            ? `<button type="button" class="tr-tb-act danger" data-act="tr-cancel">${ic("stop")}<span class="t">Cancel</span></button>`
+            : `<button type="button" class="tr-tb-act primary" data-act="tr-process">${ic("eraser")}<span class="t">${cur.has_output ? "Re-process" : "Remove Text"}</span></button>`}
+          ${cur.has_output && !running ? `<a class="tr-tb-act dl" href="${cur.output_url}?download=1" download title="Download clean video">${ic("down")}<span class="t">Download</span></a>` : ""}
+        </div>
+      </header>
+
+      <div class="tr-dock-mid">
+        <aside class="tr-dock-left">
+          <div class="tr-dock-head">
+            <span>Projects (${TR.items.length})</span>
+            <button type="button" class="tr-tp-btn" style="height:24px;padding:0 8px;font-size:11px" data-act="tr-pick">${ic("plus")}New</button>
+          </div>
+          <div class="tr-proj-list">
+            ${TR.items.map(it => `
+              <div class="tr-pitem ${it.id === cur.id ? "on" : ""}" data-act="tr-select" data-id="${esc(it.id)}">
+                ${it.thumb_url ? `<img src="${it.thumb_url}" alt="">` : `<img alt="">`}
+                <div class="pm">
+                  <b title="${esc(it.name)}">${esc(it.name)}</b>
+                  <small>${it.status === "done" ? "Cleaned" : it.status === "running" ? `${it.progress}%` : fmt(it.duration)}</small>
+                </div>
+                <button type="button" class="btn sm ghost" style="padding:2px 4px;height:22px" data-act="tr-del" data-id="${esc(it.id)}" title="Delete">${ic("trash")}</button>
+              </div>`).join("")}
+          </div>
+        </aside>
+
+        <div class="tr-split-v" data-tr-split="left" title="Drag to resize Projects panel"></div>
+
+        <section class="tr-dock-center">
           <div class="tr-stage-wrap" id="trStageWrap">
             ${showCompare ? `
               <div class="tr-compare" id="trCompare">
@@ -4926,181 +4976,167 @@ function drawTextRemove(onlyProgress = false) {
                 <div class="tr-tc" id="trTime">${trFmtTc(TR.curTime)} <span>/ ${trFmtTc(dur)}</span></div>
               </div>
               <div class="tr-tp-group">
-                <button type="button" class="tr-tp-btn marker" data-act="tr-mk-add" title="Drop a timeline marker at playhead (M)">◆ Marker</button>
+                <button type="button" class="tr-tp-btn marker" data-act="tr-mk-add" title="Drop marker at playhead (M)">◆ Marker</button>
                 <button type="button" class="tr-tp-btn" data-act="tr-box-split" ${!selBox ? "disabled" : ""} title="Split selected box at playhead">Split</button>
               </div>
             </div>
           ` : `<div class="tr-transport">
-              <span class="sub" style="font-size:12px">Drag across the image to compare Original vs AI Cleaned at ${fmt(TR.compare.t)}</span>
-              <button class="btn sm" data-act="tr-view" data-k="input">Back to editor</button>
+              <span class="sub" style="font-size:12px">Drag across frame to compare at ${fmt(TR.compare.t)}</span>
+              <button class="tr-tb-act" data-act="tr-view" data-k="input">Back to video</button>
             </div>`}
-        </div>
+        </section>
 
         <div class="tr-mob-tabs">
           <button type="button" class="${TR.mobTab === "timeline" ? "on" : ""}" data-act="tr-mob" data-m="timeline">Timeline (${TR.boxes.length})</button>
-          <button type="button" class="${TR.mobTab === "inspector" ? "on" : ""}" data-act="tr-mob" data-m="inspector">Inspector &amp; Export</button>
+          <button type="button" class="${TR.mobTab === "inspector" ? "on" : ""}" data-act="tr-mob" data-m="inspector">Inspector</button>
+          <button type="button" class="${TR.mobTab === "projects" ? "on" : ""}" data-act="tr-mob" data-m="projects">Projects</button>
         </div>
 
-        <div class="tr-panel">
-          <div class="row" style="justify-content:space-between">
-            <h3>Inspector</h3>
+        <div class="tr-split-v" data-tr-split="right" title="Drag to resize Inspector panel"></div>
+
+        <aside class="tr-dock-right">
+          <div class="tr-dock-head">
+            <span>Inspector</span>
             ${provBadge}
           </div>
-
-          ${selBox ? `
-            <div class="tr-insp-box">
-              <div class="row" style="justify-content:space-between">
-                <b style="font-size:12.5px;color:#75E84A">Selected Mask Region</b>
-                <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#C5CBC4;cursor:pointer">
-                  <input type="checkbox" ${selBox.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(selBox.id)}" style="accent-color:var(--brand)"> Active
-                </label>
-              </div>
-              <div class="tr-insp-f">
-                <label>Label</label>
-                <input type="text" id="trInspLabel" value="${esc(selBox.label || "")}" placeholder="Region label">
-              </div>
-              <div class="tr-insp-grid">
+          <div class="tr-insp-body">
+            ${selBox ? `
+              <div class="tr-insp-sec hi">
+                <h4>
+                  <span style="color:#75E84A">Selected Mask</span>
+                  <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#C5CBC4;text-transform:none;cursor:pointer">
+                    <input type="checkbox" ${selBox.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(selBox.id)}" style="accent-color:var(--brand)"> Active
+                  </label>
+                </h4>
                 <div class="tr-insp-f">
-                  <label>Start (sec)</label>
-                  <input type="number" id="trInspStart" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.start || 0).toFixed(2)}">
+                  <label>Label</label>
+                  <input type="text" id="trInspLabel" value="${esc(selBox.label || "")}" placeholder="Region label">
                 </div>
-                <div class="tr-insp-f">
-                  <label>End (sec)</label>
-                  <input type="number" id="trInspEnd" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.end || dur).toFixed(2)}">
-                </div>
-              </div>
-              <div class="row" style="gap:6px">
-                <button type="button" class="tr-tp-btn" style="flex:1;height:28px;font-size:11px" data-act="tr-box-start" data-id="${esc(selBox.id)}" title="Snap start to playhead ([)">Set In [</button>
-                <button type="button" class="tr-tp-btn" style="flex:1;height:28px;font-size:11px" data-act="tr-box-end" data-id="${esc(selBox.id)}" title="Snap end to playhead (])">Set Out ]</button>
-                <button type="button" class="tr-tp-btn" style="height:28px;font-size:11px;color:#FCA5A5;border-color:rgba(239,68,68,.35)" data-act="tr-box-del" data-id="${esc(selBox.id)}">Delete</button>
-              </div>
-              <div style="font-size:11px;color:#7C847B;display:flex;justify-content:space-between">
-                <span>Pos: ${Math.round(selBox.x*100)}%, ${Math.round(selBox.y*100)}%</span>
-                <span>Size: ${Math.round(selBox.w*100)}% × ${Math.round(selBox.h*100)}%</span>
-              </div>
-            </div>
-          ` : `<div style="font-size:12px;padding:10px 12px;background:#101310;border:1px solid var(--border-subtle);border-radius:11px;color:#9AA399">
-              Drag directly on the video to draw a box, or click any bar on the timeline below to inspect &amp; trim its timing.
-            </div>`}
-
-          <div class="tr-modes">
-            <button type="button" class="tr-mode ${TR.mode === "hybrid" ? "on" : ""}" data-act="tr-mode" data-m="hybrid">
-              <b>Auto AI + Boxes</b>
-              <small>Tracks moving subtitles plus your timeline boxes.</small>
-            </button>
-            <button type="button" class="tr-mode ${TR.mode === "regions" ? "on" : ""}" data-act="tr-mode" data-m="regions">
-              <b>Timeline Boxes Only</b>
-              <small>Erases only your timeline mask tracks.</small>
-            </button>
-          </div>
-
-          <div class="row" style="gap:8px">
-            <button type="button" class="btn" style="flex:1;justify-content:center" data-act="tr-detect" ${TR.detecting || running ? "disabled" : ""}>
-              ${ic("sparkles")}${TR.detecting ? "Scanning video..." : "Auto-detect text"}
-            </button>
-            ${TR.boxes.length ? `<button type="button" class="btn sm ghost" data-act="tr-clear-boxes" title="Clear all boxes">Clear</button>` : ""}
-          </div>
-
-          <div class="tr-sec">
-            <div class="row" style="justify-content:space-between">
-              <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">Edge feather &amp; halo margin</span>
-              <span class="pill ok" style="font-size:11px;padding:2px 8px" id="trDilateVal">${TR.dilate < 0 ? "Auto (AI)" : TR.dilate + "px"}</span>
-            </div>
-            <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate < 0 ? 8 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 8 : TR.dilate) - 2) / 16 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
-            <div class="tr-presets" style="grid-template-columns:repeat(4,1fr)">
-              <button type="button" class="tr-preset ${TR.dilate < 0 ? "on" : ""}" data-act="tr-dilate-set" data-v="-1">Auto</button>
-              <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">4px</button>
-              <button type="button" class="tr-preset ${TR.dilate > 5 && TR.dilate <= 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">8px</button>
-              <button type="button" class="tr-preset ${TR.dilate > 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="14">14px</button>
-            </div>
-          </div>
-
-          <div id="trProgBox">${running ? trProgHtml(cur) : cur.status === "error" ? `<div class="tr-prog" style="border-color:var(--error);color:var(--error);font-size:12.5px">${esc(cur.error || cur.message)}</div>` : ""}</div>
-
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto">
-            <button type="button" class="btn" style="width:100%;justify-content:center" data-act="tr-preview" ${TR.previewing || running ? "disabled" : ""}>
-              ${ic("eye")}${TR.previewing ? "Running AI preview..." : "Preview frame (Before / After)"}
-            </button>
-            <button type="button" class="st-cta" style="width:100%" data-act="tr-process" ${running ? "disabled" : ""}>
-              ${ic("eraser")}${running ? "Removing text..." : cur.has_output ? "Re-process video" : "Remove text from video"}
-            </button>
-            ${running ? `<button type="button" class="btn danger" style="width:100%;justify-content:center" data-act="tr-cancel">${ic("stop")}Cancel removal</button>` : ""}
-            ${cur.has_output && !running ? `<a class="btn" style="width:100%;justify-content:center;text-decoration:none;border-color:var(--brand-line);color:var(--brand)" href="${cur.output_url}?download=1" download>${ic("down")}Download clean video</a>` : ""}
-          </div>
-        </div>
-      </div>
-
-      <div class="tr-tl-card">
-        <div class="tr-tl-bar">
-          <div class="tr-tl-title">
-            <span>Timeline Tracks</span>
-            <span class="st-chip green">${TR.boxes.length} mask${TR.boxes.length === 1 ? "" : "s"}</span>
-            <span class="st-chip">${TR.markers.length} marker${TR.markers.length === 1 ? "" : "s"}</span>
-          </div>
-          <div class="tr-tp-group" style="flex-wrap:wrap">
-            <input type="search" class="tr-tl-search" id="trTlSearch" value="${esc(TR.tlFilter)}" placeholder="Search timeline tracks...">
-            <button type="button" class="tr-tp-btn marker" style="height:30px" data-act="tr-mk-add">◆ +Marker</button>
-            <button type="button" class="tr-tp-btn" style="height:30px" data-act="tr-tl-zoom" data-d="-1" ${TR.zoom <= 1 ? "disabled" : ""}>−</button>
-            <span style="font-size:11.5px;color:#A1A7A0;min-width:28px;text-align:center">${TR.zoom}x</span>
-            <button type="button" class="tr-tp-btn" style="height:30px" data-act="tr-tl-zoom" data-d="1" ${TR.zoom >= 4 ? "disabled" : ""}>+</button>
-          </div>
-        </div>
-
-        <div class="tr-tl-body">
-          <div class="tr-tl-gutter">
-            <div class="tr-tl-gh"><span>TRACKS</span><span>${fmt(dur)}</span></div>
-            <div class="tr-tl-grow"><span class="tcode v1">V1</span><span class="tname">Video Layer</span></div>
-            ${visibleBoxes.map((b, i) => `
-              <div class="tr-tl-grow ${TR.selId === b.id ? "sel" : ""}" data-act="tr-box-sel" data-id="${esc(b.id)}">
-                <input type="checkbox" ${b.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(b.id)}" style="accent-color:var(--brand);cursor:pointer;margin:0">
-                <span class="tcode">M${i + 1}</span>
-                <span class="tname" title="${esc(b.label || `Box ${i + 1}`)}">${esc(b.label || `Box ${i + 1}`)}</span>
-              </div>`).join("")}
-            ${!visibleBoxes.length ? `<div class="tr-tl-grow" style="color:#707870;font-size:11px">No mask tracks</div>` : ""}
-          </div>
-
-          <div class="tr-tl-scroll" id="trTlScroll">
-            <div class="tr-tl-canvas" id="trTlCanvas" style="width:${TR.zoom * 100}%">
-              <div class="tr-tl-ruler" id="trTlRuler">${ticksHtml}${markersHtml}</div>
-              ${markerLinesHtml}
-              <div class="tr-tl-playhead" id="trPlayhead" style="left:${curPct.toFixed(2)}%"></div>
-
-              <div class="tr-tl-lane">
-                <div class="tr-tl-v1bar">${esc(cur.name)} · ${cur.width}×${cur.height} · ${Math.round(cur.fps || 30)}fps</div>
-              </div>
-
-              ${visibleBoxes.map((b, i) => {
-                const st = Math.max(0, Math.min(dur, Number(b.start || 0)));
-                const en = Math.max(st + 0.05, Math.min(dur, Number(b.end > 0 ? b.end : dur)));
-                const lp = (st / dur) * 100;
-                const wp = Math.max(1.5, ((en - st) / dur) * 100);
-                return `<div class="tr-tl-lane">
-                  <div class="tr-tl-clip ${b.kind === "auto" ? "auto" : ""} ${b.enabled === false ? "off" : ""} ${TR.selId === b.id ? "sel" : ""}"
-                       data-tl-box="${esc(b.id)}" style="left:${lp.toFixed(3)}%;width:${wp.toFixed(3)}%">
-                    <span class="tr-tl-hdl l" data-tl-hdl="left" title="Drag to trim start"></span>
-                    <span class="clbl">${esc(b.label || `Box ${i + 1}`)} · ${fmt(st)}–${fmt(en)}</span>
-                    <span class="tr-tl-hdl r" data-tl-hdl="right" title="Drag to trim end"></span>
+                <div class="tr-insp-grid">
+                  <div class="tr-insp-f">
+                    <label>Start (s)</label>
+                    <input type="number" id="trInspStart" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.start || 0).toFixed(2)}">
                   </div>
-                </div>`;
-              }).join("")}
-              ${!visibleBoxes.length ? `<div class="tr-tl-lane" style="display:flex;align-items:center;padding:0 14px;font-size:12px;color:#707870">Draw a box on the video above or click Auto-detect text to create draggable timeline tracks.</div>` : ""}
+                  <div class="tr-insp-f">
+                    <label>End (s)</label>
+                    <input type="number" id="trInspEnd" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.end || dur).toFixed(2)}">
+                  </div>
+                </div>
+                <div class="row" style="gap:5px">
+                  <button type="button" class="tr-tp-btn" style="flex:1;height:26px;font-size:11px" data-act="tr-box-start" data-id="${esc(selBox.id)}">In [</button>
+                  <button type="button" class="tr-tp-btn" style="flex:1;height:26px;font-size:11px" data-act="tr-box-end" data-id="${esc(selBox.id)}">Out ]</button>
+                  <button type="button" class="tr-tp-btn" style="height:26px;font-size:11px;color:#FCA5A5;border-color:rgba(239,68,68,.35)" data-act="tr-box-del" data-id="${esc(selBox.id)}">Del</button>
+                </div>
+              </div>
+            ` : `<div class="tr-insp-sec" style="font-size:11.5px;color:#9AA399">
+                Drag on the video to draw a mask, or click any bar on the timeline below to inspect &amp; trim it.
+              </div>`}
+
+            <div class="tr-insp-sec">
+              <h4><span>Removal Mode</span>${TR.boxes.length ? `<button type="button" style="background:none;border:0;color:#8A9289;font-size:11px;cursor:pointer" data-act="tr-clear-boxes">Clear boxes</button>` : ""}</h4>
+              <div class="tr-modes" style="gap:6px">
+                <button type="button" class="tr-mode ${TR.mode === "hybrid" ? "on" : ""}" style="padding:7px 9px" data-act="tr-mode" data-m="hybrid">
+                  <b style="font-size:11.5px">Auto AI + Boxes</b>
+                  <small style="font-size:10.5px">AI tracks text + boxes</small>
+                </button>
+                <button type="button" class="tr-mode ${TR.mode === "regions" ? "on" : ""}" style="padding:7px 9px" data-act="tr-mode" data-m="regions">
+                  <b style="font-size:11.5px">Timeline Only</b>
+                  <small style="font-size:10.5px">Only timeline tracks</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="tr-insp-sec">
+              <h4><span>Feather &amp; Halo</span><span style="color:#75E84A" id="trDilateVal">${TR.dilate < 0 ? "Auto (AI)" : TR.dilate + "px"}</span></h4>
+              <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate < 0 ? 6 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 6 : TR.dilate) - 2) / 16 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
+              <div class="tr-presets" style="grid-template-columns:repeat(4,1fr);gap:4px">
+                <button type="button" class="tr-preset ${TR.dilate < 0 ? "on" : ""}" data-act="tr-dilate-set" data-v="-1">Auto</button>
+                <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">4px</button>
+                <button type="button" class="tr-preset ${TR.dilate > 5 && TR.dilate <= 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">8px</button>
+                <button type="button" class="tr-preset ${TR.dilate > 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="14">14px</button>
+              </div>
             </div>
           </div>
-        </div>
-
-        ${TR.markers.length ? `
-          <div class="tr-markers-strip">
-            <span style="color:#707870;font-weight:600">MARKERS:</span>
-            ${TR.markers.map(mk => `
-              <span class="tr-mk-chip" data-act="tr-mk-jump" data-id="${esc(mk.id)}">
-                ◆ ${esc(mk.label)} (${trFmtTc(mk.t)})
-                <i data-act="tr-mk-del" data-id="${esc(mk.id)}" title="Remove marker">×</i>
-              </span>`).join("")}
-          </div>` : ""}
+        </aside>
       </div>
+
+      <div class="tr-split-h" data-tr-split="bottom" title="Drag to resize Timeline height"></div>
+
+      <section class="tr-dock-bottom">
+        <div class="tr-tl-card">
+          <div class="tr-tl-bar">
+            <div class="tr-tl-title">
+              <span>Timeline</span>
+              <span class="st-chip green">${TR.boxes.length} mask${TR.boxes.length === 1 ? "" : "s"}</span>
+              <span class="st-chip">${TR.markers.length} marker${TR.markers.length === 1 ? "" : "s"}</span>
+            </div>
+            <div class="tr-tp-group" style="flex-wrap:wrap">
+              <input type="search" class="tr-tl-search" id="trTlSearch" value="${esc(TR.tlFilter)}" placeholder="Search tracks...">
+              <button type="button" class="tr-tp-btn marker" style="height:28px" data-act="tr-mk-add">◆ +Marker</button>
+              ${TR.markers.length ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px;color:#FCA5A5" data-act="tr-mk-clear" title="Remove all markers">Clear markers</button>` : ""}
+              <button type="button" class="tr-tp-btn" style="height:28px" data-act="tr-tl-zoom" data-d="-1" ${TR.zoom <= 1 ? "disabled" : ""}>−</button>
+              <span style="font-size:11px;color:#A1A7A0;min-width:24px;text-align:center">${TR.zoom}x</span>
+              <button type="button" class="tr-tp-btn" style="height:28px" data-act="tr-tl-zoom" data-d="1" ${TR.zoom >= 4 ? "disabled" : ""}>+</button>
+            </div>
+          </div>
+
+          <div class="tr-tl-body">
+            <div class="tr-tl-gutter">
+              <div class="tr-tl-gh"><span>TRACKS</span><span>${fmt(dur)}</span></div>
+              <div class="tr-tl-grow"><span class="tcode v1">V1</span><span class="tname">Video Layer</span></div>
+              ${visibleBoxes.map((b, i) => `
+                <div class="tr-tl-grow ${TR.selId === b.id ? "sel" : ""}" data-act="tr-box-sel" data-id="${esc(b.id)}">
+                  <input type="checkbox" ${b.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(b.id)}" style="accent-color:var(--brand);cursor:pointer;margin:0">
+                  <span class="tcode">M${i + 1}</span>
+                  <span class="tname" title="${esc(b.label || `Box ${i + 1}`)}">${esc(b.label || `Box ${i + 1}`)}</span>
+                </div>`).join("")}
+              ${!visibleBoxes.length ? `<div class="tr-tl-grow" style="color:#707870;font-size:11px">No mask tracks</div>` : ""}
+            </div>
+
+            <div class="tr-tl-scroll" id="trTlScroll">
+              <div class="tr-tl-canvas" id="trTlCanvas" style="width:${TR.zoom * 100}%">
+                <div class="tr-tl-ruler" id="trTlRuler">${ticksHtml}${markersHtml}</div>
+                ${markerLinesHtml}
+                <div class="tr-tl-playhead" id="trPlayhead" style="left:${curPct.toFixed(2)}%"></div>
+
+                <div class="tr-tl-lane">
+                  <div class="tr-tl-v1bar">${esc(cur.name)} · ${cur.width}×${cur.height} · ${Math.round(cur.fps || 30)}fps</div>
+                </div>
+
+                ${visibleBoxes.map((b, i) => {
+                  const palette = ["#55D927", "#38BDF8", "#A78BFA", "#FBBF24", "#FB7185", "#2DD4BF"];
+                  const tc = palette[i % palette.length];
+                  const st = Math.max(0, Math.min(dur, Number(b.start || 0)));
+                  const en = Math.max(st + 0.05, Math.min(dur, Number(b.end > 0 ? b.end : dur)));
+                  const lp = (st / dur) * 100;
+                  const wp = Math.max(1.5, ((en - st) / dur) * 100);
+                  return `<div class="tr-tl-lane">
+                    <div class="tr-tl-clip ${b.enabled === false ? "off" : ""} ${TR.selId === b.id ? "sel" : ""}"
+                         data-tl-box="${esc(b.id)}" style="--tc:${tc};left:${lp.toFixed(3)}%;width:${wp.toFixed(3)}%">
+                      <span class="tr-tl-hdl l" data-tl-hdl="left" title="Drag to trim start"></span>
+                      <span class="cdot"></span>
+                      <span class="clbl">${esc(b.label || `Box ${i + 1}`)} · ${fmt(st)}–${fmt(en)}</span>
+                      <span class="tr-tl-hdl r" data-tl-hdl="right" title="Drag to trim end"></span>
+                    </div>
+                  </div>`;
+                }).join("")}
+                ${!visibleBoxes.length ? `<div class="tr-tl-lane" style="display:flex;align-items:center;padding:0 14px;font-size:12px;color:#707870">Click Auto-detect in the top bar or drag on the video to create synced timeline mask tracks.</div>` : ""}
+              </div>
+            </div>
+          </div>
+
+          ${TR.markers.length ? `
+            <div class="tr-markers-strip">
+              <span style="color:#707870;font-weight:600">MARKERS:</span>
+              ${TR.markers.map(mk => `
+                <span class="tr-mk-chip" data-act="tr-mk-jump" data-id="${esc(mk.id)}">
+                  ◆ ${esc(mk.label)} (${trFmtTc(mk.t)})
+                  <i data-act="tr-mk-del" data-id="${esc(mk.id)}" title="Remove marker">×</i>
+                </span>`).join("")}
+            </div>` : ""}
+        </div>
+      </section>
     </div>
-    ${TR.items.length > 1 ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h2>Projects</h2></div></div>
-      <div class="tr-hist" style="margin-top:8px">${TR.items.map(it => trHistCard(it, it.id === cur.id)).join("")}</div></div>` : ""}
   `;
 
   trBindStage();
@@ -5189,6 +5225,57 @@ function trBindStage() {
     comp.onpointerdown = e => { dragging = true; comp.setPointerCapture(e.pointerId); move(e); };
     comp.onpointermove = e => { if (dragging) move(e); };
     comp.onpointerup = () => { dragging = false; };
+  }
+
+  // Bind hidden file picker inside standalone shell so "+New" in left Projects panel uploads cleanly
+  const fInp = $("#trFile");
+  if (fInp) fInp.onchange = () => { if (fInp.files?.[0]) trUploadFile(fInp.files[0]); };
+
+  // Bind draggable resize splitters (Left Projects, Right Inspector, Bottom Timeline)
+  const shell = $("#trShell");
+  if (shell) {
+    shell.querySelectorAll("[data-tr-split]").forEach(sp => {
+      sp.onpointerdown = e => {
+        const which = sp.dataset.trSplit;
+        sp.setPointerCapture(e.pointerId);
+        sp.classList.add("drag");
+        const sx = e.clientX, sy = e.clientY;
+        const l0 = TR.leftW, r0 = TR.rightW, h0 = TR.tlH;
+        sp.onpointermove = ev => {
+          if (which === "left") {
+            TR.leftW = Math.max(170, Math.min(360, l0 + (ev.clientX - sx)));
+            shell.style.setProperty("--tr-left", TR.leftW + "px");
+          } else if (which === "right") {
+            TR.rightW = Math.max(240, Math.min(420, r0 - (ev.clientX - sx)));
+            shell.style.setProperty("--tr-right", TR.rightW + "px");
+          } else if (which === "bottom") {
+            TR.tlH = Math.max(140, Math.min(Math.round(window.innerHeight * 0.52), h0 - (ev.clientY - sy)));
+            shell.style.setProperty("--tr-tl-h", TR.tlH + "px");
+          }
+          syncTrOverlay();
+        };
+        sp.onpointerup = () => { sp.classList.remove("drag"); sp.onpointermove = null; };
+      };
+    });
+  }
+
+  // Easy marker removal right on the ruler (right-click OR double-click any marker diamond)
+  const rulerEl = $("#trTlRuler");
+  if (rulerEl) {
+    const delMarkerEl = ev => {
+      const mkEl = ev.target.closest(".tr-tl-marker");
+      if (!mkEl) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const id = mkEl.dataset.mkId || mkEl.dataset.id;
+      const c0 = trActive();
+      TR.markers = TR.markers.filter(x => x.id !== id);
+      if (c0) trSaveMarkers(c0.id);
+      toast("Marker removed", "ok");
+      drawTextRemove();
+    };
+    rulerEl.oncontextmenu = delMarkerEl;
+    rulerEl.ondblclick = delMarkerEl;
   }
 
   const vid = $("#trVid"), playBtn = $("#trPlayBtn"), ov = $("#trOverlay");
@@ -5837,6 +5924,13 @@ document.addEventListener("click", async e => {
       const cur = trActive();
       TR.markers = TR.markers.filter(x => x.id !== d.id);
       if (cur) trSaveMarkers(cur.id);
+      return drawTextRemove();
+    }
+    if (a === "tr-mk-clear") {
+      const cur = trActive();
+      TR.markers = [];
+      if (cur) trSaveMarkers(cur.id);
+      toast("Cleared all markers", "ok");
       return drawTextRemove();
     }
     if (a === "tr-box-split") {
