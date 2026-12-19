@@ -55,9 +55,9 @@ echo "  [+] Installing ClipawClip Python dependencies..."
 
 # Auto-detect NVIDIA GPU (Linux) or Apple Silicon (macOS) for GPU-accelerated AI Text Remover
 if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then
-  echo "  [+] NVIDIA GPU detected! Installing PyTorch CUDA (FP16 Tensor Cores) + GPU RapidOCR..."
+  echo "  [+] NVIDIA GPU detected! Installing PyTorch CUDA (ProPainter FP16) + GPU RapidOCR..."
   "$PY" -m pip uninstall -y onnxruntime >/dev/null 2>&1 || true
-  "$PY" -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+  "$PY" -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
   "$PY" -m pip install onnxruntime-gpu==1.24.4 nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cufft-cu12
 elif [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
   echo "  [+] Apple Silicon detected! Installing PyTorch Metal (MPS) GPU acceleration..."

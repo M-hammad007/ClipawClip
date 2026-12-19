@@ -15,7 +15,7 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from studio import db, server, textremove  # noqa: E402
+from studio import db, propainter_engine, server, textremove  # noqa: E402
 
 db.init()
 BASE = "http://127.0.0.1:8765"
@@ -48,11 +48,15 @@ def make_test_video(path: Path, frames: int = 12, w: int = 640, h: int = 360):
 
 
 def main():
-    # Use real LaMa if present, otherwise stub inpaint for offline throwaway CI dirs
+    # Use real models if already downloaded in PEAKCUT_DATA, else stub for fast offline CI
+    real_pp = propainter_engine.available() and propainter_engine.ready()
     real_lama = textremove.lama_ready()
+    orig_pp_avail = propainter_engine.available
     orig_inpaint = textremove._lama_inpaint_patch
     orig_ensure = textremove.ensure_lama
     orig_get_lama = textremove._get_lama
+    if not real_pp:
+        propainter_engine.available = lambda: False
     if not real_lama:
         textremove.ensure_lama = lambda start=True: Path("fake.onnx")
         textremove._get_lama = lambda: (None, {"h": 512, "w": 512, "provider": "CPUExecutionProvider"})
@@ -120,6 +124,7 @@ def main():
 
         print(f"  ALL PASSED\n  {passed} checks passed")
     finally:
+        propainter_engine.available = orig_pp_avail
         textremove._lama_inpaint_patch = orig_inpaint
         textremove.ensure_lama = orig_ensure
         textremove._get_lama = orig_get_lama

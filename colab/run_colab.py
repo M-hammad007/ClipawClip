@@ -74,7 +74,7 @@ def install_deps():
         except Exception:
             pass
         if has_torch_cuda:
-            print("[+] PyTorch CUDA GPU detected! Enabling FP16 big-lama.pt + GPU RapidOCR + NVENC...", flush=True)
+            print("[+] PyTorch CUDA GPU detected! Enabling ProPainter video inpainting + GPU RapidOCR + NVENC...", flush=True)
             # Cleanly swap onnxruntime -> onnxruntime-gpu (unpinned for Python 3.13 compatibility)
             run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "onnxruntime", "onnxruntime-gpu"], check=False)
             run([sys.executable, "-m", "pip", "install", "-q", "--force-reinstall", "onnxruntime-gpu"], check=False)

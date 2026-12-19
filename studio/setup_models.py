@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sys
 
-from . import fetch_model, textremove
+from . import fetch_model, npu_ocr, propainter_engine, textremove
 
 
 def main() -> int:
@@ -20,11 +20,18 @@ def main() -> int:
         print("  [1b/3] Checking Arabic speech-to-text model (~107 MB)...", flush=True)
         fetch_model.ensure("ar", start=True)
 
-    print("  [2/3] Checking LaMa AI text-removal model (~198 MB)...", flush=True)
-    textremove.ensure_lama(start=True)
+    if propainter_engine.available():
+        print(f"  [2/3] Checking ProPainter video inpainting models (~{propainter_engine.TOTAL_SIZE_MB} MB)...", flush=True)
+        propainter_engine.ensure_weights(start=True)
+    else:
+        print("  [2/3] Checking LaMa AI text-removal model (~198 MB)...", flush=True)
+        textremove.ensure_lama(start=True)
 
-    print("  [3/3] Verifying RapidOCR text detector & GPU runtime...", flush=True)
+    print("  [3/3] Verifying text detector & hardware acceleration...", flush=True)
     textremove._get_ocr()
+    if npu_ocr.available():
+        print(f"  [+] Intel NPU detected ({npu_ocr.device_name()}): warming up NPU text detector...", flush=True)
+        npu_ocr._get_compiled()
     st = textremove.model_status()
     nvenc = textremove._has_nvenc()
     print(f"  [OK] All models ready! Compute: {st['provider']} | NVENC hardware encoding: {'Yes' if nvenc else 'No'}\n", flush=True)

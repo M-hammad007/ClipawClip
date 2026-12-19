@@ -13,6 +13,7 @@ The LaMa model (~198 MB) is downloaded once on first use into MODELS_DIR/lama/la
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -25,7 +26,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import config, ctx, media
+from . import config, ctx, media, npu_ocr, propainter_engine
 
 LAMA_URL = config.env("PEAKCUT_LAMA_URL") or "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
 LAMA_PT_URL = config.env("PEAKCUT_LAMA_PT_URL") or "https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"
@@ -126,21 +127,37 @@ def lama_ready() -> bool:
 
 
 def model_status() -> dict:
+    use_pp = propainter_engine.available()
+    has_npu = npu_ocr.available()
     provider = "CPU"
     try:
-        if _lama_meta.get("provider"):
+        if use_pp:
+            provider = "ProPainter GPU + Intel NPU" if has_npu else "ProPainter CUDA GPU"
+        elif _lama_meta.get("provider"):
             p = _lama_meta["provider"]
-            provider = "PyTorch CUDA GPU" if "PyTorch" in p else ("CUDA GPU" if "CUDA" in p else "CPU")
+            base = "PyTorch CUDA GPU" if "PyTorch" in p else ("CUDA GPU" if "CUDA" in p else "CPU")
+            provider = f"{base} + Intel NPU" if has_npu else base
         elif _has_torch_cuda():
-            provider = "PyTorch CUDA GPU"
+            provider = "PyTorch CUDA GPU + Intel NPU" if has_npu else "PyTorch CUDA GPU"
         else:
             _preload_cuda_dlls()
             import onnxruntime as ort
             provs = ort.get_available_providers()
             if "CUDAExecutionProvider" in provs:
-                provider = "CUDA GPU"
+                provider = "CUDA GPU + Intel NPU" if has_npu else "CUDA GPU"
+            elif has_npu:
+                provider = "CPU + Intel NPU"
     except Exception:
         pass
+    if use_pp:
+        return {
+            "ready": propainter_engine.ready(),
+            "doing": bool(propainter_engine.dl_state["doing"]),
+            "percent": int(propainter_engine.dl_state["percent"]),
+            "error": str(propainter_engine.dl_state["error"] or ""),
+            "size_mb": propainter_engine.TOTAL_SIZE_MB,
+            "provider": provider,
+        }
     return {
         "ready": lama_ready(),
         "doing": bool(model_state["doing"]),
@@ -501,9 +518,81 @@ def delete_task(tid: str) -> bool:
     return True
 
 
-# ================================================================ OCR text detection
+# ================================================================ OCR text detection (overlay-only filter)
+_WATERMARK_TOKENS = (
+    "@", ".com", ".net", ".io", ".tv", "tiktok", "capcut", "shorts", "reels",
+    "instagram", "youtube", "twitch", "kick", "snapchat", "watermark",
+    "subscribe", "follow", "clipawclip", "vmake", "veed", "opus", "submagic",
+)
+
+
+def _is_watermark_text(txt: str) -> bool:
+    low = (txt or "").lower().replace(" ", "")
+    return any(tok in low for tok in _WATERMARK_TOKENS)
+
+
+def _is_overlay_text(pts: list[list[float]], txt: str, img_w: int, img_h: int) -> bool:
+    """Keep burned-in captions, subtitles, and watermarks while rejecting in-scene text
+    (angled street signs, shirt prints, background posters, tiny distant labels)."""
+    if not pts or len(pts) < 4 or img_w <= 0 or img_h <= 0:
+        return False
+    p = np.asarray(pts, dtype=np.float32).reshape(-1, 2)
+    xs, ys = p[:, 0], p[:, 1]
+    px1, py1, px2, py2 = float(xs.min()), float(ys.min()), float(xs.max()), float(ys.max())
+    bw, bh = px2 - px1, py2 - py1
+    if bw < 6.0 or bh < 6.0:
+        return False
+
+    # 1. Size check: reject tiny background signs (<1.2% height) or huge scene billboards (>19% height)
+    h_ratio = bh / float(img_h)
+    if h_ratio < 0.012 or h_ratio > 0.19:
+        return False
+
+    # 2. Strict horizontal orientation check (screen-space overlays have near-zero tilt & perspective skew)
+    p0, p1, p2, p3 = p[0], p[1], p[2], p[3]
+    top_dx, top_dy = float(p1[0] - p0[0]), float(p1[1] - p0[1])
+    bot_dx, bot_dy = float(p2[0] - p3[0]), float(p2[1] - p3[1])
+    if abs(top_dx) < 2.0 or abs(bot_dx) < 2.0:
+        return False
+    top_angle = abs(math.degrees(math.atan2(top_dy, top_dx)))
+    bot_angle = abs(math.degrees(math.atan2(bot_dy, bot_dx)))
+    if top_angle > 8.5 or bot_angle > 8.5:
+        return False
+
+    # Perspective trapezoid check: left and right vertical edges should match closely
+    left_h = float(np.hypot(p3[0] - p0[0], p3[1] - p0[1]))
+    right_h = float(np.hypot(p2[0] - p1[0], p2[1] - p1[1]))
+    max_eh = max(left_h, right_h, 1.0)
+    if abs(left_h - right_h) / max_eh > 0.25:
+        return False
+
+    # Reject vertical text (e.g. store signs on buildings) unless it's a known watermark
+    is_wm = _is_watermark_text(txt)
+    if not is_wm and (bw / max(bh, 1.0)) < 0.85:
+        return False
+
+    # 3. Zone check: known watermarks always pass; otherwise must sit in a caption or edge-watermark zone
+    if is_wm:
+        return True
+
+    nx1, ny1, nx2, ny2 = px1 / img_w, py1 / img_h, px2 / img_w, py2 / img_h
+    cx = (nx1 + nx2) * 0.5
+    # Centered caption / subtitle (either center-aligned or spanning across horizontal center)
+    in_caption_x = (0.20 <= cx <= 0.80) or (nx1 < 0.45 and nx2 > 0.55)
+    in_caption_y = (0.04 <= ny1 <= 0.94)
+    if in_caption_x and in_caption_y:
+        return True
+
+    # Edge / corner watermark zone (handles, platform logos, channel tags)
+    near_edge = (nx1 < 0.22) or (nx2 > 0.78) or (ny1 < 0.16) or (ny2 > 0.84)
+    if near_edge and h_ratio <= 0.085:
+        return True
+
+    return False
+
+
 def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list[dict]:
-    """Run RapidOCR on a single BGR frame and return polygons + text."""
+    """Run RapidOCR on a single BGR frame and return overlay-only polygons + text."""
     ocr = _get_ocr()
     raw = ocr(frame_bgr)
     items = []
@@ -530,6 +619,8 @@ def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list
         txt, score = str(raw_txt or "").strip(), float(raw_score or 0.0)
         if score < min_conf or not txt:
             continue
+        if not _is_overlay_text(pts, txt, w, h):
+            continue
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         px1, py1, px2, py2 = float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys))
@@ -552,6 +643,7 @@ def detect_frame_polygons(frame_bgr: np.ndarray, min_conf: float = 0.45) -> list
             "x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1,
             "text": txt,
             "score": score,
+            "is_watermark": _is_watermark_text(txt),
         })
     return out
 
@@ -623,6 +715,7 @@ def detect_video_regions(tid: str) -> list[dict]:
                 matched["hits"] += 1
                 matched["t_min"] = min(matched["t_min"], t)
                 matched["t_max"] = max(matched["t_max"], t)
+                matched["is_watermark"] = matched.get("is_watermark") or det.get("is_watermark", False)
                 if det["text"] not in matched["texts"] and len(matched["texts"]) < 4:
                     matched["texts"].append(det["text"])
             else:
@@ -630,8 +723,19 @@ def detect_video_regions(tid: str) -> list[dict]:
                     "x": det["x"], "y": det["y"], "w": det["w"], "h": det["h"],
                     "hits": 1, "t_min": t, "t_max": t,
                     "texts": [det["text"]],
+                    "is_watermark": bool(det.get("is_watermark", False)),
                 })
     cap.release()
+
+    # Drop transient 1-frame off-center non-watermark hits (typically in-scene background text)
+    if len(sample_indices) >= 4:
+        kept_clusters = []
+        for cl in clusters:
+            cx = cl["x"] + cl["w"] * 0.5
+            centered = 0.25 <= cx <= 0.75
+            if cl["hits"] >= 2 or cl.get("is_watermark") or centered:
+                kept_clusters.append(cl)
+        clusters = kept_clusters
 
     # Keep manual boxes the user already drew, replace old auto boxes
     manual = [b for b in (m.get("boxes") or []) if b.get("kind") == "manual"]
@@ -671,44 +775,53 @@ def detect_video_regions(tid: str) -> list[dict]:
 
 
 def detect_frame_fast(frame_bgr: np.ndarray) -> list[list[list[float]]]:
-    """Ultra-fast detection-only OCR (skips CRNN text recognition & angle classifier) at <=480px.
-    15x faster than full OCR while preserving exact tight text polygons for frame-by-frame removal."""
-    ocr = _get_ocr()
+    """Ultra-fast detection-only OCR for overlays & watermarks.
+    Runs on Intel AI Boost NPU (~18ms/frame, 0% GPU load) when available, else RapidOCR at <=480px."""
     h, w = frame_bgr.shape[:2]
-    max_side = 480
-    scale = min(1.0, max_side / max(h, w))
-    small = cv2.resize(frame_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame_bgr
-    inv = 1.0 / scale
+    raw_polys: list[list[list[float]]] = []
 
-    try:
-        raw = ocr(small, use_det=True, use_cls=False, use_rec=False)
-    except TypeError:
-        raw = ocr(small)
+    if npu_ocr.available():
+        try:
+            raw_polys = npu_ocr.detect_polygons(frame_bgr)
+        except Exception:
+            raw_polys = []
 
-    boxes = []
-    if raw is None:
-        return boxes
-    if hasattr(raw, "boxes") and raw.boxes is not None:
-        for b in raw.boxes:
-            pts = b.tolist() if hasattr(b, "tolist") else b
-            boxes.append(pts)
-    elif isinstance(raw, tuple) and raw[0]:
-        for it in raw[0]:
-            # det-only returns list of 4-pt polygons directly; full OCR returns (pts, txt, score)
-            pts = it[0] if (isinstance(it, (list, tuple)) and len(it) == 3 and isinstance(it[1], str)) else it
-            boxes.append(pts)
+    if not raw_polys and not npu_ocr.available():
+        ocr = _get_ocr()
+        max_side = 480
+        scale = min(1.0, max_side / max(h, w))
+        small = cv2.resize(frame_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame_bgr
+        inv = 1.0 / scale
+
+        try:
+            raw = ocr(small, use_det=True, use_cls=False, use_rec=False)
+        except TypeError:
+            raw = ocr(small)
+
+        boxes = []
+        if raw is not None:
+            if hasattr(raw, "boxes") and raw.boxes is not None:
+                for b in raw.boxes:
+                    pts = b.tolist() if hasattr(b, "tolist") else b
+                    boxes.append(pts)
+            elif isinstance(raw, tuple) and raw[0]:
+                for it in raw[0]:
+                    pts = it[0] if (isinstance(it, (list, tuple)) and len(it) == 3 and isinstance(it[1], str)) else it
+                    boxes.append(pts)
+        for pts in boxes:
+            if pts and len(pts) >= 4:
+                raw_polys.append([[float(p[0]) * inv, float(p[1]) * inv] for p in pts])
 
     polys = []
-    for pts in boxes:
-        if not pts or len(pts) < 4:
+    for scaled in raw_polys:
+        if not scaled or len(scaled) < 4:
             continue
-        scaled = [[float(p[0]) * inv, float(p[1]) * inv] for p in pts]
+        if not _is_overlay_text(scaled, "", w, h):
+            continue
         xs = [p[0] for p in scaled]
         ys = [p[1] for p in scaled]
         px1, py1, px2, py2 = min(xs), min(ys), max(xs), max(ys)
         bw, bh = px2 - px1, py2 - py1
-        if bw < 6 or bh < 6:
-            continue
         # Social watermarks (e.g. "TikTok" icon on left of word) sit near left/right edges with ~1.5-5x aspect:
         # expand left slightly when a compact box sits near the edge so its square logo mark is erased too.
         near_edge = (px1 / w > 0.62) or (px2 / w < 0.38)
@@ -1198,20 +1311,44 @@ def preview_frame(tid: str, t_sec: float, boxes: list[dict], mode: str = "hybrid
     fps = float(m.get("fps") or 30.0)
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     idx = int(max(0, min(max(0, total - 1), round(t_sec * fps))))
-    cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-    ok, frame = cap.read()
-    cap.release()
-    if not ok or frame is None:
-        raise ValueError("Could not read frame at that timestamp")
 
-    ocr_polys = None
-    if mode in ("auto", "hybrid"):
-        dets = detect_frame_polygons(frame)
-        ocr_polys = [d["pts"] for d in dets]
+    use_pp = propainter_engine.available() and propainter_engine.ready()
+    if use_pp and total >= 5:
+        # Read a 7-frame window around `idx` so preview uses the exact same ProPainter multi-frame quality
+        start_i = max(0, idx - 3)
+        end_i = min(total, start_i + 7)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, start_i)
+        win_frames: list[np.ndarray] = []
+        for _ in range(end_i - start_i):
+            ok, fr = cap.read()
+            if not ok or fr is None:
+                break
+            win_frames.append(fr)
+        cap.release()
+        if not win_frames:
+            raise ValueError("Could not read frame at that timestamp")
+        center = min(len(win_frames) - 1, idx - start_i)
+        frame = win_frames[center]
+        win_masks = []
+        for k, fr in enumerate(win_frames):
+            ocr_polys = detect_frame_fast(fr) if mode in ("auto", "hybrid") else None
+            win_masks.append(_build_frame_mask(fr, (start_i + k) / fps, boxes, mode, ocr_polys))
+        clean = propainter_engine.inpaint_clip(win_frames, win_masks, dilate_px=dilate)[center]
+    else:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+        ok, frame = cap.read()
+        cap.release()
+        if not ok or frame is None:
+            raise ValueError("Could not read frame at that timestamp")
 
-    mask = _build_frame_mask(frame, t_sec, boxes, mode, ocr_polys)
-    state = _TemporalState()
-    clean = state.inpaint_frame(frame, mask, dilate_px=dilate)
+        ocr_polys = None
+        if mode in ("auto", "hybrid"):
+            dets = detect_frame_polygons(frame)
+            ocr_polys = [d["pts"] for d in dets]
+
+        mask = _build_frame_mask(frame, t_sec, boxes, mode, ocr_polys)
+        state = _TemporalState()
+        clean = state.inpaint_frame(frame, mask, dilate_px=dilate)
 
     _, b_buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
     _, a_buf = cv2.imencode(".jpg", clean, [cv2.IMWRITE_JPEG_QUALITY, 90])
@@ -1271,16 +1408,25 @@ def _run_worker(uid: str, tid: str):
         proc = None
         cap = None
         try:
-            # 1. Ensure LaMa model is downloaded & loaded
-            if not lama_ready():
-                m["message"] = f"Downloading AI inpainting model ({LAMA_SIZE_MB} MB, one time)…"
+            use_propainter = propainter_engine.available()
+            if use_propainter:
+                if not propainter_engine.ready():
+                    m["message"] = f"Downloading ProPainter video inpainting models ({propainter_engine.TOTAL_SIZE_MB} MB, one time)..."
+                    _save(m)
+                    propainter_engine.ensure_weights(start=True)
+                m["message"] = "Loading ProPainter video engine..."
+                m["progress"] = 3
                 _save(m)
-                ensure_lama(start=True)
-
-            m["message"] = "Loading AI model…"
-            m["progress"] = 3
-            _save(m)
-            _get_lama()
+                propainter_engine._get_models()
+            else:
+                if not lama_ready():
+                    m["message"] = f"Downloading AI inpainting model ({LAMA_SIZE_MB} MB, one time)..."
+                    _save(m)
+                    ensure_lama(start=True)
+                m["message"] = "Loading AI model..."
+                m["progress"] = 3
+                _save(m)
+                _get_lama()
 
             cap = cv2.VideoCapture(str(src))
             if not cap.isOpened():
@@ -1359,10 +1505,10 @@ def _run_worker(uid: str, tid: str):
                 _fill(0, n - 1)
                 return out_p  # type: ignore[return-value]
 
-            # Chunked GPU turbo pipeline: reads 16 frames at a time, runs binary-search exact-frame OCR,
-            # batches all fresh LaMa patches into a single TF32 Tensor Core call, and pipes to NVENC!
+            # ProPainter uses 24-frame temporal clips (borrows sharp real pixels across neighboring frames);
+            # LaMa fallback uses 16-frame GPU batches or 8-frame CPU chunks.
             is_torch_gpu = _lama_meta.get("backend") == "torch_cuda"
-            chunk_size = 16 if is_torch_gpu else 8
+            chunk_size = 24 if use_propainter else (16 if is_torch_gpu else 8)
             last_polys: list | None = None
 
             idx = 0
@@ -1395,7 +1541,10 @@ def _run_worker(uid: str, tid: str):
                     _build_frame_mask(fr, (idx + j) / fps, boxes, mode, chunk_polys[j])
                     for j, fr in enumerate(chunk_frames)
                 ]
-                clean_frames = tstate.inpaint_chunk(chunk_frames, chunk_masks, dilate_px=dilate)
+                if use_propainter:
+                    clean_frames = propainter_engine.inpaint_clip(chunk_frames, chunk_masks, dilate_px=dilate)
+                else:
+                    clean_frames = tstate.inpaint_chunk(chunk_frames, chunk_masks, dilate_px=dilate)
                 for clean in clean_frames:
                     proc.stdin.write(clean.tobytes())
                 idx += len(clean_frames)

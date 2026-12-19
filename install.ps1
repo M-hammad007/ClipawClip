@@ -65,9 +65,9 @@ try {
 } catch {}
 
 if ($HasNvidia) {
-    Write-Host "  [+] NVIDIA GPU detected! Installing PyTorch CUDA (FP16 Tensor Cores) + GPU RapidOCR..." -ForegroundColor Green
+    Write-Host "  [+] NVIDIA GPU detected! Installing PyTorch CUDA (ProPainter FP16) + GPU RapidOCR..." -ForegroundColor Green
     & $Py -m pip uninstall -y onnxruntime 2>$null | Out-Null
-    & $Py -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+    & $Py -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
     & $Py -m pip install onnxruntime-gpu==1.24.4 nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cufft-cu12
 } else {
     $GpuNames = (Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ", "
@@ -77,6 +77,17 @@ if ($HasNvidia) {
     } else {
         Write-Host "  [i] Running in CPU mode (NVIDIA CUDA GPU not detected)." -ForegroundColor Gray
     }
+}
+
+# 3b. Detect Intel AI Boost NPU and install OpenVINO for NPU-accelerated text detection
+$HasNpu = $false
+try {
+    $NpuDevs = Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match "AI Boost|Neural|NPU" -and $_.Status -eq "OK" }
+    if ($NpuDevs) { $HasNpu = $true }
+} catch {}
+if ($HasNpu) {
+    Write-Host "  [+] Intel AI Boost NPU detected! Installing OpenVINO for NPU text detection..." -ForegroundColor Green
+    & $Py -m pip install -q openvino
 }
 
 # 4. Pre-download ALL AI models right now (English Speech + LaMa Text Remover + RapidOCR)
