@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=4">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=5">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -1630,6 +1630,7 @@ function go(v, tab, fromHistory) {
   if (v === "settings") S.stab = setTabs().some(x => x[0] === tab) ? tab : setTabs()[0][0];
   if (!fromHistory) remember(v, v.startsWith("c:") ? S.ctab : v === "settings" ? S.stab : null);
   localStorage.setItem("view", v);
+  document.body.classList.toggle("tr-standalone", v === "textremove");
   $("#app").classList.remove("open");
   const view = $("#view");
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
