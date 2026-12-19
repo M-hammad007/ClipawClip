@@ -18,6 +18,22 @@
     vox: { model: "sync-lipsync-2", aspect: "9:16", duration: 5, resolution: "1080p", prompt: "" },
     sb: { concept: "", style: "thriller", scenes: 6, selectedCast: ["@Kai", "@Aria"], plan: null, planning: false },
     libFilter: "all",
+    billing: "annual",
+  };
+
+  const CAM_THUMBS = {
+    dolly_in: "/assets/demos/tpl_portrait_still.png",
+    dolly_out: "/assets/demos/cast_diner.png",
+    crane_up: "/assets/demos/tpl_neon_sprint.png",
+    fpv_dive: "/assets/demos/tpl_neon_sprint.png",
+    bullet_time: "/assets/demos/tpl_bullet_car.png",
+    orbit_360: "/assets/demos/tpl_luxury_perfume.png",
+    whip_pan: "/assets/demos/tpl_dance_transfer.png",
+    crash_zoom: "/assets/demos/cast_kai.png",
+    handheld: "/assets/demos/tpl_dance_transfer.png",
+    low_hero: "/assets/demos/tpl_bullet_car.png",
+    overhead: "/assets/demos/hero_cinema.png",
+    rack_focus: "/assets/demos/tpl_drama_betrayal.png",
   };
 
   const STUDIO_VIEWS = new Set(["hub", "cineforge", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync"]);
@@ -245,13 +261,15 @@
         </div>
         <div class="st-tpl-grid">
           ${tpls.map(t => `
-            <article class="st-tpl">
-              <div class="st-tpl-vis" style="background:linear-gradient(135deg, ${t.colors[0]} 0%, ${t.colors[2]} 65%, ${t.colors[1]}33 100%)">
+            <article class="st-tpl" data-cam="${esc(t.camera)}">
+              <div class="st-tpl-vis">
+                <img class="st-bg" src="${esc(t.thumb || "/assets/demos/hero_cinema.png")}" alt="${esc(t.title)}" loading="lazy">
+                <span class="st-play-dot">&#9654;</span>
                 <div class="badges">
                   <span class="st-chip">${esc(t.tag)}</span>
                   <span class="st-chip green">${t.credits} cr</span>
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="vis-bot" style="display:flex;justify-content:space-between;align-items:center">
                   <span class="st-chip">${esc(t.aspect)}</span>
                   <span class="st-chip">${esc(t.camera.replace("_", " "))}</span>
                 </div>
@@ -275,6 +293,16 @@
         </div>
         <div class="st-gen-grid">${recent.map(genCardHtml).join("")}</div>
       </section>` : ""}
+
+      <footer class="st-legal-foot">
+        <span>ClipawClip Creative Studio · Honest Rollover Credits &amp; 100% Auto-Refund Guarantee</span>
+        <div>
+          <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+          <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>
+          <a href="/acceptable-use" target="_blank" rel="noopener">Acceptable Use</a>
+          <a href="/terms#refunds" target="_blank" rel="noopener">Refund Policy</a>
+        </div>
+      </footer>
     </div>`;
   }
 
@@ -307,11 +335,12 @@
           </div>
 
           <div class="st-field">
-            <label><span>Camera Motion Preset</span><span style="color:#75E84A">${esc(st.camera.replace("_", " "))}</span></label>
+            <label><span>Camera Motion Preset (hover to preview)</span><span style="color:#75E84A">${esc(st.camera.replace("_", " "))}</span></label>
             <div class="st-cams">
               ${cams.map(c => `
-                <button type="button" class="st-cam ${st.camera === c.id ? "on" : ""}" data-st-set="cine.camera" data-val="${esc(c.id)}" title="${esc(c.desc)}">
-                  <b>${esc(c.name)}</b><span>${esc(c.tag)}</span>
+                <button type="button" class="st-cam ${st.camera === c.id ? "on" : ""}" data-cam-fx="${esc(c.id)}" data-st-set="cine.camera" data-val="${esc(c.id)}" title="${esc(c.desc)}">
+                  <div class="st-cam-vis"><img src="${esc(CAM_THUMBS[c.id] || "/assets/demos/hero_cinema.png")}" alt="${esc(c.name)}" loading="lazy"></div>
+                  <div class="st-cam-txt"><b>${esc(c.name)}</b><span>${esc(c.tag)}</span></div>
                 </button>`).join("")}
             </div>
           </div>
@@ -573,6 +602,9 @@
       <div class="st-tpl-grid">
         ${ST.cast.map(el => `
           <article class="st-tpl">
+            <div class="st-cast-thumb">
+              <img src="${esc(el.thumb || (el.kind === "location" ? "/assets/demos/cast_diner.png" : "/assets/demos/cast_kai.png"))}" alt="${esc(el.name)}" loading="lazy">
+            </div>
             <div class="st-tpl-body">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span class="st-chip green">${esc(el.tag)}</span>
@@ -652,26 +684,43 @@
     const w = ST.wallet || { balance: 150, plan: "starter", plans: [], packs: [], ledger: [] };
     const provs = Object.values(ST.catalog?.providers || {});
 
-    d.innerHTML = `<div class="dlg" style="max-width:820px;width:94vw">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+    const annual = ST.billing === "annual";
+    d.innerHTML = `<div class="dlg" style="max-width:860px;width:94vw">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px">
         <div>
-          <h2 style="margin:0;font-family:'Space Grotesk',sans-serif">Honest Rollover Credits &amp; API Providers</h2>
-          <p style="margin:4px 0 0;font-size:12.5px;color:#9AA399">Balance: <b style="color:#75E84A">${Number(w.balance).toLocaleString()} credits</b> · Plan: <b>${esc(w.plan)}</b> · Unused credits roll over forever &amp; failed renders auto-refund 100%.</p>
+          <h2 style="margin:0;font-family:'Space Grotesk',sans-serif">Upgrade &amp; Honest Rollover Credits</h2>
+          <p style="margin:4px 0 0;font-size:12.5px;color:#9AA399">Balance: <b style="color:#75E84A">${Number(w.balance).toLocaleString()} credits</b> · Plan: <b>${esc(w.plan)}</b> · Zero silent expirations.</p>
         </div>
-        <button type="button" class="st-btn" data-st-act="close-dlg">Close</button>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="st-bill-toggle">
+            <button type="button" class="${!annual ? "on" : ""}" data-st-act="bill-cycle" data-val="monthly">Monthly</button>
+            <button type="button" class="${annual ? "on" : ""}" data-st-act="bill-cycle" data-val="annual">Annual · Save 25%</button>
+          </div>
+          <button type="button" class="st-btn" data-st-act="close-dlg">Close</button>
+        </div>
       </div>
 
       <div class="st-plans-grid">
-        ${(w.plans || []).map(p => `
+        ${(w.plans || []).map(p => {
+          const price = p.price_mo === 0 ? 0 : (annual ? Math.round(p.price_mo * 0.75) : p.price_mo);
+          return `
           <div class="st-plan ${p.id === "studio" ? "hot" : ""}">
             <div style="display:flex;justify-content:space-between;align-items:center"><h4>${esc(p.name)}</h4><span class="st-chip green">${esc(p.badge)}</span></div>
-            <div class="pr">$${p.price_mo}<small>/mo</small></div>
-            <div style="font-size:11.5px;color:#C8D0C7;font-weight:600">${p.credits_mo.toLocaleString()} credits/mo</div>
+            <div class="pr">$${price}<small>/mo${annual && price > 0 ? " billed yearly" : ""}</small></div>
+            <div style="font-size:11.5px;color:#C8D0C7;font-weight:600">${p.credits_mo.toLocaleString()} rollover credits/mo</div>
             <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
             <button type="button" class="${p.id === "studio" ? "st-cta" : "st-btn"}" style="width:100%;padding:8px" data-st-act="buy-plan" data-id="${esc(p.id)}">
-              ${w.plan === p.id ? "Current Plan (+Top-up)" : `Activate ${esc(p.name)}`}
+              ${w.plan === p.id ? "Current Plan (+Top-up)" : `Get ${esc(p.name)}`}
             </button>
-          </div>`).join("")}
+          </div>`;
+        }).join("")}
+      </div>
+
+      <div class="st-trust-strip">
+        <div><b style="color:#75E84A">100% Auto-Refund</b><br>Failed or cancelled renders</div>
+        <div><b style="color:#75E84A">Rollover Forever</b><br>Credits never wipe on renewal</div>
+        <div><b style="color:#75E84A">Commercial Rights</b><br>Full ownership of your exports</div>
+        <div><b style="color:#75E84A">1-Click Cancel</b><br>Zero retention traps</div>
       </div>
 
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08)">
@@ -692,7 +741,7 @@
           ${provs.map(pr => `
             <div style="display:flex;gap:6px;align-items:center;padding:8px;border:1px solid #2A302A;border-radius:10px;background:#101210">
               <div style="flex:1;min-width:0">
-                <b style="font-size:12px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#75E84A;font-size:10.5px">● ${esc(pr.masked)}</span>` : `<span style="color:#707870;font-size:10.5px">Demo mode</span>`}
+                <b style="font-size:12px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#75E84A;font-size:10.5px">● ${esc(pr.masked)}</span>` : `<span style="color:#707870;font-size:10.5px">Preview mode</span>`}
                 <input class="st-input" style="margin-top:4px;padding:6px 8px;font-size:11.5px" type="password" placeholder="Paste ${esc(pr.name)} API key..." data-prov-inp="${esc(pr.id)}">
               </div>
               <button type="button" class="st-btn" style="padding:6px 10px;font-size:11.5px" data-st-act="save-prov" data-id="${esc(pr.id)}">Save</button>
@@ -702,7 +751,7 @@
 
       ${(w.ledger || []).length ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08)">
         <b style="font-size:12.5px;color:#F5F7F4">Recent Credit Ledger</b>
-        <div style="max-height:120px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px">
+        <div style="max-height:110px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px">
           ${w.ledger.slice(0, 8).map(e => `
             <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#A1A7A0;padding:4px 8px;background:#101210;border-radius:7px">
               <span>${esc(e.reason)}</span>
@@ -710,6 +759,16 @@
             </div>`).join("")}
         </div>
       </div>` : ""}
+
+      <div class="st-legal-foot" style="margin-top:14px;padding-top:10px">
+        <span>By purchasing, you agree to our policies.</span>
+        <div>
+          <a href="/terms" target="_blank" rel="noopener">Terms</a>
+          <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+          <a href="/acceptable-use" target="_blank" rel="noopener">Acceptable Use</a>
+          <a href="/terms#refunds" target="_blank" rel="noopener">Refund Policy</a>
+        </div>
+      </div>
     </div>`;
     if (!d.open) d.showModal();
   }
@@ -832,6 +891,7 @@
 
     try {
       if (act === "open-credits") return openCreditsModal();
+      if (act === "bill-cycle") { ST.billing = actEl.dataset.val; return openCreditsModal(); }
       if (act === "close-dlg") { document.getElementById("formdlg")?.close(); return; }
       if (act === "tour") return startStudioTour();
 

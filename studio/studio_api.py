@@ -246,6 +246,7 @@ FEATURED_TEMPLATES = [
         "prompt": "A lone courier sprinting across rain-soaked Tokyo rooftops at midnight, glowing emerald and cyan signs, volumetric mist, 35mm anamorphic lens, dynamic FPV chase camera.",
         "tag": "Action",
         "credits": 20,
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
         "colors": ["#09151A", "#55D927", "#0EA5E9"],
     },
     {
@@ -259,6 +260,7 @@ FEATURED_TEMPLATES = [
         "prompt": "Matte black glass perfume bottle emerging from dark obsidian water ripples, razor-sharp emerald rim light, slow motion droplets, ultra-luxury studio commercial.",
         "tag": "Ad Creative",
         "credits": 32,
+        "thumb": "/assets/demos/tpl_luxury_perfume.png",
         "colors": ["#0C0F0C", "#22C55E", "#1F2937"],
     },
     {
@@ -272,6 +274,7 @@ FEATURED_TEMPLATES = [
         "prompt": "Two estranged siblings meet in a rain-streaked midnight diner to uncover a hidden family secret before sunrise.",
         "tag": "Short Drama",
         "credits": 14,
+        "thumb": "/assets/demos/tpl_drama_betrayal.png",
         "colors": ["#110D18", "#F59E0B", "#1E293B"],
     },
     {
@@ -285,6 +288,7 @@ FEATURED_TEMPLATES = [
         "prompt": "Close-up 35mm film portrait of a young film director standing on a breezy coastal cliff at golden hour, Kodak Portra 400 grain, natural wind, shallow depth of field.",
         "tag": "Still Frame",
         "credits": 4,
+        "thumb": "/assets/demos/tpl_portrait_still.png",
         "colors": ["#1C130A", "#F59E0B", "#451A03"],
     },
     {
@@ -298,6 +302,7 @@ FEATURED_TEMPLATES = [
         "prompt": "Transfer crisp street-dance choreography onto a futuristic streetwear character inside a concrete brutalist atrium with overhead skylight.",
         "tag": "Motion Control",
         "credits": 24,
+        "thumb": "/assets/demos/tpl_dance_transfer.png",
         "colors": ["#14101B", "#A855F7", "#1F2937"],
     },
     {
@@ -311,6 +316,7 @@ FEATURED_TEMPLATES = [
         "prompt": "Matte emerald hypercar drifting through desert dust at dusk, frozen mid-drift sparks and gravel in bullet-time 180-degree camera sweep, IMAX cinema framing.",
         "tag": "Viral",
         "credits": 15,
+        "thumb": "/assets/demos/tpl_bullet_car.png",
         "colors": ["#14110B", "#55D927", "#78350F"],
     },
 ]
@@ -400,6 +406,7 @@ def list_cast(uid: str | None = None) -> list[dict]:
                     "kind": "character",
                     "name": "Kai Mercer",
                     "desc": "26yo street director, matte black technical jacket, sharp jawline, moody rim lighting",
+                    "thumb": "/assets/demos/cast_kai.png",
                     "accent": "#55D927",
                     "created": time.time(),
                 },
@@ -409,6 +416,7 @@ def list_cast(uid: str | None = None) -> list[dict]:
                     "kind": "character",
                     "name": "Aria Vance",
                     "desc": "24yo lead actress, dark braided hair, expressive eyes, 35mm cinema portrait look",
+                    "thumb": "/assets/demos/cast_aria.png",
                     "accent": "#38BDF8",
                     "created": time.time(),
                 },
@@ -418,6 +426,7 @@ def list_cast(uid: str | None = None) -> list[dict]:
                     "kind": "location",
                     "name": "Midnight Neon Diner",
                     "desc": "Rain-streaked corner diner at 2AM, emerald neon booths, wet asphalt reflections",
+                    "thumb": "/assets/demos/cast_diner.png",
                     "accent": "#F59E0B",
                     "created": time.time(),
                 },
@@ -501,44 +510,96 @@ def plan_storyboard(concept: str, cast_tags: list[str] | None = None, style: str
     }
 
 
-# ================================================================ Demo Visual Renderer (MP4 / PNG)
-def _render_demo_image(dst: Path, title: str, subtitle: str, aspect: str, palette: list[str]):
+# ================================================================ Real-Artwork Animated Demo Renderer (MP4 / PNG)
+_DEMOS_DIR = config.ROOT / "web" / "assets" / "demos"
+
+
+def _pick_demo_backdrop(prompt: str, style: str, studio: str) -> Path | None:
+    low = (prompt or "").lower()
+    mapping = [
+        (("car", "drift", "desert", "hypercar", "supercar", "road", "race"), "tpl_bullet_car.png"),
+        (("perfume", "bottle", "luxury", "commercial", "product", "water"), "tpl_luxury_perfume.png"),
+        (("diner", "sibling", "drama", "confront", "betrayal", "secret"), "tpl_drama_betrayal.png"),
+        (("dance", "choreography", "streetwear", "motion", "kinetic", "atrium"), "tpl_dance_transfer.png"),
+        (("portrait", "director", "cliff", "golden", "face", "close-up"), "tpl_portrait_still.png"),
+        (("rooftop", "tokyo", "neon", "chase", "courier", "sprint", "rain"), "tpl_neon_sprint.png"),
+        (("@kai", "kai"), "cast_kai.png"),
+        (("@aria", "aria"), "cast_aria.png"),
+    ]
+    for keys, fname in mapping:
+        if any(k in low for k in keys):
+            p = _DEMOS_DIR / fname
+            if p.is_file():
+                return p
+    defaults = {
+        "prism": "tpl_portrait_still.png",
+        "kinetic": "tpl_dance_transfer.png",
+        "storyboard": "tpl_drama_betrayal.png",
+        "cineforge": "tpl_neon_sprint.png",
+        "voxsync": "cast_aria.png",
+    }
+    p = _DEMOS_DIR / defaults.get(studio, "hero_cinema.png")
+    return p if p.is_file() else None
+
+
+def _cover_resize(src: np.ndarray, tw: int, th: int) -> np.ndarray:
+    sh, sw = src.shape[:2]
+    scale = max(tw / float(sw), th / float(sh))
+    nw, nh = int(round(sw * scale)), int(round(sh * scale))
+    res = cv2.resize(src, (nw, nh), interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC)
+    x0 = max(0, (nw - tw) // 2)
+    y0 = max(0, (nh - th) // 2)
+    return res[y0:y0 + th, x0:x0 + tw]
+
+
+def _render_demo_image(dst: Path, title: str, subtitle: str, aspect: str, palette: list[str], studio: str = "prism"):
     dims = {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (1024, 1024), "3:4": (864, 1152), "4:3": (1152, 864)}
     w, h = dims.get(aspect, (1024, 1024))
+    bg_path = _pick_demo_backdrop(subtitle, "", studio)
+    if bg_path is not None:
+        raw = cv2.imread(str(bg_path))
+        if raw is not None:
+            img = _cover_resize(raw, w, h)
+            # Subtle cinema vignette + minimal bottom-left model stamp
+            overlay = img.copy()
+            cv2.rectangle(overlay, (0, h - 86), (w, h), (9, 11, 9), -1)
+            cv2.addWeighted(overlay, 0.58, img, 0.42, 0, img)
+            cv2.putText(img, f"{title}  |  Preview", (28, h - 46), cv2.FONT_HERSHEY_DUPLEX, 0.68, (245, 247, 244), 1, cv2.LINE_AA)
+            cv2.putText(img, subtitle[:68], (28, h - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (175, 210, 175), 1, cv2.LINE_AA)
+            cv2.imwrite(str(dst), img)
+            return
+
     c1 = _hex_to_bgr(palette[0] if len(palette) > 0 else "#0B120C")
     c2 = _hex_to_bgr(palette[1] if len(palette) > 1 else "#55D927")
     c3 = _hex_to_bgr(palette[2] if len(palette) > 2 else "#162A18")
-
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     nx, ny = xx / w, yy / h
     glow = np.exp(-(((nx - 0.5) ** 2) / 0.18 + ((ny - 0.38) ** 2) / 0.14))
     bg = np.zeros((h, w, 3), dtype=np.float32)
     for ch in range(3):
         bg[..., ch] = c1[ch] * (1.0 - ny) + c3[ch] * ny + (c2[ch] * 0.42) * glow
-    # Subtle cinema grain
-    rng = np.random.default_rng(abs(hash(title)) % (2**32))
-    noise = rng.normal(0, 4.5, (h, w, 3)).astype(np.float32)
-    img = np.clip(bg + noise, 0, 255).astype(np.uint8)
-
-    # Soft vignette & sleek minimal cinema frame bars
-    cv2.rectangle(img, (28, 28), (w - 28, h - 28), (60, 78, 60), 1, cv2.LINE_AA)
-    cv2.putText(img, "CLIPAWCLIP STUDIO  |  PREVIEW RENDER", (48, 72), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (180, 225, 175), 1, cv2.LINE_AA)
-    cv2.putText(img, title[:38], (48, h - 108), cv2.FONT_HERSHEY_DUPLEX, 1.05, (245, 247, 244), 2, cv2.LINE_AA)
-    cv2.putText(img, subtitle[:64], (48, h - 66), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (165, 185, 165), 1, cv2.LINE_AA)
+    img = np.clip(bg, 0, 255).astype(np.uint8)
     cv2.imwrite(str(dst), img)
 
 
-def _render_demo_video(dst: Path, title: str, subtitle: str, aspect: str, palette: list[str], camera: str):
+def _render_demo_video(dst: Path, title: str, subtitle: str, aspect: str, palette: list[str], camera: str, studio: str = "cineforge"):
+    """Render a real 2.5-second 24fps cinema preview MP4 demonstrating the selected camera motion
+    (dolly in/out, FPV dive, whip pan, crash zoom, crane up, 360 orbit, handheld, rack focus)
+    on real high-res cinema artwork."""
     dims = {"16:9": (854, 480), "9:16": (480, 854), "1:1": (640, 640)}
     w, h = dims.get(aspect, (854, 480))
     w -= w % 2
     h -= h % 2
     fps = 24
-    n_frames = 48  # crisp 2-second looping cinema preview
+    n_frames = 60
 
-    c1 = _hex_to_bgr(palette[0] if len(palette) > 0 else "#09100A")
-    c2 = _hex_to_bgr(palette[1] if len(palette) > 1 else "#55D927")
-    c3 = _hex_to_bgr(palette[2] if len(palette) > 2 else "#132917")
+    bg_path = _pick_demo_backdrop(subtitle, "", studio)
+    src = None
+    if bg_path is not None:
+        raw = cv2.imread(str(bg_path))
+        if raw is not None:
+            # Oversize canvas by 1.45x so real camera pans/zooms/rotations have clean margin
+            src = _cover_resize(raw, int(w * 1.45), int(h * 1.45))
 
     tmp = dst.with_suffix(".tmp.mp4")
     cmd = [
@@ -546,31 +607,72 @@ def _render_demo_video(dst: Path, title: str, subtitle: str, aspect: str, palett
         "-f", "rawvideo", "-vcodec", "rawvideo",
         "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(fps),
         "-i", "-",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart",
         str(tmp),
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    nx, ny = xx / w, yy / h
 
     try:
-        for i in range(n_frames):
-            t = i / float(n_frames)
-            cx = 0.5 + 0.18 * math.sin(t * math.tau)
-            cy = 0.42 + 0.10 * math.cos(t * math.tau)
-            rad = 0.14 + 0.04 * math.sin(t * math.tau * 2)
-            glow = np.exp(-(((nx - cx) ** 2) / rad + ((ny - cy) ** 2) / (rad * 0.9)))
-            wave = 0.5 + 0.5 * np.sin((nx * 6.0 + ny * 3.0 + t * math.tau))
-            fr = np.zeros((h, w, 3), dtype=np.float32)
-            for ch in range(3):
-                fr[..., ch] = c1[ch] * (1.0 - ny) + c3[ch] * ny + c2[ch] * (0.45 * glow + 0.08 * wave)
-            img = np.clip(fr, 0, 255).astype(np.uint8)
-            cv2.rectangle(img, (22, 22), (w - 22, h - 22), (60, 82, 60), 1, cv2.LINE_AA)
-            cv2.putText(img, f"CLIPAWCLIP  |  {camera.upper()}", (38, 58), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (185, 235, 175), 1, cv2.LINE_AA)
-            cv2.putText(img, title[:32], (38, h - 78), cv2.FONT_HERSHEY_DUPLEX, 0.85, (245, 247, 244), 2, cv2.LINE_AA)
-            cv2.putText(img, subtitle[:48], (38, h - 44), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (165, 185, 165), 1, cv2.LINE_AA)
-            proc.stdin.write(img.tobytes())
+        if src is not None:
+            sh, sw = src.shape[:2]
+            cx0, cy0 = sw / 2.0, sh / 2.0
+            for i in range(n_frames):
+                t = i / float(max(1, n_frames - 1))
+                ease = 0.5 - 0.5 * math.cos(t * math.pi)
+                zoom, dx, dy, angle, blur_k = 1.0, 0.0, 0.0, 0.0, 0
+                if camera == "dolly_in":
+                    zoom = 1.0 + 0.28 * ease
+                elif camera == "dolly_out":
+                    zoom = 1.28 - 0.28 * ease
+                elif camera == "crane_up":
+                    zoom = 1.12; dy = (0.5 - ease) * (sh - h) * 0.65
+                elif camera == "fpv_dive":
+                    zoom = 1.0 + 0.34 * (t ** 1.3); angle = -6.0 * math.sin(t * math.pi); dy = 18.0 * ease
+                elif camera == "bullet_time":
+                    zoom = 1.18; dx = math.sin(t * math.tau) * (sw - w) * 0.34; angle = 2.5 * math.sin(t * math.tau)
+                elif camera == "orbit_360":
+                    zoom = 1.15 + 0.08 * math.sin(t * math.pi); dx = (ease - 0.5) * (sw - w) * 0.72
+                elif camera == "whip_pan":
+                    zoom = 1.16; dx = (math.tanh((t - 0.5) * 6.5) * 0.5) * (sw - w) * 0.8
+                elif camera == "crash_zoom":
+                    zoom = 1.0 + 0.38 * (1.0 / (1.0 + math.exp(-(t - 0.45) * 14.0)))
+                elif camera == "handheld":
+                    zoom = 1.10; dx = 10.0 * math.sin(t * 11.0); dy = 7.0 * math.cos(t * 15.0); angle = 0.9 * math.sin(t * 9.0)
+                elif camera == "low_hero":
+                    zoom = 1.08 + 0.16 * ease; dy = (0.4 - ease) * (sh - h) * 0.5
+                elif camera == "overhead":
+                    zoom = 1.24 - 0.18 * ease; angle = 8.0 * (ease - 0.5)
+                elif camera == "rack_focus":
+                    zoom = 1.06 + 0.06 * ease
+                    blur_k = int(round(10 * abs(t - 0.55))) * 2 + 1
+                else:
+                    zoom = 1.0 + 0.18 * ease
+
+                M = cv2.getRotationMatrix2D((cx0 + dx, cy0 + dy), angle, zoom)
+                M[0, 2] += (w / 2.0) - (cx0 + dx)
+                M[1, 2] += (h / 2.0) - (cy0 + dy)
+                img = cv2.warpAffine(src, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+                if blur_k >= 3:
+                    img = cv2.GaussianBlur(img, (blur_k, blur_k), 0)
+                # Minimal sleek cinema pill in top-left
+                cv2.rectangle(img, (16, 16), (252, 46), (12, 16, 12), -1)
+                cv2.rectangle(img, (16, 16), (252, 46), (55, 110, 48), 1)
+                cv2.putText(img, f"{camera.replace('_', ' ').upper()}  |  {title[:16]}", (26, 36), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (140, 240, 102), 1, cv2.LINE_AA)
+                proc.stdin.write(img.tobytes())
+        else:
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+            nx, ny = xx / w, yy / h
+            c1 = _hex_to_bgr(palette[0] if len(palette) > 0 else "#09100A")
+            c2 = _hex_to_bgr(palette[1] if len(palette) > 1 else "#55D927")
+            c3 = _hex_to_bgr(palette[2] if len(palette) > 2 else "#132917")
+            for i in range(n_frames):
+                t = i / float(n_frames)
+                glow = np.exp(-(((nx - (0.5 + 0.15 * math.sin(t * math.tau))) ** 2) / 0.16 + ((ny - 0.42) ** 2) / 0.14))
+                fr = np.zeros((h, w, 3), dtype=np.float32)
+                for ch in range(3):
+                    fr[..., ch] = c1[ch] * (1.0 - ny) + c3[ch] * ny + c2[ch] * 0.45 * glow
+                proc.stdin.write(np.clip(fr, 0, 255).astype(np.uint8).tobytes())
         proc.stdin.close()
         proc.wait(timeout=30)
         tmp.replace(dst)
@@ -739,10 +841,10 @@ def _run_gen_worker(uid: str, gid: str, gen: dict):
 
             if gen["kind"] == "image":
                 dst = _media_dir(uid) / f"{gid}.png"
-                _render_demo_image(dst, gen["model_name"], gen["prompt"], gen["aspect"], palette)
+                _render_demo_image(dst, gen["model_name"], gen["prompt"], gen["aspect"], palette, studio=gen["studio"])
             else:
                 dst = _media_dir(uid) / f"{gid}.mp4"
-                _render_demo_video(dst, gen["model_name"], gen["prompt"], gen["aspect"], palette, gen["camera"])
+                _render_demo_video(dst, gen["model_name"], gen["prompt"], gen["aspect"], palette, gen["camera"], studio=gen["studio"])
 
             if gid in _cancel_set:
                 dst.unlink(missing_ok=True)

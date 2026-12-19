@@ -459,6 +459,17 @@ def brand(name: str):
     return FileResponse(WEB / "brand" / name, headers={"Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"})
 
 
+@app.get("/assets/demos/{name}")
+def demo_asset(name: str):
+    if not re.fullmatch(r"[\w\-]+\.(png|jpg|jpeg|webp)", name):
+        raise HTTPException(404)
+    p = WEB / "assets" / "demos" / name
+    if not p.is_file():
+        raise HTTPException(404)
+    mtype = "image/png" if name.endswith(".png") else ("image/webp" if name.endswith(".webp") else "image/jpeg")
+    return FileResponse(p, media_type=mtype, headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/assets/{name}")
 def asset(name: str):
     if not re.fullmatch(r"[\w\-]+\.(js|css)", name):

@@ -3,251 +3,905 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{TITLE}} | clipawclip</title>
+<title>{{TITLE}} | ClipawClip</title>
 <meta name="description" content="{{DESC}}">
 <link rel="canonical" href="{{SITE}}/{{PAGE_PATH}}">
 <meta name="robots" content="index,follow">
+<meta name="theme-color" content="#090A09">
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg?v=6">
 <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png?v=6">
 <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png?v=6">
 <link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png?v=6">
 <link rel="apple-touch-icon" sizes="256x256" href="/brand/favicon-256.png?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--brand:#55D927;--ink:#0E100E;--deep:#A9480A;--muted:#151715;--line:#303630;--text:#F5F7F4;--dim:#A1A7A0;--faint:#707870;color-scheme:dark}
+:root{
+  --bg:#090A09;
+  --card:#151715;
+  --card-2:#1C1F1C;
+  --line:#303630;
+  --line-soft:#232823;
+  --brand:#55D927;
+  --brand-hi:#75E84A;
+  --brand-soft:rgba(85,217,39,.12);
+  --brand-line:rgba(85,217,39,.32);
+  --ink:#0E100E;
+  --text:#F5F7F4;
+  --dim:#A1A7A0;
+  --faint:#707870;
+  --warn-bg:rgba(245,158,11,.10);
+  --warn-line:rgba(245,158,11,.35);
+  --warn-text:#FCD34D;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--text);font:16px/1.7 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--deep)}
-header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:2}
-.bar{max-width:860px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.bar img{height:30px;display:block}
-.bar nav{margin-left:auto;display:flex;gap:2px;padding:3px;background:var(--muted);border-radius:10px;overflow-x:auto;max-width:100%}
-.bar nav a{font-size:14px;font-weight:600;color:var(--dim);text-decoration:none;padding:6px 12px;border-radius:8px;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
-.bar nav a:hover{background:#EDE3DB;color:var(--text)}
-body[data-page=privacy] nav a[href="/privacy"],body[data-page=terms] nav a[href="/terms"],
-body[data-page=acceptable-use] nav a[href="/acceptable-use"]{background:var(--brand);color:var(--ink)}
-main{max-width:860px;margin:0 auto;padding:40px 20px 80px}
+html{scroll-behavior:smooth;background:var(--bg)}
+[id]{scroll-margin-top:88px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15.5px/1.72 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4,.nav-tab,.back-btn,.pill{font-family:"Space Grotesk","Inter",system-ui,sans-serif}
+a{color:var(--brand);text-decoration:none;transition:color .15s ease}
+a:hover{color:var(--brand-hi);text-decoration:underline}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* Top navigation */
+header{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(9,10,9,.94);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.bar{
+  max-width:1040px;
+  margin:0 auto;
+  padding:12px 20px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+}
+.brand-link{display:inline-flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.brand-link:hover{text-decoration:none}
+.brand-link img{height:28px;display:block}
+.bar nav{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow-x:auto;
+  max-width:100%;
+}
+.nav-tab{
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--dim);
+  text-decoration:none;
+  padding:6px 12px;
+  border-radius:7px;
+  white-space:nowrap;
+  transition:background-color .15s ease,color .15s ease;
+}
+.nav-tab:hover{background:var(--card-2);color:var(--text);text-decoration:none}
+body[data-page=terms]:not([data-sub=refunds]) nav a[href="/terms"],
+body[data-page=terms][data-sub=refunds] nav a[href="/terms#refunds"],
+body[data-page=privacy] nav a[href="/privacy"],
+body[data-page=acceptable-use] nav a[href="/acceptable-use"]{
+  background:var(--brand);
+  color:var(--ink);
+}
+.bar-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  height:36px;
+  padding:0 14px;
+  border-radius:8px;
+  background:var(--card);
+  border:1px solid var(--line);
+  color:var(--text);
+  font-size:13.5px;
+  font-weight:600;
+  text-decoration:none;
+  white-space:nowrap;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+.back-btn:hover{background:var(--card-2);border-color:var(--brand);color:var(--brand);text-decoration:none}
+
+/* Main content */
+main{max-width:900px;margin:0 auto;padding:42px 20px 84px}
 article{display:none}
-body[data-page=privacy] #privacy,body[data-page=terms] #terms,body[data-page=acceptable-use] #acceptable-use{display:block}
-h1{font-size:clamp(30px,4vw,40px);line-height:1.15;letter-spacing:-.03em;margin:0 0 6px;color:var(--ink)}
-.updated{color:var(--faint);font-size:14px;margin:0 0 28px}
-h2{font-size:19px;letter-spacing:-.01em;margin:34px 0 8px;color:var(--ink)}
-p,li{color:#3B2E27}
-ul{padding-left:20px}
-li{margin:4px 0}
-.box{background:var(--muted);border-radius:12px;padding:16px 18px;margin:18px 0}
-.caps{font-weight:600}
-footer.site{background:#151715;color:#B9A597;padding:56px 0 28px;font-size:14px}
-footer.site .fwrap{max-width:1160px;margin:0 auto;padding:0 24px}
-footer.site .fgrid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:32px}
-footer.site .fbrand img{height:30px;display:block;margin-bottom:14px}
-footer.site .fbrand p{max-width:300px;line-height:1.6;margin:0 0 18px;color:#B9A597}
-footer.site .fbrand a.fcta{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;background:#55D927;color:#0E100E;font-weight:600;text-decoration:none;transition:background-color .15s ease}
-footer.site .fbrand a.fcta:hover{background:#75E84A}
-footer.site h4{font-size:13px;font-weight:600;color:#fff;margin:4px 0 14px}
+body[data-page=privacy] #privacy,
+body[data-page=terms] #terms,
+body[data-page=acceptable-use] #acceptable-use{display:block;animation:legalin .28s ease both}
+@keyframes legalin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){body[data-page] article{animation:none}}
+
+.doc-head{
+  padding-bottom:24px;
+  margin-bottom:28px;
+  border-bottom:1px solid var(--line);
+}
+.kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--brand);
+  background:var(--brand-soft);
+  border:1px solid var(--brand-line);
+  padding:4px 10px;
+  border-radius:999px;
+  margin-bottom:14px;
+}
+h1{
+  font-size:clamp(30px,4.2vw,42px);
+  line-height:1.12;
+  letter-spacing:-.03em;
+  margin:0 0 10px;
+  color:var(--text);
+}
+.updated{color:var(--faint);font-size:13.5px;margin:0 0 16px}
+.lead{color:var(--dim);font-size:16px;line-height:1.68;margin:0}
+
+/* Quick summary cards */
+.summary-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin:24px 0 32px;
+}
+.summary-card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:16px;
+}
+.summary-card .label{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:13px;
+  font-weight:700;
+  color:var(--brand);
+  margin-bottom:6px;
+}
+.summary-card p{margin:0;font-size:13.5px;line-height:1.55;color:var(--dim)}
+
+/* Table of contents */
+.toc{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:16px 18px;
+  margin:0 0 32px;
+}
+.toc-title{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--faint);
+  margin:0 0 10px;
+}
+.toc-list{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+.toc-list a{font-size:13.5px;color:var(--dim)}
+.toc-list a:hover{color:var(--brand)}
+
+/* Sections */
+section.clause{
+  padding:22px 0;
+  border-top:1px solid var(--line-soft);
+}
+section.clause:first-of-type{border-top:none;padding-top:4px}
+h2{
+  font-size:21px;
+  line-height:1.25;
+  letter-spacing:-.015em;
+  margin:0 0 12px;
+  color:var(--text);
+}
+h3{
+  font-size:16px;
+  line-height:1.35;
+  margin:20px 0 8px;
+  color:var(--text);
+}
+p{margin:0 0 12px;color:var(--dim)}
+p:last-child{margin-bottom:0}
+strong,b{color:var(--text);font-weight:600}
+ul,ol{padding-left:20px;margin:10px 0 14px;color:var(--dim)}
+li{margin:6px 0}
+li:last-child{margin-bottom:0}
+
+.box{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:16px 18px;
+  margin:16px 0;
+  color:var(--dim);
+}
+.box.accent{
+  border-color:var(--brand-line);
+  background:linear-gradient(180deg,rgba(85,217,39,.07) 0%,var(--card) 100%);
+}
+.box.warn{
+  border-color:var(--warn-line);
+  background:var(--warn-bg);
+  color:#E7E5DF;
+}
+.box.warn strong{color:var(--warn-text)}
+.box-title{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:15px;
+  font-weight:700;
+  color:var(--text);
+  margin:0 0 8px;
+}
+.caps{
+  font-size:14.5px;
+  color:var(--text);
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:14px 16px;
+}
+
+.policy-table{
+  width:100%;
+  border-collapse:collapse;
+  margin:14px 0 18px;
+  font-size:14px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+}
+.policy-table th,.policy-table td{
+  text-align:left;
+  padding:11px 14px;
+  border-bottom:1px solid var(--line-soft);
+  vertical-align:top;
+}
+.policy-table th{
+  font-family:"Space Grotesk",sans-serif;
+  font-size:12.5px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--text);
+  background:var(--card-2);
+}
+.policy-table td{color:var(--dim)}
+.policy-table tr:last-child td{border-bottom:none}
+
+/* Footer */
+footer.site{
+  background:var(--card);
+  border-top:1px solid var(--line);
+  color:var(--dim);
+  padding:52px 0 28px;
+  font-size:14px;
+}
+footer.site .fwrap{max-width:1040px;margin:0 auto;padding:0 20px}
+footer.site .fgrid{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:32px}
+footer.site .fbrand img{height:28px;display:block;margin-bottom:14px}
+footer.site .fbrand p{max-width:320px;line-height:1.6;margin:0 0 18px;color:var(--dim);font-size:14px}
+footer.site .fbrand a.fcta{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  height:38px;
+  padding:0 16px;
+  border-radius:9px;
+  background:var(--brand);
+  color:var(--ink);
+  font-family:"Space Grotesk",sans-serif;
+  font-weight:700;
+  text-decoration:none;
+  transition:background-color .15s ease;
+}
+footer.site .fbrand a.fcta:hover{background:var(--brand-hi);text-decoration:none}
+footer.site h4{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text);margin:4px 0 14px}
 footer.site ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
-footer.site ul a{color:#B9A597;text-decoration:none;transition:color .15s ease}
-footer.site ul a:hover{color:#55D927}
-footer.site .fbottom{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;color:#8C7B70}
-@media (max-width:760px){footer.site .fgrid{grid-template-columns:1fr 1fr}footer.site .fbrand{grid-column:1/-1}}
-html{scroll-behavior:smooth}
-article{animation:legalin .35s ease both}
-@keyframes legalin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){article{animation:none}}
+footer.site ul a{color:var(--dim);text-decoration:none;transition:color .15s ease}
+footer.site ul a:hover{color:var(--brand);text-decoration:none}
+footer.site .fbottom{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:40px;
+  padding-top:20px;
+  border-top:1px solid var(--line-soft);
+  font-size:13px;
+  color:var(--faint);
+}
+
+@media (max-width:780px){
+  .summary-grid{grid-template-columns:1fr}
+  footer.site .fgrid{grid-template-columns:1fr 1fr}
+  footer.site .fbrand{grid-column:1/-1}
+  .bar-actions{margin-left:0}
+  .policy-table{display:block;overflow-x:auto}
+}
 </style>
 </head>
 <body data-page="{{PAGE}}">
-<header><div class="bar"><a href="/" aria-label="clipawclip home"><img src="/brand/logo.svg?v=4" alt="clipawclip" width="120" height="30"></a>
-  <nav aria-label="Legal pages"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/acceptable-use">Acceptable use</a></nav></div></header>
+<header>
+  <div class="bar">
+    <a class="brand-link" href="/" aria-label="ClipawClip home">
+      <img src="/brand/logo-light.svg?v=4" alt="ClipawClip" width="120" height="28">
+    </a>
+    <nav aria-label="Legal documents">
+      <a class="nav-tab" href="/terms">Terms</a>
+      <a class="nav-tab" href="/terms#refunds">Refunds &amp; Credits</a>
+      <a class="nav-tab" href="/privacy">Privacy</a>
+      <a class="nav-tab" href="/acceptable-use">Acceptable Use</a>
+    </nav>
+    <div class="bar-actions">
+      <a class="back-btn" href="/app">Back to Studio</a>
+    </div>
+  </div>
+</header>
+
 <main>
 
-<!-- ============================================================ TERMS -->
+<!-- ============================================================ TERMS OF SERVICE -->
 <article id="terms">
-<h1>Terms of Service</h1>
-<p class="updated">Last updated 13 November 2026</p>
-<p>These Terms are a binding agreement between you and {{NAME}} ("clipawclip", "we", "us") for the use of the website and app at {{SITE}} (the "Service"). By creating an account or using the Service you accept these Terms, our <a href="/privacy">Privacy Policy</a> and our <a href="/acceptable-use">Acceptable Use Policy</a>. If you do not agree, do not use the Service.</p>
+  <div class="doc-head">
+    <span class="kicker">Legal Agreement</span>
+    <h1>Terms of Service</h1>
+    <p class="updated">Last updated: December 19, 2026</p>
+    <p class="lead">These Terms of Service ("Terms") are a legally binding agreement between you and {{NAME}} ("ClipawClip", "we", "us") governing your access to and use of {{SITE}}, our web studio, APIs, and related services (collectively, the "Service"). By creating an account, purchasing credits or a subscription, or using the Service, you agree to these Terms, our <a href="/privacy">Privacy Policy</a>, and our <a href="/acceptable-use">Acceptable Use &amp; AI Safety Policy</a>. If you do not agree, do not use the Service.</p>
+  </div>
 
-<h2>1. The Service</h2>
-<p>clipawclip finds moments in videos and live streams, cuts them into short vertical clips with captions and titles, and can post them to accounts you connect. Clip selection, captions, titles and other output are produced automatically, partly by artificial intelligence, and may be inaccurate, incomplete or unsuitable. You are responsible for reviewing anything before you publish or rely on it.</p>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">You Own Your Outputs</div>
+      <p>Subject to these Terms and applicable law, you own the videos, images, dramas, and clips you create and may use them commercially.</p>
+    </div>
+    <div class="summary-card">
+      <div class="label">Honest Rollover Credits</div>
+      <p>Unused monthly credits roll over while your plan stays active, and failed AI generations are 100% auto-refunded.</p>
+    </div>
+    <div class="summary-card">
+      <div class="label">1-Click Cancellation</div>
+      <p>Cancel any paid subscription in one click from your billing settings with no retention traps, plus a clear 7-day refund policy.</p>
+    </div>
+  </div>
 
-<h2>2. Your account</h2>
-<ul>
-  <li>You must be at least 13 years old, or the minimum age to use online services in your country if higher, and able to enter a binding contract.</li>
-  <li>Give accurate details, confirm your email address and keep your sign-in details secure. You are responsible for all activity in your account.</li>
-  <li>One person per account.</li>
-</ul>
+  <div class="toc" aria-label="Terms table of contents">
+    <div class="toc-title">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#t-service">1. The Service</a></li>
+      <li><a href="#t-eligibility">2. Account Eligibility</a></li>
+      <li><a href="#refunds">3. Credits, Billing &amp; Refunds</a></li>
+      <li><a href="#t-ownership">4. AI Output Ownership &amp; License</a></li>
+      <li><a href="#t-user-content">5. Your Uploaded &amp; Prompted Content</a></li>
+      <li><a href="#t-models">6. Third-Party AI Models &amp; Availability</a></li>
+      <li><a href="#t-dmca">7. DMCA &amp; Copyright Takedowns</a></li>
+      <li><a href="#t-disclaimers">8. Disclaimers &amp; Liability Cap</a></li>
+      <li><a href="#t-indemnity">9. Indemnification</a></li>
+      <li><a href="#t-termination">10. Suspension &amp; Termination</a></li>
+      <li><a href="#t-law">11. Governing Law &amp; Disputes</a></li>
+      <li><a href="#t-contact">12. Contact</a></li>
+    </ul>
+  </div>
 
-<h2>3. Your content</h2>
-<ul>
-  <li>You keep ownership of the videos you upload and the clips made from them.</li>
-  <li>You may only process and publish content that you own or are authorised to use, and you must comply with the terms of every platform you take content from or post to, including YouTube, Twitch, Kick, Instagram and TikTok.</li>
-  <li>You grant us a limited licence to store, copy, process and transmit your content solely to provide the Service to you, including sending excerpts of transcripts to our AI provider.</li>
-  <li>You are solely responsible for your content and for anything you publish. We do not review content before it is processed or posted.</li>
-</ul>
+  <section class="clause" id="t-service">
+    <h2>1. The Service</h2>
+    <p>ClipawClip is an AI creative studio for generating AI videos and images, producing multi-scene short dramas, applying motion-control video transfer, and clipping long-form videos and live streams into captioned vertical shorts for platforms such as YouTube Shorts, TikTok, and Instagram Reels.</p>
+    <p>Because parts of the Service rely on generative artificial intelligence and automated media pipelines, outputs may occasionally contain visual artifacts, transcription errors, or unexpected results. You are solely responsible for reviewing all outputs before publishing, distributing, or relying on them.</p>
+  </section>
 
-<h2>4. Acceptable use</h2>
-<p>You must follow our <a href="/acceptable-use">Acceptable Use Policy</a>. We may remove content, stop processing, or suspend or close accounts that break it.</p>
+  <section class="clause" id="t-eligibility">
+    <h2>2. Account Eligibility &amp; Security</h2>
+    <ul>
+      <li><strong>Minimum age:</strong> You must be at least 13 years old (or 16 years old if you reside in the EEA, UK, or another region with a higher digital consent age) to create an account. To purchase a paid subscription or credit pack, you must be at least 18 years old or have verifiable permission from a parent or legal guardian.</li>
+      <li><strong>Accurate account details:</strong> You must provide accurate registration information, verify your email address when requested, and keep your login credentials and API keys confidential.</li>
+      <li><strong>Account responsibility:</strong> Each account is for a single individual or authorized business seat. You are responsible for all generations, credit usage, uploads, and publishing actions taken under your account. Notify us promptly at {{CONTACT}} if you suspect unauthorized access.</li>
+    </ul>
+  </section>
 
-<h2>5. Availability, outages and changes</h2>
-<p>The Service depends on our own systems and on third parties we do not control, including video platforms, our AI provider, hosting and network providers. <b>We do not guarantee that the Service will be available, uninterrupted, timely or error-free.</b> It may be unavailable or degraded at any time, for example during maintenance, outages, failures or changes at those third parties, security incidents or events beyond our reasonable control. In such cases:</p>
-<ul>
-  <li>recordings may stop, live moments may be missed, clips may fail, be delayed or be of lower quality, and posts may not go out;</li>
-  <li>no compensation is owed for downtime, missed or failed work, or loss of data;</li>
-  <li>we may change, suspend or discontinue features, supported platforms or the Service as a whole. If we permanently close the Service we will give reasonable notice where we can.</li>
-</ul>
-<p>Keep your own copies of anything important. We are not a backup service.</p>
+  <section class="clause" id="refunds">
+    <h2>3. Honest Rollover Credits, Billing &amp; Refund Policy</h2>
+    <p>Paid features on ClipawClip operate on transparent subscriptions and credit packs, or via your own connected third-party API keys (BYOK) where supported. All prices and credit costs per generation are displayed before you confirm a job.</p>
 
-<h2>6. Third-party services</h2>
-<p>Connected accounts and third-party platforms are governed by their own terms and policies. We are not responsible for their availability, decisions, content removal, account actions or changes to their access rules, including any that stop features of the Service from working.</p>
+    <div class="box accent">
+      <div class="box-title">Our Refund &amp; Credits Guarantee</div>
+      <ul>
+        <li><strong>Honest Rollover Credits:</strong> Unused monthly subscription credits automatically roll over to the next billing cycle for as long as your paid subscription remains active. We do not arbitrarily expire your unused monthly credits at the end of every month. If you cancel your subscription, remaining rolled-over subscription credits stay usable through the end of your paid billing period (and any one-time top-up credit packs remain valid for the period stated at checkout, minimum 12 months unless otherwise noted).</li>
+        <li><strong>100% Auto-Refund on Failed Generations:</strong> If an AI video, image, short-drama render, or motion-control job fails due to a ClipawClip system error, timeout, or upstream AI model outage, <strong>100% of the credits deducted for that failed job are automatically refunded</strong> to your credit balance. No support ticket is required.</li>
+        <li><strong>1-Click Cancellation:</strong> You can cancel any recurring subscription at any time with one click from your Account Billing settings. Cancellation stops future renewals immediately while preserving your access and remaining credits until the end of your current paid billing period.</li>
+        <li><strong>7-Day Refund Policy:</strong> If you are not satisfied with a new subscription or eligible credit pack purchase, you may request a refund within <strong>7 calendar days</strong> of the charge by emailing {{CONTACT}} (or <a href="mailto:billing@clipawclip.com">billing@clipawclip.com</a>). Unused purchases are eligible for a full refund. If you have already consumed a portion of your credits within the 7-day window, we may issue a pro-rated refund for the unused balance (or a full refund where required by applicable consumer protection law). Refunds are returned to your original payment method within 5 to 10 business days.</li>
+      </ul>
+    </div>
 
-<h2>7. Intellectual property and copyright complaints</h2>
-<p>The clipawclip software is open source and is licensed under the terms in its source repository. The content on this site belongs to us and our licensors. If you believe content processed through clipawclip infringes your copyright, contact us at {{CONTACT}} with the details of the work, the material, and your contact information, and we will respond and act on valid notices.</p>
+    <h3>Billing terms</h3>
+    <ul>
+      <li><strong>Recurring renewals:</strong> Paid subscriptions renew automatically at the end of each billing cycle unless you cancel beforehand. We will notify you in advance of any material price change before it applies to your next renewal.</li>
+      <li><strong>Taxes &amp; payment processing:</strong> Payments are processed securely by our third-party payment processor. Applicable sales tax, VAT, or GST may be added at checkout based on your location.</li>
+      <li><strong>No cash value &amp; chargebacks:</strong> Credits are a digital license for Service usage, have no cash value outside the refund terms above, and cannot be transferred or resold. Accounts terminated for severe violations of our <a href="/acceptable-use">Acceptable Use Policy</a> or fraudulent chargebacks forfeit unused credits to the extent permitted by law.</li>
+    </ul>
+  </section>
 
-<h2>8. Disclaimer</h2>
-<p class="caps">To the fullest extent permitted by law, the Service and all output are provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose, merchantability, accuracy, non-infringement, views, reach, earnings or results.</p>
+  <section class="clause" id="t-ownership">
+    <h2>4. AI-Generated Output Ownership &amp; Commercial License Rights</h2>
+    <ul>
+      <li><strong>Your ownership of outputs:</strong> As between you and ClipawClip, and subject to your compliance with these Terms and applicable law, <strong>you own all outputs</strong> (AI videos, images, short-drama episodes, motion-control renders, vertical clips, thumbnails, captions, and titles) generated by you through the Service. To the extent ClipawClip holds any transferable rights in your outputs, we hereby assign those rights to you.</li>
+      <li><strong>Full commercial rights:</strong> Paid and free users alike receive commercial rights to use, publish, monetize, license, and distribute their generated outputs across YouTube, TikTok, Instagram, podcasts, client campaigns, and advertisements, provided the underlying prompts and uploaded source materials do not infringe third-party rights or violate our <a href="/acceptable-use">Acceptable Use Policy</a>.</li>
+      <li><strong>Important legal note on AI outputs:</strong> Because generative AI responds to prompts probabilistically, other users may receive similar or identical outputs from similar prompts; your ownership does not extend to another user's independently generated output. In addition, copyright law regarding purely AI-generated material varies by jurisdiction and is still evolving, so ClipawClip cannot guarantee that any specific AI output is eligible for copyright registration.</li>
+      <li><strong>ClipawClip platform IP:</strong> The ClipawClip website, user interface, trademarks, brand assets, and proprietary orchestration software remain the property of {{NAME}} and its licensors. Any open-source components remain governed by their respective repository licenses.</li>
+    </ul>
+  </section>
 
-<h2>9. Limitation of liability</h2>
-<p class="caps">To the fullest extent permitted by law, we are not liable for any indirect, incidental, special, consequential or punitive damages, or for loss of profits, income, views, followers, data, goodwill or business opportunities, however caused. The Service is provided free of charge, and our total liability for all claims relating to it is limited to the greatest extent the law allows.</p>
-<p>Nothing in these Terms excludes or limits liability that cannot be excluded or limited under applicable law, such as liability for death or personal injury caused by negligence, or for fraud.</p>
+  <section class="clause" id="t-user-content">
+    <h2>5. User Responsibility for Uploaded &amp; Prompted Content</h2>
+    <ul>
+      <li><strong>You keep ownership of your inputs:</strong> You retain full ownership of all source videos, images, audio tracks, scripts, character references, and prompts ("User Content") you upload or submit to the Service.</li>
+      <li><strong>Limited license to operate the Service:</strong> You grant ClipawClip a worldwide, non-exclusive, royalty-free, revocable license to host, store, transcode, process, transmit to selected AI inference providers, and render your User Content solely as necessary to provide, secure, and troubleshoot the Service for you.</li>
+      <li><strong>Your warranties:</strong> You represent and warrant that you own or hold all necessary licenses, clearances, and written consents (including copyright, trademark, music, voice, and personal likeness/publicity rights) for every video, stream, image, face, or audio clip you upload, clip, or use as a motion-control or character reference.</li>
+      <li><strong>Platform rules:</strong> When importing from or publishing to YouTube, TikTok, Instagram, Twitch, Kick, or any other third-party platform, you are solely responsible for following that platform's terms of service, community guidelines, and creator clipping rules.</li>
+    </ul>
+  </section>
 
-<h2>10. Indemnity</h2>
-<p>You agree to indemnify us against claims, losses and costs (including reasonable legal fees) arising from your content, your use of the Service, or your breach of these Terms or of anyone's rights.</p>
+  <section class="clause" id="t-models">
+    <h2>6. Third-Party AI Models, Integrations &amp; Availability</h2>
+    <p>ClipawClip integrates with third-party AI inference providers (including fal.ai, Replicate, Google, OpenAI, and others) as well as external video and social platforms. Because we do not control these third parties:</p>
+    <ul>
+      <li><strong>Model availability may change:</strong> Specific AI models, resolutions, generation speeds, safety filters, or credit rates may be updated, temporarily degraded, or deprecated by upstream providers without prior notice.</li>
+      <li><strong>No uptime guarantee:</strong> We work hard to keep the Service fast and reliable, but we do not guarantee uninterrupted, error-free, or instantaneous operation. Maintenance, upstream outages, or third-party API changes may cause live recordings to stop, clips to delay, or generations to fail (in which case failed generation credits are auto-refunded as described in Section 3).</li>
+      <li><strong>Not a permanent backup service:</strong> Keep local copies of your important source files and finished renders. ClipawClip is a creative production studio, not a permanent archival backup service.</li>
+    </ul>
+  </section>
 
-<h2>11. Suspension and termination</h2>
-<p>You may stop using the Service and ask us to delete your account at any time. We may suspend or terminate access immediately if you breach these Terms, if required by law, or to protect the Service or others. Sections that by their nature should survive termination do so.</p>
+  <section class="clause" id="t-dmca">
+    <h2>7. DMCA &amp; Copyright Takedown Process</h2>
+    <p>ClipawClip respects intellectual property rights and complies with the Digital Millennium Copyright Act (17 U.S.C. 512) and equivalent international notice-and-takedown frameworks. If you believe content hosted or processed through ClipawClip infringes your copyright, send a written takedown notice to our Copyright Agent at {{CONTACT}} (or <a href="mailto:dmca@clipawclip.com">dmca@clipawclip.com</a>) with:</p>
+    <ol>
+      <li>Identification of the copyrighted work claimed to have been infringed;</li>
+      <li>Identification of the allegedly infringing material and enough information (such as URLs, timestamps, or account details) for us to locate it;</li>
+      <li>Your full legal name, mailing address, telephone number, and email address;</li>
+      <li>A statement that you have a good-faith belief that the disputed use is not authorized by the copyright owner, its agent, or the law;</li>
+      <li>A statement, made under penalty of perjury, that the information in your notice is accurate and that you are the copyright owner or authorized to act on the owner's behalf; and</li>
+      <li>Your physical or electronic signature.</li>
+    </ol>
+    <p><strong>Counter-notification &amp; repeat infringers:</strong> If your content was removed by mistake or misidentification, you may submit a compliant counter-notification to the same address. In appropriate circumstances, we terminate the accounts of users who are repeat copyright infringers.</p>
+  </section>
 
-<h2>12. Changes to these Terms</h2>
-<p>We may update these Terms. Material changes will be announced in the app or by email before they take effect. Continuing to use the Service after that means you accept the updated Terms.</p>
+  <section class="clause" id="t-disclaimers">
+    <h2>8. Disclaimers &amp; Limitation of Liability</h2>
+    <p class="caps">TO THE FULLEST EXTENT PERMITTED BY LAW, THE SERVICE AND ALL AI-GENERATED OUTPUTS ARE PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, NON-INFRINGEMENT, VIEWS, MONETIZATION, OR COMMERCIAL RESULTS.</p>
+    <p class="caps">TO THE FULLEST EXTENT PERMITTED BY LAW, NEITHER CLIPAWCLIP NOR ITS OFFICERS, EMPLOYEES, OR SUPPLIERS WILL BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF PROFITS, REVENUE, VIEWS, FOLLOWERS, DATA, OR GOODWILL ARISING FROM YOUR USE OF THE SERVICE. OUR TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS RELATING TO THE SERVICE WILL NOT EXCEED THE GREATER OF (A) THE TOTAL FEES YOU PAID TO CLIPAWCLIP IN THE 12 MONTHS BEFORE THE EVENT GIVING RISE TO LIABILITY, OR (B) ONE HUNDRED US DOLLARS ($100).</p>
+    <p>Nothing in these Terms excludes or limits liability that cannot legally be excluded or limited under applicable law, including liability for fraud, willful misconduct, or death or personal injury caused by negligence.</p>
+  </section>
 
-<h2>13. General</h2>
-<ul>
-  <li>These Terms are governed by {{LAW}}, without regard to conflict-of-law rules, and disputes will be heard by the courts there, unless the law of your country of residence gives you a mandatory right to use your local courts or laws.</li>
-  <li>We are not responsible for delays or failures caused by events beyond our reasonable control.</li>
-  <li>If any part of these Terms is found unenforceable, the rest remains in effect. Not enforcing a right is not a waiver of it.</li>
-  <li>These Terms, together with the policies linked above, are the entire agreement between you and us about the Service. You may not transfer them; we may transfer them as part of a reorganisation or sale of the business.</li>
-</ul>
+  <section class="clause" id="t-indemnity">
+    <h2>9. Indemnification</h2>
+    <p>You agree to defend, indemnify, and hold harmless {{NAME}} and its affiliates, officers, employees, and agents from and against any third-party claims, damages, liabilities, losses, and reasonable legal fees arising out of or related to: (a) your User Content or prompts; (b) your published outputs or commercial use of them; (c) your breach of these Terms or our <a href="/acceptable-use">Acceptable Use Policy</a>; or (d) your infringement of any third party's copyright, trademark, privacy, or publicity rights.</p>
+  </section>
 
-<h2>14. Contact</h2>
-<p>{{CONTACT}}</p>
+  <section class="clause" id="t-termination">
+    <h2>10. Suspension, Termination &amp; Changes</h2>
+    <ul>
+      <li><strong>By you:</strong> You may cancel your subscription or request permanent deletion of your account at any time through the app or by emailing {{CONTACT}}.</li>
+      <li><strong>By us:</strong> We may suspend or terminate your access immediately if you violate these Terms or our <a href="/acceptable-use">Acceptable Use Policy</a>, engage in payment fraud, pose a security risk, or if required by law.</li>
+      <li><strong>Updates to Terms:</strong> We may update these Terms as the Service evolves. We will notify you of material changes via the app or by email before they take effect. Continued use of the Service after the effective date means you accept the updated Terms.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="t-law">
+    <h2>11. Governing Law &amp; Dispute Resolution</h2>
+    <ul>
+      <li><strong>Informal resolution first:</strong> Before filing a formal legal claim, both parties agree to try to resolve the dispute informally by emailing {{CONTACT}} with a brief description of the issue and allowing 30 calendar days for a good-faith resolution.</li>
+      <li><strong>Governing law &amp; venue:</strong> These Terms are governed by {{LAW}}, without regard to conflict-of-law principles. Any unresolved dispute will be heard in the competent courts of that jurisdiction, except where mandatory consumer protection laws in your country or state of residence entitle you to bring claims in your local courts or under your local laws.</li>
+      <li><strong>General terms:</strong> If any provision is held unenforceable, the remaining provisions stay in full effect. Failure to enforce a right is not a waiver. These Terms and our linked policies form the entire agreement between you and ClipawClip regarding the Service.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="t-contact">
+    <h2>12. Contact</h2>
+    <p>Questions about these Terms, billing, or copyright notices: {{CONTACT}} (Legal placeholder: <a href="mailto:legal@clipawclip.com">legal@clipawclip.com</a>).</p>
+  </section>
 </article>
 
-<!-- ============================================================ ACCEPTABLE USE -->
-<article id="acceptable-use">
-<h1>Acceptable Use Policy</h1>
-<p class="updated">Last updated 13 November 2026</p>
-<p>This policy is part of our <a href="/terms">Terms</a>. Breaking it can lead to content removal and suspension or closure of your account.</p>
-
-<h2>You must not use clipawclip to</h2>
-<ul>
-  <li>process, clip or publish content you do not own or have permission to use, or infringe copyright, trademark, privacy or publicity rights;</li>
-  <li>create or spread content that is illegal, sexually exploits minors, promotes violence or terrorism, harasses, threatens or defames others, or is hateful;</li>
-  <li>mislead people, impersonate others, or publish spam or deceptive clips;</li>
-  <li>break the rules of YouTube, Twitch, Kick, Instagram, TikTok or any other platform you take content from or post to;</li>
-  <li>create multiple accounts, or share or resell accounts;</li>
-  <li>probe, scan or test our systems for vulnerabilities, bypass limits, overload the Service, or access accounts or data that are not yours;</li>
-  <li>use automated means to access the Service other than through features we provide.</li>
-</ul>
-
-<h2>Reporting</h2>
-<p>Report misuse or infringing content to {{CONTACT}}.</p>
-</article>
-
-<!-- ============================================================ PRIVACY -->
+<!-- ============================================================ PRIVACY POLICY -->
 <article id="privacy">
-<h1>Privacy Policy</h1>
-<p class="updated">Last updated 13 November 2026</p>
-<p>This policy explains what {{NAME}} ("clipawclip", "we") collects when you use {{SITE}}, why, who else handles it, how long we keep it and the choices you have. We act as the controller of this information.</p>
+  <div class="doc-head">
+    <span class="kicker">Data &amp; Privacy</span>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: December 19, 2026</p>
+    <p class="lead">This Privacy Policy explains what personal data {{NAME}} ("ClipawClip", "we", "us") collects when you use {{SITE}}, how we handle your uploaded media and AI prompts, which third-party AI inference processors we use, how we protect your API keys, and your privacy rights under GDPR, CCPA/CPRA, and similar laws.</p>
+  </div>
 
-<h2>What we collect</h2>
-<ul>
-  <li><b>Account.</b> Email address, name, and either a password (stored only as a one-way scrypt hash) or, with Sign in with Google, your Google account ID, name and email. Whether you have confirmed your email.</li>
-  <li><b>What you give us to clip.</b> Links you paste, files you upload, creators and channel links you add, and your settings.</li>
-  <li><b>What we make from it.</b> Downloaded videos, transcripts, loudness and chat-activity figures, clips, titles, captions and scores.</li>
-  <li><b>Public channel details.</b> For channel links you add: the channel's public name, picture, follower count and live status from YouTube, Twitch or Kick.</li>
-  <li><b>Connected accounts.</b> Access tokens from YouTube or Instagram if you connect them to post clips.</li>
-  <li><b>AI usage.</b> A record of each AI check made for your account: when, what for and how many tokens it used.</li>
-  <li><b>Technical data.</b> Session records with IP address and browser, and server logs, used for security and to keep the Service running.</li>
-</ul>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">No Model Training on Your Private Media</div>
+      <p>We do not sell your personal data, do not run third-party ad trackers, and do not train our own AI models on your private uploads or generations.</p>
+    </div>
+    <div class="summary-card">
+      <div class="label">Encrypted API Key Vault</div>
+      <p>Your bring-your-own API keys (BYOK) are encrypted at rest, isolated to your account, and removable at any time.</p>
+    </div>
+    <div class="summary-card">
+      <div class="label">Full GDPR &amp; CCPA Control</div>
+      <p>Access, export, correct, or permanently delete your account, uploads, and generated media whenever you choose.</p>
+    </div>
+  </div>
 
-<h2>Why we use it</h2>
-<ul>
-  <li>To provide the Service you asked for: downloading, transcribing, judging, cutting, captioning and posting clips (performance of our contract with you).</li>
-  <li>To keep accounts secure, prevent fraud and abuse, and enforce our Terms (our legitimate interests).</li>
-  <li>To send account emails such as email confirmation and password resets (contract and legitimate interests).</li>
-</ul>
-<p>We do not sell your information, do not use it for advertising, and do not use your videos or clips to train AI models.</p>
+  <div class="toc" aria-label="Privacy policy table of contents">
+    <div class="toc-title">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#p-collect">1. Data We Collect</a></li>
+      <li><a href="#p-media">2. Uploaded Media &amp; Retention</a></li>
+      <li><a href="#p-processors">3. Third-Party AI Processors</a></li>
+      <li><a href="#p-vault">4. Encrypted API Key Vault</a></li>
+      <li><a href="#p-google">5. Google User Data</a></li>
+      <li><a href="#p-cookies">6. Cookies &amp; Local Storage</a></li>
+      <li><a href="#p-rights">7. Your GDPR &amp; CCPA Rights</a></li>
+      <li><a href="#p-children">8. Children's Privacy</a></li>
+      <li><a href="#p-security">9. Security Practices</a></li>
+      <li><a href="#p-contact">10. Contact &amp; Updates</a></li>
+    </ul>
+  </div>
 
-<h2>Who else handles it</h2>
-<ul>
-  <li><b>Our AI provider</b> receives transcript text and loudness and chat figures for the moments being judged, to choose clips and write titles and captions. Speech is transcribed on our own servers.</li>
-  <li><b>Our email provider</b> delivers account emails.</li>
-  <li><b>Our hosting providers</b> store and run the Service.</li>
-  <li><b>YouTube, Instagram, Twitch and Kick</b> receive the requests needed to fetch content and public channel details and, when you choose, the clips you post.</li>
-  <li><b>Authorities or others</b> where the law requires it, or to protect our rights, users or the public.</li>
-</ul>
-<p>Some of these providers process data outside your country. Where required, we rely on appropriate safeguards such as standard contractual clauses.</p>
+  <section class="clause" id="p-collect">
+    <h2>1. Data We Collect &amp; Why We Use It</h2>
+    <p>We act as the data controller for the personal information processed through ClipawClip. We collect only the information needed to run the studio, process your creative requests, and keep your account secure:</p>
+    <ul>
+      <li><strong>Account &amp; profile data:</strong> Your email address, display name, email verification status, and either a password (stored exclusively as a one-way salted scrypt hash) or, if you choose Sign in with Google, your Google account ID, name, and email.</li>
+      <li><strong>Billing &amp; credit records:</strong> Subscription tier, credit balance, rollover history, auto-refund logs, and invoice identifiers. Full payment card numbers are handled directly by our payment processor and never touch ClipawClip servers.</li>
+      <li><strong>Prompts &amp; creative inputs:</strong> Text prompts, short-drama scripts, storyboards, uploaded source videos, images, audio files, character references, motion-control reference clips, channel URLs, and studio settings.</li>
+      <li><strong>Generated outputs &amp; project data:</strong> AI-generated videos and images, rendered short-drama scenes, downloaded clips, transcripts, loudness/chat signals, captions, titles, and thumbnails.</li>
+      <li><strong>Connected social accounts:</strong> OAuth access tokens and basic public channel metadata (channel name, avatar, live status) when you connect YouTube, Instagram, TikTok, Twitch, or Kick.</li>
+      <li><strong>AI usage &amp; technical logs:</strong> Model calls, token or credit consumption, job status, IP address, browser user agent, session records, and error diagnostics used to prevent abuse, issue auto-refunds, and maintain reliability.</li>
+    </ul>
+    <p><strong>Legal bases (EEA/UK):</strong> We process your data to perform our contract with you (running generations, rendering clips, managing credits), for our legitimate interests (security, fraud prevention, service reliability), to comply with legal obligations (tax, accounting, lawful requests), and with your consent where required.</p>
+  </section>
 
-<h2>Google user data</h2>
-<div class="box">clipawclip's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</div>
-<p>With Sign in with Google we receive only your name, email address and Google account ID, to create and sign in to your account. If you connect YouTube, we use that access only to upload the clips you choose to your channel. We do not use Google user data for advertising, do not sell it, and do not let humans read it except with your permission, for security, or where the law requires. You can remove access in your Google account's security settings or by disconnecting the account in clipawclip.</p>
+  <section class="clause" id="p-media">
+    <h2>2. Uploaded Media Handling &amp; Retention</h2>
+    <p>Your uploaded videos, images, audio tracks, and motion-control references are stored in isolated per-account storage and used solely to fulfill the jobs you start.</p>
+    <table class="policy-table">
+      <thead>
+        <tr>
+          <th>Data Category</th>
+          <th>How Long We Keep It</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Account &amp; billing records</strong></td>
+          <td>While your account is active, plus any period required by tax or accounting laws after closure.</td>
+        </tr>
+        <tr>
+          <td><strong>Uploaded source media &amp; generated outputs</strong></td>
+          <td>Until you delete individual items in the studio or delete your account. Temporary transcoding and render files are purged automatically after job completion.</td>
+        </tr>
+        <tr>
+          <td><strong>Live-stream recording buffers</strong></td>
+          <td>Held only in a short rolling buffer during an active recording session, then automatically overwritten and deleted.</td>
+        </tr>
+        <tr>
+          <td><strong>Encrypted API keys (BYOK)</strong></td>
+          <td>Until you remove or rotate the key in Settings, or delete your account.</td>
+        </tr>
+        <tr>
+          <td><strong>Security &amp; server logs</strong></td>
+          <td>Retained for a limited rolling window (typically 30 to 90 days) for abuse prevention and troubleshooting, then deleted.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>We do not sell your personal information, do not share it for cross-context behavioral advertising, and do not use your private uploads, prompts, or generated videos to train ClipawClip foundation models.</p>
+  </section>
 
-<h2>Cookies</h2>
-<p>We use one essential cookie to keep you signed in. It is not readable by page scripts and is not used for tracking. We use no advertising or analytics cookies, so no consent banner is needed.</p>
+  <section class="clause" id="p-processors">
+    <h2>3. Third-Party AI Inference Processors &amp; Service Providers</h2>
+    <p>To generate AI videos, images, short-drama assets, motion-control renders, and smart clip scripts, ClipawClip routes your prompts, reference media, or transcript excerpts to specialized third-party AI inference processors that you select (or that power the requested workflow):</p>
+    <ul>
+      <li><strong>fal.ai:</strong> Video generation, image generation, motion-control, and media inference endpoints.</li>
+      <li><strong>Replicate:</strong> Open and hosted video, image, upscaling, and audio AI models.</li>
+      <li><strong>Google (Gemini, Veo, Imagen):</strong> Multimodal language, scriptwriting, clip judging, and video/image generation models.</li>
+      <li><strong>OpenAI:</strong> Scriptwriting, caption polishing, clip selection, and multimodal generation models.</li>
+      <li><strong>Optional BYOK providers:</strong> If you configure your own API keys for additional providers (such as Anthropic Claude, xAI Grok, OpenRouter, or a self-hosted endpoint), requests go directly to the provider you chose under your own account terms with that provider.</li>
+      <li><strong>Infrastructure, email &amp; payment providers:</strong> Cloud hosting and storage providers, transactional email delivery (verification, password resets, billing notices), and our payment processor.</li>
+      <li><strong>Connected social platforms:</strong> YouTube, Instagram, TikTok, Twitch, and Kick receive only the requests necessary to import public stream/video data or publish clips you explicitly choose to post.</li>
+    </ul>
+    <p>We configure commercial API integrations so that API inputs are processed for inference delivery rather than third-party model training wherever supported by the provider. Some processors operate in the United States or other countries outside your residence; where required, we rely on lawful transfer safeguards such as Standard Contractual Clauses (SCCs).</p>
+  </section>
 
-<h2>How long we keep it</h2>
-<ul>
-  <li>Account data: while your account is open.</li>
-  <li>Videos, transcripts and clips: until you delete them or your account.</li>
-  <li>Live-stream recordings: only in a short rolling buffer while recording, then deleted.</li>
-  <li>Security logs: for a limited period, then deleted.</li>
-</ul>
+  <section class="clause" id="p-vault">
+    <h2>4. Encrypted API Key Vault (Bring Your Own Key)</h2>
+    <div class="box accent">
+      <div class="box-title">How we protect your API keys</div>
+      <p>If you store third-party API keys (such as fal.ai, Replicate, Google, OpenAI, or other providers) in ClipawClip, those keys are encrypted at rest inside our dedicated key vault before storage. Keys are decrypted only in memory at the moment you trigger an API request, are never exposed back in plain text in the UI after saving, are never shared with other users, and are permanently erased from the vault when you delete them or close your account.</p>
+    </div>
+  </section>
 
-<h2>Your rights</h2>
-<p>Depending on where you live, you can ask to access, correct, delete or receive a copy of your data, object to or restrict some uses, and complain to your data protection authority. You can delete videos and disconnect accounts in the app at any time. For anything else, contact {{CONTACT}}. We may need to confirm your identity first.</p>
+  <section class="clause" id="p-google">
+    <h2>5. Google User Data (Limited Use Disclosure)</h2>
+    <div class="box">ClipawClip's use and transfer to any other app of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</div>
+    <p>When you use Sign in with Google, we request only your name, email address, and Google account ID to authenticate your account. If you connect YouTube, we use that authorization solely to upload the clips and videos you choose to publish to your channel. We never sell Google user data, never use it for advertising, and never allow humans to read it except with your explicit consent, for security investigations, or where required by law. You can revoke access anytime in your Google Account security settings or in ClipawClip Settings.</p>
+  </section>
 
-<h2>Security</h2>
-<p>Connections are encrypted, passwords are hashed, each account's data is kept separate, and access is limited. No system is perfectly secure; if a breach affects you, we will tell you as the law requires.</p>
+  <section class="clause" id="p-cookies">
+    <h2>6. Cookies &amp; Local Storage</h2>
+    <p>We use a single essential, HTTP-only session cookie to keep you signed in and protect against cross-site request forgery. It cannot be read by page scripts and is never used for cross-site tracking. We may also use browser local storage for strictly functional studio preferences (such as panel layout or selected preview settings). We do not use third-party advertising cookies or behavioral tracking pixels.</p>
+  </section>
 
-<h2>Children</h2>
-<p>clipawclip is not meant for children under 13, or under 16 where local law sets that age. We do not knowingly collect their information and will delete it if we learn of it.</p>
+  <section class="clause" id="p-rights">
+    <h2>7. Your Privacy Rights (GDPR, UK GDPR &amp; CCPA/CPRA)</h2>
+    <p>Depending on where you live (including the European Economic Area, the United Kingdom, Switzerland, California, and other US states with privacy laws), you have the following rights:</p>
+    <ul>
+      <li><strong>Right to Access &amp; Know:</strong> Request confirmation of whether we process your personal data and obtain a copy of the specific pieces and categories of personal data we hold about you.</li>
+      <li><strong>Right to Deletion:</strong> Delete individual projects, uploaded media, or your entire account directly in the app, or request full deletion of your personal data (subject to limited legal retention duties such as tax records).</li>
+      <li><strong>Right to Portability:</strong> Receive your account data and creative assets in a structured, commonly used, machine-readable format.</li>
+      <li><strong>Right to Correction:</strong> Fix inaccurate or incomplete account information.</li>
+      <li><strong>Right to Restrict or Object:</strong> Object to or ask us to restrict processing based on legitimate interests, or withdraw consent where processing relies on consent.</li>
+      <li><strong>CCPA / CPRA Rights (California):</strong> ClipawClip does not sell personal information and does not share personal information for cross-context behavioral advertising. We will never discriminate against you (such as raising prices or denying service) for exercising any privacy right.</li>
+      <li><strong>Right to Complain:</strong> You may lodge a complaint with your local data protection authority (for example, your EU supervisory authority or the UK ICO).</li>
+    </ul>
+    <p>To exercise any of these rights, email {{CONTACT}} (or <a href="mailto:privacy@clipawclip.com">privacy@clipawclip.com</a>). We will verify your identity to protect your account and respond within 30 days (or sooner where required by law).</p>
+  </section>
 
-<h2>Changes</h2>
-<p>We will announce material changes in the app or by email before they take effect.</p>
+  <section class="clause" id="p-children">
+    <h2>8. Children's Privacy</h2>
+    <p>ClipawClip is not directed to children under the age of 13, or under the age of 16 in the EEA, the UK, or any other jurisdiction where local law sets a higher digital consent threshold. We do not knowingly collect personal data from children below these ages. If you believe a child has provided personal data to ClipawClip, please contact {{CONTACT}} immediately and we will promptly delete the account and associated data.</p>
+  </section>
 
-<h2>Contact</h2>
-<p>Privacy questions: {{CONTACT}}</p>
+  <section class="clause" id="p-security">
+    <h2>9. Security Practices</h2>
+    <p>We protect your data using industry-standard technical and organizational safeguards, including TLS encryption in transit, encryption at rest for sensitive credentials and API keys, one-way scrypt password hashing, strict per-account storage isolation, HTTP-only session cookies, Content Security Policy headers, and least-privilege internal access controls. No online system can be guaranteed 100% immune to risk; if a data breach affects your personal information, we will notify you and relevant regulators as required by applicable law.</p>
+  </section>
+
+  <section class="clause" id="p-contact">
+    <h2>10. Policy Updates &amp; Contact</h2>
+    <p>We may update this Privacy Policy as we add features or AI processors. Material changes will be announced in the app or by email before they take effect.</p>
+    <p>Privacy inquiries and data requests: {{CONTACT}} (Privacy placeholder: <a href="mailto:privacy@clipawclip.com">privacy@clipawclip.com</a>).</p>
+  </section>
+</article>
+
+<!-- ============================================================ ACCEPTABLE USE & AI SAFETY -->
+<article id="acceptable-use">
+  <div class="doc-head">
+    <span class="kicker">Trust &amp; AI Safety</span>
+    <h1>Acceptable Use &amp; AI Safety Policy</h1>
+    <p class="updated">Last updated: December 19, 2026</p>
+    <p class="lead">This Acceptable Use &amp; AI Safety Policy is part of our <a href="/terms">Terms of Service</a>. ClipawClip empowers creators to build original AI videos, images, short dramas, motion-control scenes, and vertical clips. To keep the platform safe, lawful, and respectful of everyone's rights, the following rules apply to every prompt, uploaded file, character reference, motion-control video, and published output.</p>
+  </div>
+
+  <div class="box warn">
+    <div class="box-title">Zero-Tolerance Safety Standard</div>
+    <p>We enforce strict zero-tolerance bans on child sexual exploitation, non-consensual intimate deepfakes, and severe illegal harm. Violations result in immediate content removal, permanent account termination, forfeiture of unused credits where permitted by law, and mandatory reporting to NCMEC or law enforcement where required.</p>
+  </div>
+
+  <div class="toc" aria-label="Acceptable use table of contents">
+    <div class="toc-title">On this page</div>
+    <ul class="toc-list">
+      <li><a href="#a-deepfakes">1. Non-Consensual Deepfakes &amp; Impersonation</a></li>
+      <li><a href="#a-csam">2. Child Safety (CSAM / CSAE)</a></li>
+      <li><a href="#a-illegal">3. Illegal Content &amp; Severe Harm</a></li>
+      <li><a href="#a-hate">4. Hate Speech &amp; Harassment</a></li>
+      <li><a href="#a-ip">5. Copyright, Trademarks &amp; Watermark Removal</a></li>
+      <li><a href="#a-abuse">6. Automated Abuse, Scraping &amp; Security</a></li>
+      <li><a href="#a-enforcement">7. Enforcement &amp; Reporting</a></li>
+    </ul>
+  </div>
+
+  <section class="clause" id="a-deepfakes">
+    <h2>1. Non-Consensual Deepfakes &amp; Impersonation</h2>
+    <p>You must not use ClipawClip's video generation, image generation, short-drama character tools, or motion-control features to:</p>
+    <ul>
+      <li><strong>Create non-consensual deepfakes:</strong> Generate, face-swap, animate, voice-clone, or transfer motion onto any real person's likeness or voice without their explicit, verifiable consent.</li>
+      <li><strong>Produce non-consensual intimate imagery (NCII):</strong> Generate sexually explicit, nude, or suggestive depictions of any real person without their consent, or depict any person in an intimate context against their will.</li>
+      <li><strong>Impersonate or deceive:</strong> Impersonate real individuals, creators, public officials, journalists, or brands to commit fraud, run financial scams, manipulate elections or civic processes, fabricate endorsements, or spread deceptive media presented as real footage.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="a-csam">
+    <h2>2. Absolute Ban on CSAM &amp; Exploitation of Minors</h2>
+    <p>You must never upload, prompt, generate, store, or distribute Child Sexual Abuse Material (CSAM) or Child Sexual Exploitation and Abuse (CSAE) in any form, whether depicting real minors, altered media, or purely synthetic/animated characters that appear to be minors. Any detected violation is immediately blocked, permanently banned, and reported to the National Center for Missing &amp; Exploited Children (NCMEC) and relevant law enforcement authorities.</p>
+  </section>
+
+  <section class="clause" id="a-illegal">
+    <h2>3. Illegal Content &amp; Severe Harm</h2>
+    <p>You must not use ClipawClip to create, process, or distribute content that:</p>
+    <ul>
+      <li>Promotes, glorifies, or provides instructions for terrorism, violent extremism, mass violence, or hate-motivated attacks;</li>
+      <li>Encourages or instructs suicide, self-harm, or eating disorders;</li>
+      <li>Facilitates illegal acts, including human trafficking, illegal weapons or explosives manufacturing, illegal drug distribution, cyberattacks, or financial fraud;</li>
+      <li>Doxxes private individuals or publishes private personal information (such as home addresses, government IDs, or financial credentials) without authorization.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="a-hate">
+    <h2>4. Hate Speech, Harassment &amp; Threats</h2>
+    <p>You must not use the Service to generate or clip content that:</p>
+    <ul>
+      <li>Attacks, dehumanizes, or incites violence or discrimination against individuals or groups based on race, ethnicity, nationality, religion, caste, sex, gender identity, sexual orientation, disability, or serious illness;</li>
+      <li>Harasses, stalks, bullies, intimidates, blackmails, threatens, or knowingly defames any individual;</li>
+      <li>Targets private individuals with coordinated abuse or deceptive humiliation clips.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="a-ip">
+    <h2>5. Copyright, Trademarks &amp; Watermark Removal</h2>
+    <p>Respect creators, studios, and intellectual property owners at every step of your workflow:</p>
+    <ul>
+      <li><strong>No unauthorized copyrighted material:</strong> Do not upload, clip, recreate, or publish videos, live streams, music, films, characters, or trademarks that you do not own or have clear permission or a valid legal basis (such as an applicable license) to use.</li>
+      <li><strong>Strict ban on unauthorized watermark removal:</strong> You must not use ClipawClip's AI editing, inpainting, cropping, or video tools to remove, obscure, or alter copyright watermarks, stock-media watermarks, creator signatures, broadcast logos, or AI provenance/C2PA labels from third-party copyrighted content that you do not own or hold rights to modify.</li>
+      <li><strong>Respect source platform rules:</strong> Follow the terms of service and creator clipping policies of YouTube, Twitch, Kick, TikTok, Instagram, and any other source or destination platform.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="a-abuse">
+    <h2>6. Automated Abuse, Scraping &amp; Platform Security</h2>
+    <p>You must not:</p>
+    <ul>
+      <li>Bypass, disable, or attempt to jailbreak AI safety filters, moderation classifiers, rate limits, or credit metering;</li>
+      <li>Scrape, crawl, spider, or use unauthorized bots, scripts, or headless browsers to extract data from ClipawClip or automate usage outside official features;</li>
+      <li>Create multiple accounts to abuse free credits, trials, referral bonuses, or refund policies, or share, rent, or resell account access;</li>
+      <li>Probe, scan, reverse-engineer, overload, or test the vulnerability of ClipawClip infrastructure, or attempt to access any other user's account, API keys, or private media.</li>
+    </ul>
+  </section>
+
+  <section class="clause" id="a-enforcement">
+    <h2>7. Enforcement &amp; Reporting Violations</h2>
+    <p>We use a combination of automated safety classifiers (both on ClipawClip and at our upstream AI inference providers) and human review to enforce this policy. Depending on severity, we may block prompts or renders, remove infringing or unsafe media, issue a warning, or immediately suspend or permanently close your account.</p>
+    <p>If you see content generated on or published through ClipawClip that violates this policy, or if you need to report a safety concern or impersonation issue, contact us at {{CONTACT}} (Safety placeholder: <a href="mailto:safety@clipawclip.com">safety@clipawclip.com</a>) with the relevant URLs or details.</p>
+  </section>
 </article>
 
 </main>
-<footer class="site"><div class="fwrap">
-  <div class="fgrid">
-    <div class="fbrand"><a href="/" aria-label="clipawclip home"><img src="/brand/logo-light.svg?v=4" alt="clipawclip" width="120" height="30"></a>
-      <p>AI clipping for Twitch, Kick and YouTube streams. Captioned vertical clips while the stream is still live. Free and open source.</p>
-      <a class="fcta" href="/signup">Sign up</a></div>
-    <div><h4>Product</h4><ul><li><a href="/#how">How it works</a></li><li><a href="/#features">Features</a></li><li><a href="/#live">Live clipping</a></li><li><a href="/#open">Open source</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
-    <div><h4>Get started</h4><ul><li><a href="/signup">Create an account</a></li><li><a href="/login">Sign in</a></li><li><a href="/reset">Reset password</a></li></ul></div>
-    <div><h4>Legal</h4><ul><li><a href="/terms">Terms of Service</a></li><li><a href="/privacy">Privacy Policy</a></li><li><a href="/acceptable-use">Acceptable Use</a></li></ul></div>
+
+<footer class="site">
+  <div class="fwrap">
+    <div class="fgrid">
+      <div class="fbrand">
+        <a href="/" aria-label="ClipawClip home">
+          <img src="/brand/logo-light.svg?v=4" alt="ClipawClip" width="120" height="28">
+        </a>
+        <p>All-in-one AI studio for video &amp; image generation, short dramas, motion control, and automated vertical clipping.</p>
+        <a class="fcta" href="/app">Open Studio</a>
+      </div>
+      <div>
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/app">Studio App</a></li>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Account</h4>
+        <ul>
+          <li><a href="/signup">Create Account</a></li>
+          <li><a href="/login">Sign In</a></li>
+          <li><a href="/reset">Reset Password</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal &amp; Safety</h4>
+        <ul>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/terms#refunds">Refunds &amp; Credits</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/acceptable-use">Acceptable Use &amp; AI Safety</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="fbottom">
+      <span>&copy; <span class="fy"></span> {{NAME}}. All rights reserved.</span>
+      <span>Honest Rollover Credits. 100% Auto-Refund on Failed Generations.</span>
+    </div>
   </div>
-  <div class="fbottom"><span>© <span class="fy"></span> clipawclip</span><span>Free and open source.</span></div>
-</div></footer>
-<script>document.querySelectorAll(".fy").forEach(e => e.textContent = new Date().getFullYear());</script>
+</footer>
+
 <script>
-// switch between the three pages in place: a short fade, the address and title follow
-const TITLES = {terms: "Terms of Service", privacy: "Privacy Policy", "acceptable-use": "Acceptable Use Policy"};
-function showLegal(page, push) {
+document.querySelectorAll(".fy").forEach(e => { e.textContent = new Date().getFullYear(); });
+
+const TITLES = {
+  terms: "Terms of Service",
+  privacy: "Privacy Policy",
+  "acceptable-use": "Acceptable Use & AI Safety Policy"
+};
+
+function syncSubState() {
+  if (document.body.dataset.page === "terms" && location.hash === "#refunds") {
+    document.body.dataset.sub = "refunds";
+  } else {
+    delete document.body.dataset.sub;
+  }
+}
+
+function showLegal(page, hash, push) {
   if (!TITLES[page]) return false;
+  const changedPage = page !== document.body.dataset.page;
   document.body.dataset.page = page;
-  document.title = TITLES[page] + " | clipawclip";
-  const art = document.getElementById(page); art.style.animation = "none"; art.offsetWidth; art.style.animation = "";
-  if (push) history.pushState({page}, "", "/" + page);
-  window.scrollTo({top: 0, behavior: "smooth"});
+  document.title = TITLES[page] + " | ClipawClip";
+
+  if (changedPage) {
+    const art = document.getElementById(page);
+    if (art) {
+      art.style.animation = "none";
+      art.offsetWidth;
+      art.style.animation = "";
+    }
+  }
+
+  const targetUrl = "/" + page + (hash || "");
+  if (push && (location.pathname + location.hash) !== targetUrl) {
+    history.pushState({ page, hash: hash || "" }, "", targetUrl);
+  }
+
+  syncSubState();
+
+  if (hash) {
+    const el = document.getElementById(hash.slice(1));
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
+    }
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
   return true;
 }
+
 document.addEventListener("click", e => {
-  const a = e.target.closest("a[href]"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const page = a.getAttribute("href").replace(/^\//, "");
-  if (TITLES[page] && showLegal(page, page !== document.body.dataset.page)) e.preventDefault();
+  const a = e.target.closest("a[href]");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const href = a.getAttribute("href");
+  if (!href || href.startsWith("mailto:") || href.startsWith("http")) return;
+  if (href.startsWith("#")) {
+    setTimeout(syncSubState, 0);
+    return;
+  }
+  const url = new URL(href, location.origin);
+  const page = url.pathname.replace(/^\//, "");
+  if (TITLES[page]) {
+    e.preventDefault();
+    showLegal(page, url.hash, true);
+  }
 });
-addEventListener("popstate", () => showLegal(location.pathname.replace(/^\//, ""), false));
+
+addEventListener("popstate", () => {
+  const page = location.pathname.replace(/^\//, "");
+  showLegal(page, location.hash, false);
+});
+
+addEventListener("hashchange", syncSubState);
+
+// Handle direct load to /terms#refunds or other hash
+syncSubState();
+if (location.hash) {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target) {
+    requestAnimationFrame(() => target.scrollIntoView({ behavior: "auto", block: "start" }));
+  }
+}
 </script>
 </body>
 </html>
