@@ -35,7 +35,7 @@
     rack_focus: "/assets/demos/tpl_drama_betrayal.png",
   };
 
-  const STUDIO_VIEWS = new Set(["hub", "cineforge", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync"]);
+  const STUDIO_VIEWS = new Set(["hub", "cineforge", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync", "pricing"]);
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -157,11 +157,10 @@
       if (e.pointerType === "touch") return;
       const reduced = isReducedMotion();
 
-      // 05-B Stealth Frost Magnetic Pull + Cursor Spotlight
+      // 05-B Stealth Frost Cursor Spotlight (zero hit-box jitter)
       const mag = e.target.closest(".cc-mag-btn, .btn-frost");
       if (activeMag && activeMag !== mag) {
         activeMag.classList.remove("cc-mag-active");
-        activeMag.style.transform = "";
         activeMag = null;
       }
       if (mag && !mag.disabled) {
@@ -170,13 +169,8 @@
         const my = e.clientY - r.top;
         mag.style.setProperty("--mx", `${mx.toFixed(1)}px`);
         mag.style.setProperty("--my", `${my.toFixed(1)}px`);
-        if (!reduced) {
-          const dx = mx - r.width / 2;
-          const dy = my - r.height / 2;
-          mag.classList.add("cc-mag-active");
-          mag.style.transform = `translate3d(${(dx * 0.2).toFixed(2)}px, ${(dy * 0.26).toFixed(2)}px, 0)`;
-          activeMag = mag;
-        }
+        mag.classList.add("cc-mag-active");
+        activeMag = mag;
       }
 
       // UI-3A 3D Tilt + Emerald Spotlight Card
@@ -469,55 +463,45 @@
 
   // ================================================================ Views
   function hubHtml() {
-    const modeText = ST.catalog?.mode === "live"
-      ? "Live API Active"
-      : "Interactive Preview Mode · Plug in API keys anytime";
     const tpls = ST.catalog?.templates || [];
     const recent = ST.gens.slice(0, 4);
 
-    return `<div class="st-wrap">
-      <section class="st-hero">
-        <div>
-          <div class="st-eyebrow">${ccAiStarHtml("sm")}<span>${modeText}</span></div>
-          <h2>Direct cinema videos, short dramas, and viral clips in one studio.</h2>
-          <p>Switch seamlessly between Kling 2.6, Veo 3.1, Wan 2.5, Seedance, and FLUX Pro with transparent rollover credits, 100% auto-refund on failed renders, and built-in ClipStrike + GhostErase tools.</p>
-          <div class="st-hero-actions">
-            <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
-              <span class="cc-glide-label">Launch CineForge Video</span>
-              <span class="cc-glide-orb">${SVG.arrow}</span>
-            </button>
-            <button type="button" class="cc-mag-btn" data-act="go" data-v="storyboard">Direct a Short Drama</button>
-            <button type="button" class="cc-mag-btn" data-st-act="tour">Take 60s Tour</button>
-          </div>
+    return `<div class="st-wrap" style="gap:28px">
+      <section class="cc-hub-hero">
+        <div class="st-eyebrow" style="width:fit-content">${ccAiStarHtml("sm")}<span>ClipawClip Creative Studio</span></div>
+        <h2>Direct cinema. Cut viral clips.</h2>
+        <p>Multi-model video, 35mm stills, motion transfer, and ProPainter NLE in one calm dark workspace.</p>
+        <div class="st-hero-actions" style="margin-top:4px">
+          <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
+            <span class="cc-glide-label">Launch CineForge</span>
+            <span class="cc-glide-orb">${SVG.arrow}</span>
+          </button>
+          <button type="button" class="cc-mag-btn" data-act="go" data-v="overview">Open ClipStrike</button>
         </div>
-        <div class="st-hero-cards">
-          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="cineforge">
-            <div class="k-top"><span class="st-chip green">Video</span><span class="k-tag">12-32 cr</span></div>
-            <b>CineForge</b>
-            <small>12 camera motions, Kling, Veo 3.1, Wan 2.5 &amp; Seedance.</small>
-          </button>
-          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="prism">
-            <div class="k-top"><span class="st-chip green">Image</span><span class="k-tag">4-6 cr</span></div>
-            <b>Prism Stills</b>
-            <small>35mm cinema stills with FLUX Pro &amp; Nano Banana.</small>
-          </button>
-          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="kinetic">
-            <div class="k-top"><span class="st-chip green">Motion</span><span class="k-tag">16-24 cr</span></div>
-            <b>Kinetic Control</b>
-            <small>Transfer real dance, gestures &amp; camera paths cleanly.</small>
-          </button>
-          <button type="button" class="st-quick-card cc-tilt-card" data-act="go" data-v="storyboard">
-            <div class="k-top"><span class="st-chip green">Drama</span><span class="k-tag">6 shots</span></div>
-            <b>Storyboard</b>
-            <small>1 idea to a 6-scene short drama with locked @Characters.</small>
-          </button>
-        </div>
+      </section>
+
+      <section class="cc-hub-strip">
+        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="cineforge">
+          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
+          <div><b>CineForge</b><small>Kling, Veo &amp; 12 motions</small></div>
+        </button>
+        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="prism">
+          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <div><b>Prism Stills</b><small>35mm cinema stills</small></div>
+        </button>
+        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="kinetic">
+          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <div><b>Kinetic</b><small>Motion &amp; camera control</small></div>
+        </button>
+        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="textremove">
+          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg></span>
+          <div><b>GhostErase</b><small>ProPainter text remover</small></div>
+        </button>
       </section>
 
       <section>
         <div class="st-sec-head">
-          <div><h3>Featured Cinema Presets</h3><p>Click any preset to load its exact camera path, lighting, and prompt into the studio.</p></div>
-          <button type="button" class="cc-mag-btn" data-st-act="open-credits">Honest Rollover Credits</button>
+          <div><h3>Featured Cinema Presets</h3><p>Load any preset's camera path, lighting, and prompt straight into CineForge.</p></div>
         </div>
         <div class="st-tpl-grid">
           ${tpls.map(t => `
@@ -539,7 +523,7 @@
                 <p>${esc(t.prompt)}</p>
                 <div class="st-tpl-foot">
                   <span style="font-size:11.5px;color:#7D867C">${esc(modelById(t.model).name)}</span>
-                  <button type="button" class="cc-mag-btn sm" data-st-act="remix" data-tpl="${esc(t.id)}">Remix Look</button>
+                  <button type="button" class="cc-mag-btn sm" data-st-act="remix" data-tpl="${esc(t.id)}">Remix</button>
                 </div>
               </div>
             </article>`).join("")}
@@ -986,109 +970,125 @@
     </div>`;
   }
 
-  // ================================================================ Credits & Providers Modal
-  async function openCreditsModal() {
-    await ensureLoaded(true);
-    const d = document.getElementById("formdlg");
-    if (!d) return;
+  // ================================================================ Dedicated Full-Page Pricing & Credits View
+  function pricingPageHtml() {
     const w = ST.wallet || { balance: 150, plan: "starter", plans: [], packs: [], ledger: [] };
     const provs = Object.values(ST.catalog?.providers || {});
-
     const annual = ST.billing === "annual";
-    d.innerHTML = `<div class="dlg" style="max-width:880px;width:94vw">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-        <div>
-          <h2 style="margin:0;font-family:'Space Grotesk',sans-serif">Upgrade &amp; Honest Rollover Credits</h2>
-          <p style="margin:4px 0 0;font-size:12.5px;color:#9AA399">Balance: <b style="color:#98F76B">${Number(w.balance).toLocaleString()} credits</b> · Plan: <b>${esc(w.plan)}</b> · Zero silent expirations.</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px">
+    const chk = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    return `<div class="pr-page">
+      <div class="pr-hero">
+        <h2>Simple, honest credits.</h2>
+        <p>Unused credits roll over forever. 100% automatic refund if any generation is cancelled or fails.</p>
+        <div class="pr-controls">
           <div class="cc-seg">
             <span class="cc-seg-ind" aria-hidden="true"></span>
             <button type="button" class="${!annual ? "on" : ""}" data-st-act="bill-cycle" data-val="monthly">Monthly</button>
             <button type="button" class="${annual ? "on" : ""}" data-st-act="bill-cycle" data-val="annual">Annual · Save 25%</button>
           </div>
-          <button type="button" class="cc-mag-btn sm" data-st-act="close-dlg">Close</button>
+          <div class="pr-bal-pill">
+            <span>Balance</span>
+            ${ccCreditIconHtml(14)}
+            <b data-st-balance>${Number(w.balance || 0).toLocaleString()}</b>
+          </div>
         </div>
       </div>
 
-      <div class="st-plans-grid">
+      <div class="pr-grid">
         ${(w.plans || []).map(p => {
           const price = p.price_mo === 0 ? 0 : (annual ? Math.round(p.price_mo * 0.75) : p.price_mo);
-          const isHot = p.id === "studio";
-          return `
-          <div class="st-plan cc-tilt-card ${isHot ? "hot" : ""}">
-            <div style="display:flex;justify-content:space-between;align-items:center"><h4>${esc(p.name)}</h4><span class="st-chip green">${esc(p.badge)}</span></div>
-            <div class="pr">$${price}<small>/mo${annual && price > 0 ? " billed yearly" : ""}</small></div>
-            <div style="font-size:11.5px;color:#C8D0C7;font-weight:600">${p.credits_mo.toLocaleString()} rollover credits/mo</div>
-            <ul>${p.perks.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-            ${isHot
-              ? `<button type="button" class="cc-glide-btn block sm" data-st-act="buy-plan" data-id="${esc(p.id)}">
-                   <span class="cc-glide-label">${w.plan === p.id ? "Current Plan (+Top-up)" : `Get ${esc(p.name)}`}</span>
-                   <span class="cc-glide-orb">${SVG.arrow}</span>
-                 </button>`
-              : `<button type="button" class="cc-mag-btn" style="width:100%" data-st-act="buy-plan" data-id="${esc(p.id)}">
-                   ${w.plan === p.id ? "Current Plan (+Top-up)" : `Get ${esc(p.name)}`}
-                 </button>`}
+          const featured = p.id === "studio";
+          const current = w.plan === p.id;
+          return `<div class="pr-card ${featured ? "featured" : ""}">
+            <div class="pr-card-top">
+              <h3>${esc(p.name)}</h3>
+              <span class="pr-badge">${esc(p.badge)}</span>
+            </div>
+            <div class="pr-price-row">
+              <span class="pr-price">$${price}</span>
+              <span class="pr-per">/mo${annual && price > 0 ? " billed yearly" : ""}</span>
+            </div>
+            <div class="pr-cred-line">${ccCreditIconHtml(14)}<span>${p.credits_mo.toLocaleString()} / mo rollover</span></div>
+            <button type="button" class="pr-cta" data-st-act="buy-plan" data-id="${esc(p.id)}">
+              ${current ? "Current Plan" : `Choose ${esc(p.name)}`}
+            </button>
+            <ul class="pr-feats">
+              ${(p.perks || []).slice(0, 5).map(x => `<li>${chk}<span>${esc(x)}</span></li>`).join("")}
+            </ul>
           </div>`;
         }).join("")}
       </div>
 
-      <div class="st-trust-strip">
-        <div><b style="color:#98F76B">100% Auto-Refund</b><br>Failed or cancelled renders</div>
-        <div><b style="color:#98F76B">Rollover Forever</b><br>Credits never wipe on renewal</div>
-        <div><b style="color:#98F76B">Commercial Rights</b><br>Full ownership of your exports</div>
-        <div><b style="color:#98F76B">1-Click Cancel</b><br>Zero retention traps</div>
+      <div class="pr-trust">
+        <div class="pr-trust-item"><b>100% Auto-Refund</b><span>Failed or cancelled renders never cost a credit.</span></div>
+        <div class="pr-trust-item"><b>Rollover Forever</b><span>Unused monthly credits stay in your balance.</span></div>
+        <div class="pr-trust-item"><b>Commercial Rights</b><span>Full ownership of every video, clip, and still.</span></div>
+        <div class="pr-trust-item"><b>1-Click Cancel</b><span>No lock-in, no hidden retention hoops.</span></div>
       </div>
 
-      <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08)">
-        <b style="font-size:13px;color:#F5F7F4">One-Time Credit Packs (Never Expire)</b>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px">
-          ${(w.packs || []).map(pk => `
-            <button type="button" class="cc-mag-btn" style="justify-content:space-between;padding:10px 14px;border-radius:14px" data-st-act="buy-pack" data-id="${esc(pk.id)}">
-              <span style="text-align:left"><b>${esc(pk.label)}</b><br><small style="color:#8A9289">${esc(pk.tag)}</small></span>
-              <span style="color:#98F76B;font-weight:700">$${pk.price}</span>
-            </button>`).join("")}
+      <section>
+        <div class="st-sec-head" style="margin-bottom:14px">
+          <div><h3>One-Time Credit Packs</h3><p>Never expire. Stack on top of any plan whenever you need extra render power.</p></div>
         </div>
-      </div>
+        <div class="pr-packs">
+          ${(w.packs || []).map(pk => `<button type="button" class="pr-pack" data-st-act="buy-pack" data-id="${esc(pk.id)}">
+            <div>
+              <div style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px">${ccCreditIconHtml(15)}${esc(pk.label)}</div>
+              <div style="font-size:12px;color:#8E978D;margin-top:3px">${esc(pk.tag)}</div>
+            </div>
+            <span style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:#98F76B">$${pk.price}</span>
+          </button>`).join("")}
+        </div>
+      </section>
 
-      <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08)">
-        <b style="font-size:13px;color:#F5F7F4">Encrypted Model Provider Keys (Plug in when ready to go live)</b>
-        <p style="margin:3px 0 8px;font-size:11.5px;color:#8A9289">Keys are encrypted at rest with HMAC-authenticated AES keystream and never sent back to the browser.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <details class="pr-byok">
+        <summary>
+          <span>Connect Your Own API Keys (Optional BYOK)</span>
+          <span style="font-size:12px;color:#8E978D">fal.ai · Replicate · Kling · Runway</span>
+        </summary>
+        <p style="font-size:12px;color:#8E978D;margin:10px 0 12px">Keys are encrypted at rest with HMAC-authenticated AES keystream and never sent back to the browser.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
           ${provs.map(pr => `
-            <div style="display:flex;gap:6px;align-items:center;padding:9px;border:1px solid rgba(255,255,255,0.09);border-radius:13px;background:rgba(12,16,12,0.72)">
+            <div style="display:flex;gap:8px;align-items:center;padding:12px;border:1px solid rgba(255,255,255,0.08);border-radius:14px;background:rgba(12,16,12,0.72)">
               <div style="flex:1;min-width:0">
-                <b style="font-size:12px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#98F76B;font-size:10.5px">${SVG.check} ${esc(pr.masked)}</span>` : `<span style="color:#768076;font-size:10.5px">Preview mode</span>`}
-                <input class="st-input" style="margin-top:5px;padding:6px 9px;font-size:11.5px" type="password" placeholder="Paste ${esc(pr.name)} API key..." data-prov-inp="${esc(pr.id)}">
+                <b style="font-size:12.5px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#98F76B;font-size:10.5px">${SVG.check} ${esc(pr.masked)}</span>` : `<span style="color:#768076;font-size:10.5px">Preview mode</span>`}
+                <input class="st-input" style="margin-top:6px;padding:7px 10px;font-size:12px" type="password" placeholder="Paste ${esc(pr.name)} API key..." data-prov-inp="${esc(pr.id)}">
               </div>
               <button type="button" class="cc-mag-btn sm" data-st-act="save-prov" data-id="${esc(pr.id)}">Save</button>
             </div>`).join("")}
         </div>
-      </div>
+      </details>
 
-      ${(w.ledger || []).length ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08)">
-        <b style="font-size:12.5px;color:#F5F7F4">Recent Credit Ledger</b>
-        <div style="max-height:110px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px">
-          ${w.ledger.slice(0, 8).map(e => `
-            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#A1A7A0;padding:5px 10px;background:rgba(12,16,12,0.72);border-radius:9px">
+      ${(w.ledger || []).length ? `<details class="pr-byok">
+        <summary>
+          <span>Recent Credit Ledger</span>
+          <span style="font-size:12px;color:#8E978D">${w.ledger.length} entries</span>
+        </summary>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
+          ${w.ledger.slice(0, 10).map(e => `
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#A1A7A0;padding:7px 12px;background:rgba(12,16,12,0.72);border-radius:10px">
               <span>${esc(e.reason)}</span>
-              <b style="color:${e.delta >= 0 ? "#98F76B" : "#FCA5A5"}">${e.delta >= 0 ? "+" : ""}${e.delta} cr</b>
+              <b style="color:${e.delta >= 0 ? "#98F76B" : "#FCA5A5"}">${e.delta >= 0 ? "+" : ""}${e.delta}</b>
             </div>`).join("")}
         </div>
-      </div>` : ""}
+      </details>` : ""}
 
-      <div class="st-legal-foot" style="margin-top:14px;padding-top:10px">
-        <span>By purchasing, you agree to our policies.</span>
+      <footer class="st-legal-foot">
+        <span>By purchasing, you agree to ClipawClip's honest billing policies.</span>
         <div>
           <a href="/terms" target="_blank" rel="noopener">Terms</a>
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
           <a href="/acceptable-use" target="_blank" rel="noopener">Acceptable Use</a>
           <a href="/terms#refunds" target="_blank" rel="noopener">Refund Policy</a>
         </div>
-      </div>
+      </footer>
     </div>`;
-    if (!d.open) d.showModal();
-    initCCMotion(d);
+  }
+
+  async function openCreditsModal() {
+    document.getElementById("formdlg")?.close?.();
+    if (typeof window.go === "function") window.go("pricing");
   }
 
   // ================================================================ Interactive Guided Tour
@@ -1190,6 +1190,7 @@
     else if (v === "cast") slot.innerHTML = castVaultHtml();
     else if (v === "studiolib") slot.innerHTML = studioLibHtml();
     else if (v === "voxsync") slot.innerHTML = voxSyncHtml();
+    else if (v === "pricing") slot.innerHTML = pricingPageHtml();
     initCCMotion(slot);
   }
 
@@ -1223,7 +1224,7 @@
 
     try {
       if (act === "open-credits") return openCreditsModal();
-      if (act === "bill-cycle") { ST.billing = actEl.dataset.val; return openCreditsModal(); }
+      if (act === "bill-cycle") { ST.billing = actEl.dataset.val; return renderStudioView("pricing"); }
       if (act === "close-dlg") { document.getElementById("formdlg")?.close(); return; }
       if (act === "tour") return startStudioTour();
 
@@ -1476,9 +1477,9 @@
       return {
         title: "ClipStrike", badge: creators.length ? `${creators.length} creators` : "Clipper",
         items: [
-          { v: "overview", label: "Create & Clips", desc: "Standalone AI Viral Clipper" },
+          { v: "overview", label: "ClipStrike Home", desc: "Paste links & make viral clips" },
           { v: "library", label: "All Videos", desc: "Uploads & generated clips" },
-          ...crItems
+          ...(crItems.length ? [{ divider: "Creators" }, ...crItems] : [])
         ],
         cta: { act: "newcreator", label: "+ New Creator", right: "" }
       };
@@ -1490,7 +1491,7 @@
           { v: "textremove", label: "GhostErase", desc: "ProPainter NLE Text Remover" },
           { v: "voxsync", label: "VoxSync", desc: "AI Voiceover & Lipsync" }
         ],
-        cta: { v: "textremove", label: "+ Open GhostErase", right: "GPU" }
+        cta: null
       };
     }
     if (group === "vault") {
@@ -1511,7 +1512,7 @@
         { act: "bell", label: "Notifications", desc: S.status?.unread ? `${S.status.unread} unread alerts` : "All caught up" },
         { act: "tour", label: "Guided Tour", desc: "5-step Studio walkthrough" }
       ],
-      cta: { act: "open-credits", label: "Credits & Plans", right: bal !== null ? `${cr}${bal.toLocaleString()}` : `${cr}` }
+      cta: { v: "pricing", label: "Credits & Plans", right: bal !== null ? `${cr}${bal.toLocaleString()}` : `${cr}`, laser: true }
     };
   }
 
@@ -1522,10 +1523,21 @@
     const fly = getF7Flyout();
     const m = buildF7Menu(group);
     const curV = window.S?.view || "hub";
+    const ctaAttr = m.cta ? (m.cta.v ? `data-f7-go="${esc(m.cta.v)}"` : `data-f7-act="${esc(m.cta.act)}"`) : "";
+    const ctaHtml = !m.cta ? "" : m.cta.laser
+      ? `<button type="button" class="cc-laser-btn sm block" style="margin-top:8px;justify-content:space-between" ${ctaAttr}>
+          <span>${esc(m.cta.label)}</span>
+          ${m.cta.right ? `<span style="display:inline-flex;align-items:center;gap:4px">${m.cta.right}</span>` : ""}
+        </button>`
+      : `<button type="button" class="cc-fly-cta" ${ctaAttr}>
+          <span>${esc(m.cta.label)}</span>
+          ${m.cta.right ? `<span style="display:inline-flex;align-items:center;gap:4px">${m.cta.right}</span>` : ""}
+        </button>`;
     fly.innerHTML = `
       <div class="cc-fly-head"><span>${esc(m.title)}</span><span class="cc-fly-badge">${esc(m.badge)}</span></div>
       <div class="cc-fly-list">
         ${m.items.map(it => {
+          if (it.divider) return `<div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#747E73;padding:9px 10px 4px;margin-top:4px;border-top:1px solid rgba(255,255,255,0.07)">${esc(it.divider)}</div>`;
           const on = it.v && it.v === curV;
           const attr = it.v ? `data-f7-go="${esc(it.v)}"` : `data-f7-act="${esc(it.act)}"`;
           return `<button type="button" class="cc-fly-item ${on ? "on" : ""}" ${attr}>
@@ -1534,10 +1546,7 @@
           </button>`;
         }).join("")}
       </div>
-      ${m.cta ? `<button type="button" class="cc-fly-cta" ${m.cta.v ? `data-f7-go="${esc(m.cta.v)}"` : `data-f7-act="${esc(m.cta.act)}"`}>
-        <span>${esc(m.cta.label)}</span>
-        ${m.cta.right ? `<span style="display:inline-flex;align-items:center;gap:4px">${m.cta.right}</span>` : ""}
-      </button>` : ""}
+      ${ctaHtml}
     `;
     const r = btn.getBoundingClientRect();
     const idealTop = Math.max(14, Math.min(window.innerHeight - 340, r.top - 24));
@@ -1558,13 +1567,6 @@
 
     document.addEventListener("pointermove", e => {
       if (e.pointerType === "touch") return;
-      const rBtn = e.target.closest?.(".cc-rail-btn");
-      if (rBtn) {
-        const r = rBtn.getBoundingClientRect();
-        const dx = (e.clientX - (r.left + r.width / 2)) * 0.26;
-        const dy = (e.clientY - (r.top + r.height / 2)) * 0.26;
-        rBtn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-      }
       const fi = e.target.closest?.(".cc-fly-item");
       if (fi) {
         const r = fi.getBoundingClientRect();

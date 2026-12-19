@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=9">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=11">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -1110,7 +1110,7 @@ dialog[open]{animation:fadein .16s ease}
 <div class="st-tools-drawer" id="stToolsDrawer" hidden></div>
 
 <script src="/assets/gradient-ascii.js"></script>
-<script src="/assets/studio-ui.js?v=4"></script>
+<script src="/assets/studio-ui.js?v=5"></script>
 <script>
 /* ============================================================ helpers */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1584,10 +1584,11 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     <button type="button" class="st-cred-pill" data-st-act="open-credits" title="Honest Rollover Credits &amp; API Providers">${crIc}<b data-st-balance>${bal !== null && bal !== undefined ? bal.toLocaleString() : "..."}</b></button>`;
   let title = {
     hub: "Studio Hub", cineforge: "CineForge", prism: "Prism", kinetic: "Kinetic",
-    storyboard: "Storyboard", cast: "Cast Vault", studiolib: "Studio Library", voxsync: "VoxSync",
+    storyboard: "Storyboard", cast: "Cast Vault", studiolib: "Studio Library", voxsync: "VoxSync", pricing: "Credits & Plans",
     overview: "ClipStrike", library: "All Videos", textremove: "GhostErase", settings: "Settings", usage: "AI usage"
   }[S.view] || "", sub = "", act = studioBarAct;
   if (S.view === "hub") sub = `${greeting()}. Direct videos, short dramas, motion transfers, and viral clips.`;
+  if (S.view === "pricing") sub = "Honest rollover credits with 100% auto-refund on failed or cancelled renders.";
   if (S.view === "cineforge") sub = "AI Cinema & Video Studio powered by Kling 2.6, Veo 3.1, Wan 2.5, Seedance & Hailuo.";
   if (S.view === "prism") sub = "Photoreal 35mm cinema stills powered by FLUX Pro, Nano Banana, Ideogram & GPT Image.";
   if (S.view === "kinetic") sub = "Precision motion, choreography, and camera path transfer.";
@@ -1608,8 +1609,8 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     const nJobs = S.jobs.filter(j => j.creator === c.id).length, nLog = (c.log || []).length;
     tabs = [["clips", "Clips", "scissors", nJobs], ["setup", "Setup", "cog", 0], ["activity", "Activity", "clock", nLog]].map(([k, l, i, n]) =>
       `<button class="tabbtn ${S.ctab === k ? "on" : ""}" data-act="tab" data-t="${k}" role="tab" aria-selected="${S.ctab === k}">${ic(i)}${l}${n ? `<span class="n">${n > 99 ? "99+" : n}</span>` : ""}</button>`).join("");
-    act = c.live_job ? `<button class="btn danger" data-act="stoplive" data-j="${esc(c.live_job)}">${ic("stop")}Stop recording</button>`
-                     : `<button class="btn primary" data-act="golive"><span class="rdot"></span>${liveOn(c).length ? "Record live stream" : "Start recording"}</button>`;
+    act = c.live_job ? `<button class="cc-mag-btn sm danger" data-act="stoplive" data-j="${esc(c.live_job)}">${ic("stop")}Stop recording</button>`
+                     : `<button class="cc-laser-btn sm" data-act="golive"><span class="rdot"></span>${liveOn(c).length ? "Record live stream" : "Start recording"}</button>`;
   }
   const me = S.status.user;
   const kk = S.status.ai;
@@ -1630,7 +1631,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
 
 const ROUTES = {
   hub: "", cineforge: "cineforge", prism: "prism", kinetic: "kinetic",
-  storyboard: "storyboard", cast: "cast", studiolib: "studio-library", voxsync: "voxsync",
+  storyboard: "storyboard", cast: "cast", studiolib: "studio-library", voxsync: "voxsync", pricing: "pricing",
   overview: "clipstrike", library: "videos", textremove: "text-remover", settings: "settings", usage: "usage"
 };
 function pathFor(v, tab) {
@@ -1741,12 +1742,12 @@ function drawAdd(variant) {
     <div class="composer-input">${ic("link")}<input id="url" placeholder="Paste a YouTube, Twitch or Kick video link" autocomplete="off" aria-label="Video link"></div>
     <div class="att" id="att"><div><div class="att-in" id="attIn"></div></div></div>
     <div class="composer-bar">
-      <button type="button" class="chip" data-act="pickfile">${ic("up")}Upload video</button>
+      <button type="button" class="cc-mag-btn sm" data-act="pickfile">${ic("up")}Upload video</button>
       ${c ? "" : picker("o_creator", "File under creator", [{v:"", label:"No creator", icon:"user"}, ...S.creators.map(x => ({v:x.id, label:x.name, img:x.profile?.pic && x.profile.channel === x.channel ? avatarUrl(x) : ""}))], "")}
-      <button type="button" class="chip" data-act="toggleopts" aria-expanded="false">${ic("sliders")}Options</button>
-      <button type="button" class="chip" data-act="togglelogic" id="btnClipLogic" aria-expanded="false">${ic("bolt")}<span id="clipLogicLabel">${getClipLogicLabel()}</span></button>
+      <button type="button" class="cc-mag-btn sm" data-act="toggleopts" aria-expanded="false">${ic("sliders")}Options</button>
+      <button type="button" class="cc-mag-btn sm" data-act="togglelogic" id="btnClipLogic" aria-expanded="false">${ic("bolt")}<span id="clipLogicLabel">${getClipLogicLabel()}</span></button>
       <span class="grow"></span><span class="hint">or drop a video file here</span>
-      <button class="btn primary" id="goBtn">${ic("scissors")}Make clips</button>
+      <button class="cc-laser-btn sm" id="goBtn">${ic("scissors")}<span>Make clips</span></button>
     </div>
     <div class="composer-logic" id="composerLogic" inert><div class="og">
       <div class="ob wide">
@@ -1767,9 +1768,11 @@ function drawAdd(variant) {
       <div class="ob wide">
         <div class="ot cap-head">
           <span>Minimum virality score threshold</span>
-          <span id="composer_score_val" style="font-weight:700;color:var(--brand-deep)">${Number(localStorage.getItem("clipawclip_min_score") || 0) > 0 ? (localStorage.getItem("clipawclip_min_score") + "+") : "0 (All clips)"}</span>
+          <span id="composer_score_val" style="font-weight:700;color:#98F76B">${Number(localStorage.getItem("clipawclip_min_score") || 0) > 0 ? (localStorage.getItem("clipawclip_min_score") + "+") : "0 (All clips)"}</span>
         </div>
-        <input type="range" id="o_min_score" min="0" max="95" step="5" value="${Number(localStorage.getItem("clipawclip_min_score") || 0)}">
+        <div class="cc-bubble-slider" data-unit="+">
+          <input type="range" id="o_min_score" min="0" max="95" step="5" value="${Number(localStorage.getItem("clipawclip_min_score") || 0)}">
+        </div>
         <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
           <button type="button" class="chip sm ${Number(localStorage.getItem("clipawclip_min_score") || 0) === 0 ? "on" : ""}" data-scorechip="0">All clips (0+)</button>
           <button type="button" class="chip sm ${Number(localStorage.getItem("clipawclip_min_score") || 0) === 75 ? "on" : ""}" data-scorechip="75">Good (75+)</button>
@@ -2619,8 +2622,6 @@ function drawOverview() {
   const starHtml = window.ccAiStarHtml || (() => "");
   const skelHtml = window.ccSkeletonCardHtml || (() => "");
 
-  const activeLogic = localStorage.getItem("clipawclip_clip_mode") || "all";
-  const minScore = Number(localStorage.getItem("clipawclip_min_score") || 0);
   const sum = k => o ? o.creators.reduce((a, r) => a + r[k], 0) : 0;
   const d14 = k => o ? (o.daily || []).reduce((a, d) => a + d[k], 0) : 0;
   const state = r => r.state === "recording" ? `<span class="pill live"><span class="dot"></span>Recording</span>` : r.state === "waiting" ? `<span class="pill warn">Waiting</span>` : `<span class="pill">Idle</span>`;
@@ -2631,14 +2632,12 @@ function drawOverview() {
     : p.status === "failed" ? `<span class="pill bad">Failed</span>`
     : p.status === "posting" ? `<span class="pill warn">Uploading</span>`
     : `<span class="pill warn">${clock(p.due_at)}</span>`;
-  const steps = o ? nextSteps(o) : [];
   const recentJobs = (S.jobs || []).slice(0, 8);
-  const aiReady = S.status?.ai?.ready;
 
   let stageHtml = "";
   if (!o) {
     stageHtml = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">${thinkHtml("Loading ClipStrike workspace...", "sm")}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">${thinkHtml("Loading ClipStrike...", "sm")}</div>
       <div class="st-tpl-grid">${skelHtml(3)}</div>
     `;
   } else if (CS.tab === "queue") {
@@ -2651,15 +2650,15 @@ function drawOverview() {
         ${o.posts.length ? `<div class="scroll"><table class="stack"><tr><th>When</th><th>Clip</th><th>Creator</th><th>Account</th><th class="num">Views</th><th></th></tr>
         ${o.posts.map(p => `<tr><td data-l="Status">${pst(p)}</td><td data-l="Clip" class="c-main">${p.url ? `<a class="lnk" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${p.error ? `<div class="err" style="margin:2px 0 0">${esc(p.error)}</div>` : ""}</td><td data-l="Creator">${esc(p.creator_name || "None")}</td><td data-l="Account">${esc(p.account_name)}</td><td data-l="Views" class="num">${p.views ?? "-"}</td>
           <td class="c-act" style="text-align:right;white-space:nowrap">${p.status === "scheduled" ? `<button class="btn sm" data-act="pmanage" data-id="${p.id}">Manage</button> <button class="btn sm ghost" data-act="pcancel" data-id="${p.id}">Cancel</button>` : p.status === "posted" ? `<button class="btn sm" data-act="pmanage" data-id="${p.id}">Manage</button>` : p.status === "failed" ? `<button class="btn sm" data-act="pretry" data-id="${p.id}">Retry</button>` : ""}</td></tr>`).join("")}</table></div>`
-        : `<div class="empty" style="padding:36px 16px">${starHtml("lg")}<b style="margin-top:10px">Post queue is empty</b>Queue any finished clip to schedule automatic posting.</div>`}
+        : `<div class="empty" style="padding:40px 16px">${starHtml("lg")}<b style="margin-top:10px">Post queue is empty</b>Queue any finished clip to schedule automatic posting.</div>`}
       </div>`;
   } else if (CS.tab === "analytics") {
     stageHtml = `
-      <div class="tiles" style="margin-bottom:14px">
-        <div class="tile cc-tilt-card"><i>${ic("radio")}</i><b>${o.recording}</b><span>Recording now</span></div>
-        <div class="tile cc-tilt-card"><i>${ic("scissors")}</i><b>${d14("clips")}</b><span>Clips (14d)</span></div>
-        <div class="tile cc-tilt-card"><i>${ic("send")}</i><b>${d14("posted")}</b><span>Posted (14d)</span></div>
-        <div class="tile cc-tilt-card"><i>${ic("chart")}</i><b>${sum("views").toLocaleString()}</b><span>Total views</span></div>
+      <div class="tiles" style="margin-bottom:16px">
+        <div class="tile"><i>${ic("radio")}</i><b>${o.recording}</b><span>Recording now</span></div>
+        <div class="tile"><i>${ic("scissors")}</i><b>${d14("clips")}</b><span>Clips (14d)</span></div>
+        <div class="tile"><i>${ic("send")}</i><b>${d14("posted")}</b><span>Posted (14d)</span></div>
+        <div class="tile"><i>${ic("chart")}</i><b>${sum("views").toLocaleString()}</b><span>Total views</span></div>
       </div>
       <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
         <div class="card-head">
@@ -2669,7 +2668,7 @@ function drawOverview() {
         <div class="legend"><span><i style="background:var(--brand)"></i>Clips made</span><span><i style="background:var(--brand-ink)"></i>Posted</span></div>
         ${barChart(o.daily || [])}
       </div>
-      <div class="card" style="margin-top:14px;background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
+      <div class="card" style="margin-top:16px;background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
         <div class="card-head"><div><h2>Creators Performance</h2><p class="sub">Live status and output by creator</p></div></div>
         ${o.creators.length ? `<div class="scroll"><table><tr><th>Creator</th><th>Status</th><th>Auto-post</th><th class="num">Clips</th><th class="num">Posted</th><th class="num">Queued</th><th class="num">Views</th></tr>
         ${o.creators.map(r => `<tr><td><a class="lnk" href="#" data-act="go" data-v="c:${esc(r.id)}">${esc(r.name)}</a></td><td>${state(r)}</td><td>${r.autopost ? `<span class="pill ok">On</span>` : `<span class="pill">Off</span>`}</td><td class="num">${r.clips_today} <span class="sub">/ ${r.clips_total}</span></td><td class="num">${r.posted_today} <span class="sub">/ ${r.posted_total}</span></td><td class="num">${r.queued}</td><td class="num">${r.views.toLocaleString()}</td></tr>`).join("")}</table></div>`
@@ -2677,47 +2676,41 @@ function drawOverview() {
       </div>`;
   } else {
     stageHtml = `
-      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card);padding:18px;margin-bottom:14px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:10px">
-            ${starHtml("sm")}
-            <div>
-              <h2 style="font-size:16px;margin:0">Paste a video link or drop a file</h2>
-              <p class="sub" style="margin:2px 0 0;font-size:12.5px">ClipStrike finds the strongest hooks, reframes to 9:16, and adds captions.</p>
-            </div>
-          </div>
-          <span class="st-chip green">${esc(getClipLogicLabel())}</span>
+      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card);padding:20px 22px;margin-bottom:18px">
+        <div style="margin-bottom:12px">
+          <h2 style="font-size:18px;margin:0;font-family:'Space Grotesk',sans-serif">What do you want to clip today?</h2>
+          <p class="sub" style="margin:4px 0 0;font-size:13px">Paste a link or drop in videos. Get captioned vertical shorts back.</p>
         </div>
         <div id="add"></div>
       </div>
 
-      <div class="tiles" style="margin-bottom:14px">
-        <div class="tile cc-tilt-card"><i>${ic("radio")}</i><b>${o.recording}</b><span>Recording now</span></div>
-        <div class="tile cc-tilt-card"><i>${ic("scissors")}</i><b>${sum("clips_today")}</b><span>Clips today</span></div>
-        <div class="tile cc-tilt-card"><i>${ic("send")}</i><b>${sum("posted_today")}</b><span>Posted today</span></div>
-        <div class="tile cc-tilt-card"><i>${ic(sum("failed") ? "warn" : "clock")}</i><b>${sum("queued")}</b><span>In post queue</span></div>
+      <div class="tiles" style="margin-bottom:18px">
+        <div class="tile"><i>${ic("radio")}</i><b>${o.recording}</b><span>Recording now</span></div>
+        <div class="tile"><i>${ic("scissors")}</i><b>${sum("clips_today")}</b><span>Clips today</span></div>
+        <div class="tile"><i>${ic("send")}</i><b>${sum("posted_today")}</b><span>Posted today</span></div>
+        <div class="tile"><i>${ic(sum("failed") ? "warn" : "clock")}</i><b>${sum("queued")}</b><span>In post queue</span></div>
       </div>
 
-      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
-        <div class="card-head">
+      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card);padding:20px 22px">
+        <div class="card-head" style="margin-bottom:14px">
           <div><h2>Recent Videos &amp; Clips</h2><p class="sub">Latest clipping jobs across your workspace</p></div>
           <button type="button" class="cc-mag-btn sm" data-act="go" data-v="library">${ic("film")}All Videos</button>
         </div>
-        ${recentJobs.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:8px">
+        ${recentJobs.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
           ${recentJobs.map(j => {
             const running = ["queued","downloading","transcribing","analyzing","rendering"].includes(j.status);
             const clipsN = (j.clips || []).length;
-            return `<div class="cc-tilt-card" style="padding:13px;border-radius:16px;cursor:pointer" data-act="go" data-v="${j.creator ? "c:" + esc(j.creator) : "library"}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+            return `<div class="cc-tool-pill-card" style="flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px" data-act="go" data-v="${j.creator ? "c:" + esc(j.creator) : "library"}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <span class="pill ${j.status === "done" ? "ok" : j.status === "error" ? "bad" : "warn"}">${esc(j.status)}</span>
-                <span style="font-size:11px;color:var(--text-2)">${clipsN} clip${clipsN === 1 ? "" : "s"}</span>
+                <span style="font-size:11.5px;color:#A1A7A0">${clipsN} clip${clipsN === 1 ? "" : "s"}</span>
               </div>
-              <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(j.title || j.source || "Video")}">${esc(j.title || j.source || "Untitled video")}</div>
-              ${running ? `<div style="margin-top:8px">${thinkHtml(j.message || "Processing...", "sm")}<div class="cc-liq-progress" style="margin-top:6px"><div class="cc-liq-fill" style="width:${Math.max(8, j.progress || 15)}%"></div></div></div>`
-              : `<div style="font-size:11.5px;color:var(--muted);margin-top:5px">${j.creator_name ? esc(j.creator_name) : "Workspace"} · ${when(j.created)}</div>`}
+              <div style="font-weight:600;font-size:13.5px;color:#F5F7F4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(j.title || j.source || "Video")}">${esc(j.title || j.source || "Untitled video")}</div>
+              ${running ? `<div>${thinkHtml(j.message || "Processing...", "sm")}<div class="cc-liq-progress" style="margin-top:6px"><div class="cc-liq-fill" style="width:${Math.max(8, j.progress || 15)}%"></div></div></div>`
+              : `<div style="font-size:11.5px;color:#8E978D">${j.creator_name ? esc(j.creator_name) : "Workspace"} · ${when(j.created)}</div>`}
             </div>`;
           }).join("")}
-        </div>` : `<div class="empty" style="padding:28px 16px">${starHtml("lg")}<b style="margin-top:10px">No videos clipped yet</b>Paste a YouTube, Twitch, Kick, or local video above to generate viral shorts.</div>`}
+        </div>` : `<div class="empty" style="padding:32px 16px">${starHtml("lg")}<b style="margin-top:10px">No videos clipped yet</b>Paste a YouTube, Twitch, Kick, or local video above to generate viral shorts.</div>`}
       </div>
     `;
   }
@@ -2731,7 +2724,7 @@ function drawOverview() {
         </div>
         <div class="cs-tb-center">
           <div class="cc-seg" role="tablist">
-            <button type="button" class="${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create">Create &amp; Clips</button>
+            <button type="button" class="${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create">Overview</button>
             <button type="button" class="${CS.tab === "queue" ? "on" : ""}" data-act="cs-tab" data-t="queue">Post Queue${o && sum("queued") ? ` (${sum("queued")})` : ""}</button>
             <button type="button" class="${CS.tab === "analytics" ? "on" : ""}" data-act="cs-tab" data-t="analytics">Analytics</button>
           </div>
@@ -2740,96 +2733,53 @@ function drawOverview() {
           <button type="button" class="cc-morph-pill sm" data-act="go" data-v="library" title="All Videos"><span class="cc-morph-ic">${ic("film")}</span><span class="cc-morph-lbl">Videos</span></button>
           <button type="button" class="cc-morph-pill sm" data-act="go" data-v="usage" title="AI Usage"><span class="cc-morph-ic">${ic("bolt")}</span><span class="cc-morph-lbl">AI Usage</span></button>
           <button type="button" class="cc-morph-pill sm" data-act="newcreator" title="Add Creator"><span class="cc-morph-ic">${ic("plus")}</span><span class="cc-morph-lbl">Creator</span></button>
-          <button type="button" class="cc-laser-btn sm" data-act="step" data-to="focusurl">${starHtml("sm")}<span>Clip Video</span></button>
         </div>
       </header>
 
-      <div class="cs-body">
+      <div class="cs-body no-inspector">
         <aside class="cs-sidebar">
-          <div class="cs-pane-head">
-            <span>Creators (${S.creators.length})</span>
-            <button type="button" class="cc-mag-btn sm" style="padding:3px 9px;font-size:11px" data-act="newcreator">${ic("plus")}New</button>
-          </div>
-          <div class="cs-pane-scroll">
+          <div class="cs-pane-scroll" style="padding:12px">
+            <div style="font-size:10.5px;font-weight:700;color:#7C867B;text-transform:uppercase;letter-spacing:.08em;padding:4px 8px 8px">Workspace</div>
+            <div class="tr-pitem ${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create" style="margin-bottom:4px">
+              <div style="width:28px;height:28px;border-radius:9px;background:rgba(85,217,39,0.12);display:grid;place-items:center;color:#98F76B;flex-shrink:0">${ic("scissors")}</div>
+              <div class="pm"><b>Overview</b><small>Clip videos &amp; status</small></div>
+            </div>
+            <div class="tr-pitem" data-act="go" data-v="library" style="margin-bottom:4px">
+              <div style="width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,0.05);display:grid;place-items:center;color:#A6AEA5;flex-shrink:0">${ic("film")}</div>
+              <div class="pm"><b>All Videos</b><small>${(S.jobs || []).length} total jobs</small></div>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 8px 8px;margin-top:10px;border-top:1px solid rgba(255,255,255,0.07)">
+              <span style="font-size:10.5px;font-weight:700;color:#7C867B;text-transform:uppercase;letter-spacing:.08em">Creators (${S.creators.length})</span>
+              <button type="button" class="cc-mag-btn sm" style="padding:3px 9px;font-size:11px" data-act="newcreator">${ic("plus")}New</button>
+            </div>
             ${S.creators.length ? S.creators.map(c => {
               const cr = o?.creators?.find(x => x.id === c.id);
               const isLive = !!(c.live_job || liveOn(c).length);
               return `<div class="tr-pitem" data-act="go" data-v="c:${esc(c.id)}" style="margin-bottom:6px">
-                <div style="width:30px;height:30px;border-radius:10px;background:rgba(85,217,39,0.14);border:1px solid rgba(85,217,39,0.3);display:grid;place-items:center;font-weight:700;font-size:12px;color:#98F76B;flex-shrink:0">${esc((c.name || "C")[0].toUpperCase())}</div>
+                ${cav(c)}
                 <div class="pm">
                   <b title="${esc(c.name)}">${esc(c.name)}</b>
-                  <small>${isLive ? "Live now" : cr ? `${cr.clips_total} clips` : "Workspace"}</small>
+                  <small>${isLive ? "Live now" : cr ? `${cr.clips_total} clips` : "Creator"}</small>
                 </div>
                 ${isLive ? `<span class="rdot"></span>` : ""}
               </div>`;
-            }).join("") : `<div style="padding:14px;font-size:12px;color:var(--muted);text-align:center">No creators yet. Add one to organize clips per streamer.</div>`}
-
-            <div style="margin:14px 4px 8px;font-size:11px;font-weight:700;color:#A1A7A0;text-transform:uppercase;letter-spacing:.06em">Quick Tools</div>
-            <div class="tr-pitem" data-act="go" data-v="textremove" style="margin-bottom:6px">
-              <div style="width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,0.06);display:grid;place-items:center;color:#98F76B;flex-shrink:0">${ic("eraser")}</div>
-              <div class="pm"><b>GhostErase</b><small>Remove text &amp; watermarks</small></div>
-            </div>
-            <div class="tr-pitem" data-act="go" data-v="cineforge">
-              <div style="width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,0.06);display:grid;place-items:center;color:#98F76B;flex-shrink:0">${ic("film")}</div>
-              <div class="pm"><b>CineForge</b><small>AI Cinema Video Studio</small></div>
-            </div>
+            }).join("") : `<div style="padding:14px 8px;font-size:12px;color:#8A9389">No creators yet. Add one to give each streamer their own workspace.</div>`}
           </div>
         </aside>
 
         <main class="cs-stage">
-          <div class="cs-pane-scroll" style="padding:18px 20px">
-            ${stageHtml}
+          <div class="cs-pane-scroll" style="padding:22px 28px">
+            <div style="max-width:1040px;margin:0 auto">
+              ${stageHtml}
+            </div>
           </div>
         </main>
-
-        <aside class="cs-inspector">
-          <div class="cs-pane-head">
-            <span>Clip Settings</span>
-            <span class="pill ${aiReady ? "ok" : ""}" style="font-size:10.5px">${aiReady ? "AI Ready" : "Loudness"}</span>
-          </div>
-          <div class="cs-pane-scroll">
-            <div class="tr-insp-sec" style="margin-bottom:10px">
-              <h4><span>AI Clip Logic</span></h4>
-              <div style="display:flex;flex-direction:column;gap:6px">
-                ${CLIP_LOGIC_OPTIONS.map(opt => `
-                  <button type="button" class="tr-mode ${activeLogic === opt.id ? "on" : ""}" style="padding:8px 10px;text-align:left" data-act="cs-logic" data-m="${esc(opt.id)}">
-                    <b style="font-size:12px">${esc(opt.title)}</b>
-                    <small style="font-size:10.5px">${esc(opt.desc)}</small>
-                  </button>`).join("")}
-              </div>
-            </div>
-
-            <div class="tr-insp-sec" style="margin-bottom:10px">
-              <h4><span>Min Viral Score</span><span style="color:#98F76B" id="csScoreVal">${minScore > 0 ? minScore + "+" : "Any"}</span></h4>
-              <div class="cc-bubble-slider" data-unit="+">
-                <input type="range" id="csMinScore" min="0" max="95" step="5" value="${minScore}">
-              </div>
-              <p class="sub" style="font-size:11px;margin:4px 0 0">Higher scores keep only the strongest hooks.</p>
-            </div>
-
-            ${steps.length ? `<div class="tr-insp-sec">
-              <h4><span>Next Steps</span></h4>
-              <div style="display:flex;flex-direction:column;gap:6px">
-                ${steps.slice(0, 3).map(x => `<button type="button" class="cc-mag-btn sm" style="justify-content:space-between;width:100%;text-align:left;padding:8px 11px" data-act="step" data-to="${esc(x[2])}"><span>${esc(x[0])}</span>${ic("arrowr")}</button>`).join("")}
-              </div>
-            </div>` : ""}
-          </div>
-        </aside>
       </div>
     </div>
   `);
 
   if (CS.tab === "create" && $("#add")) drawAdd("hero");
-  const csRange = $("#csMinScore");
-  if (csRange) {
-    csRange.addEventListener("input", e => {
-      const val = Number(e.target.value);
-      try { localStorage.setItem("clipawclip_min_score", String(val)); } catch {}
-      const sv = $("#csScoreVal"); if (sv) sv.textContent = val > 0 ? `${val}+` : "Any";
-      const oMin = $("#o_min_score"); if (oMin) oMin.value = String(val);
-      const lbl = $("#logic_trigger_lbl"); if (lbl) lbl.textContent = getClipLogicLabel();
-    });
-  }
   window.initCCMotion?.(box);
 }
 
@@ -5162,7 +5112,7 @@ function drawTextRemove(onlyProgress = false) {
           </button>
           ${running
             ? `<button type="button" class="cc-mag-btn sm danger" data-act="tr-cancel">${ic("stop")}<span class="t">Cancel</span></button>`
-            : `<button type="button" class="cc-glide-btn sm" data-act="tr-process"><span class="cc-glide-label">${cur.has_output ? "Re-process" : "Remove Text"}</span><span class="cc-glide-orb">${ic("eraser")}</span></button>`}
+            : `<button type="button" class="cc-laser-btn sm" data-act="tr-process">${ic("eraser")}<span>${cur.has_output ? "Re-process" : "Remove Text"}</span></button>`}
           ${cur.has_output && !running ? `<a class="cc-morph-pill sm" href="${cur.output_url}?download=1" download title="Download clean video"><span class="cc-morph-ic">${ic("down")}</span><span class="cc-morph-lbl">Download</span></a>` : ""}
         </div>
       </header>
