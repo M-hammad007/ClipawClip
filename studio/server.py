@@ -24,8 +24,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from . import admin as admins
 from . import account, load
-from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, jobs, live, media, posting,
-               profiles, render, safe, textremove, transcribe, usage)
+from . import (accounts, ai, alerts, auth, brain, config, creators, credits, ctx, db, jobs, live, media, posting,
+               profiles, render, safe, security_vault, studio_api, textremove, transcribe, usage)
 
 from . import tools as _tools  # noqa: E402
 
@@ -1378,6 +1378,144 @@ def delete_textremove(tid: str):
         raise HTTPException(404, "Not found")
     _disk.pop(ctx.uid(), None)
     return {"ok": True}
+
+
+# ================================================================ Creative Studio (CineForge, Prism, Kinetic, Storyboard, Cast, Credits)
+@app.get("/api/studio/catalog")
+def get_studio_catalog():
+    return {
+        **studio_api.catalog(),
+        "wallet": credits.get_wallet(),
+    }
+
+
+@app.get("/api/studio/credits")
+def get_studio_credits():
+    return credits.get_wallet()
+
+
+@app.post("/api/studio/credits/topup")
+def post_studio_credits_topup(body: dict = Body(...)):
+    _need_verified()
+    pack_id = str(body.get("pack_id") or "")
+    plan_id = str(body.get("plan_id") or "")
+    if pack_id:
+        pack = next((p for p in credits.CREDIT_PACKS if p["id"] == pack_id), None)
+        if not pack:
+            raise HTTPException(400, "Unknown credit pack.")
+        return credits.grant(pack["credits"], f"Credit pack: {pack['label']} (never expires)")
+    if plan_id:
+        plan = next((p for p in credits.PLANS if p["id"] == plan_id), None)
+        if not plan:
+            raise HTTPException(400, "Unknown plan.")
+        return credits.grant(plan["credits_mo"], f"Activated {plan['name']} plan ({plan['credits_mo']} rollover credits)", plan=plan["id"])
+    raise HTTPException(400, "Select a plan or credit pack.")
+
+
+@app.get("/api/studio/generations")
+def get_studio_generations(studio: str = ""):
+    return {
+        "items": studio_api.list_generations(studio=studio),
+        "wallet": credits.get_wallet(),
+    }
+
+
+@app.post("/api/studio/generate")
+def post_studio_generate(body: dict = Body(...)):
+    _need_verified()
+    try:
+        gen = studio_api.start_generation(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, str(e))
+    return {"item": gen, "wallet": credits.get_wallet()}
+
+
+@app.post("/api/studio/generations/{gid}/cancel")
+def post_studio_cancel(gid: str):
+    _need_verified()
+    try:
+        gen = studio_api.cancel_generation(gid)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return {"item": gen, "wallet": credits.get_wallet()}
+
+
+@app.delete("/api/studio/generations/{gid}")
+def del_studio_generation(gid: str):
+    if not studio_api.delete_generation(gid):
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+
+@app.get("/api/studio/media/{gid}")
+def get_studio_media(gid: str, download: int = 0):
+    f = studio_api.media_file(gid)
+    if not f:
+        raise HTTPException(404)
+    mtype = "video/mp4" if f.suffix == ".mp4" else "image/png"
+    return FileResponse(f, filename=f"{gid}{f.suffix}" if download else None, media_type=mtype,
+                        headers={"Cache-Control": "private, max-age=300"})
+
+
+@app.get("/api/studio/cast")
+def get_studio_cast():
+    return {"items": studio_api.list_cast()}
+
+
+@app.post("/api/studio/cast")
+def post_studio_cast(body: dict = Body(...)):
+    _need_verified()
+    try:
+        el = studio_api.create_cast(
+            name=str(body.get("name") or ""),
+            kind=str(body.get("kind") or "character"),
+            desc=str(body.get("desc") or ""),
+            tag=str(body.get("tag") or ""),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"item": el}
+
+
+@app.delete("/api/studio/cast/{el_id}")
+def del_studio_cast(el_id: str):
+    if not studio_api.delete_cast(el_id):
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+
+@app.post("/api/studio/storyboard/plan")
+def post_studio_storyboard_plan(body: dict = Body(...)):
+    _need_verified()
+    try:
+        plan = studio_api.plan_storyboard(
+            concept=str(body.get("concept") or ""),
+            cast_tags=body.get("cast") if isinstance(body.get("cast"), list) else [],
+            style=str(body.get("style") or "thriller"),
+            scenes=int(body.get("scenes") or 6),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return plan
+
+
+@app.get("/api/studio/providers")
+def get_studio_providers():
+    return {"providers": security_vault.provider_status()}
+
+
+@app.post("/api/studio/providers")
+def post_studio_providers(body: dict = Body(...)):
+    _need_verified()
+    provider = str(body.get("provider") or "").strip().lower()
+    raw_key = str(body.get("key") or "")
+    try:
+        st = security_vault.save_provider_key(provider, raw_key)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"providers": st}
 
 
 # ================================================================ creators and live recording

@@ -415,16 +415,16 @@ def auto_halo_and_feather(frame_bgr: np.ndarray, raw_mask: np.ndarray) -> tuple[
         if stats[i, cv2.CC_STAT_AREA] >= 12:
             max_bh = max(max_bh, int(stats[i, cv2.CC_STAT_HEIGHT]))
 
-    # Map measured glow/outline strength to safe (dilate_px, feather_px) that never leaves outline bleed
-    if ratio >= 2.2 or max_bh >= int(h * 0.065):
-        dilate_px = 14
-        feather_px = 6
-    elif ratio >= 1.4 or max_bh >= int(h * 0.040):
-        dilate_px = 10
+    # Tighter margins work best on most subtitles while heavy glowing titles still get full halo clearance
+    if ratio >= 2.3 or max_bh >= int(h * 0.070):
+        dilate_px = 12
         feather_px = 5
-    else:
+    elif ratio >= 1.5 or max_bh >= int(h * 0.045):
         dilate_px = 8
-        feather_px = 5
+        feather_px = 4
+    else:
+        dilate_px = 6
+        feather_px = 4
     return dilate_px, feather_px
 
 
