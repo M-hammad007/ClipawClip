@@ -422,7 +422,7 @@ def public(m: dict) -> dict:
         "duration": float(m.get("duration") or 0.0),
         "boxes": m.get("boxes") or [],
         "mode": m.get("mode") or "hybrid",
-        "dilate": int(m["dilate"]) if m.get("dilate") is not None else -1,
+        "dilate": int(m["dilate"]) if m.get("dilate") is not None else 2,
         "trim_start": float(m.get("trim_start") or 0.0),
         "trim_end": float(m.get("trim_end") or 0.0),
         "created": float(m.get("created") or 0),
@@ -1476,7 +1476,7 @@ def start_process(
     tid: str,
     boxes: list[dict],
     mode: str = "hybrid",
-    dilate: int = -1,
+    dilate: int = 2,
     trim_start: float = 0.0,
     trim_end: float = 0.0,
 ) -> dict:

@@ -1734,6 +1734,9 @@ body.tr-standalone #heroSlot {
   height: 100%;
   max-height: 100%;
   object-fit: contain;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  cursor: pointer;
 }
 .tr-dock-center .tr-transport {
   height: 44px;

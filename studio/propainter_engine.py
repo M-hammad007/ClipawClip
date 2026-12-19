@@ -188,7 +188,7 @@ def _adaptive_dilate(raw_mask: np.ndarray, dilate_px: int) -> np.ndarray:
         x, y, bw, bh, area = stats[i]
         if area < 4:
             continue
-        local_d = max(min(int(dilate_px), 6), min(int(dilate_px), int(round(bh * 0.24)) + 4))
+        local_d = max(1, min(int(dilate_px), int(round(bh * 0.14)) + 1))
         pad = local_d + 2
         rx1, ry1 = max(0, x - pad), max(0, y - pad)
         rx2, ry2 = min(w, x + bw + pad), min(h, y + bh + pad)
@@ -415,16 +415,16 @@ def auto_halo_and_feather(frame_bgr: np.ndarray, raw_mask: np.ndarray) -> tuple[
         if stats[i, cv2.CC_STAT_AREA] >= 12:
             max_bh = max(max_bh, int(stats[i, cv2.CC_STAT_HEIGHT]))
 
-    # Tighter margins work best on most subtitles while heavy glowing titles still get full halo clearance
-    if ratio >= 2.3 or max_bh >= int(h * 0.070):
-        dilate_px = 12
-        feather_px = 5
-    elif ratio >= 1.5 or max_bh >= int(h * 0.045):
-        dilate_px = 8
+    # Keep default halo and feather on the lowest possible tight side
+    if ratio >= 2.6 or max_bh >= int(h * 0.080):
+        dilate_px = 7
         feather_px = 4
+    elif ratio >= 1.7 or max_bh >= int(h * 0.050):
+        dilate_px = 4
+        feather_px = 3
     else:
-        dilate_px = 6
-        feather_px = 4
+        dilate_px = 2
+        feather_px = 2
     return dilate_px, feather_px
 
 
@@ -455,7 +455,7 @@ def inpaint_clip(
         eff_dilate, eff_feather = auto_halo_and_feather(frames_bgr[sample_i], raw_masks_u8[sample_i])
     else:
         eff_dilate = int(dilate_px)
-        eff_feather = max(3, min(7, eff_dilate // 2 + 1))
+        eff_feather = max(2, min(5, eff_dilate // 2 + 1))
 
     native_masks = [_adaptive_dilate(m, eff_dilate) for m in raw_masks_u8]
     active_indices = [i for i in range(n) if np.any(native_masks[i])]

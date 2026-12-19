@@ -4705,7 +4705,7 @@ $("#postdlg").addEventListener("click", e => { if (e.target === e.currentTarget)
 /* ============================================================ AI text remover studio (NLE Timeline Editor) */
 const TR = {
   items: [], activeId: null, model: null, boxes: [], selId: null, selIds: new Set(),
-  mode: "hybrid", dilate: -1, viewKind: "input", compare: null,
+  mode: "hybrid", dilate: 2, viewKind: "input", compare: null,
   detecting: false, previewing: false, uploading: false, pollTimer: null,
   markers: [], zoom: 1, tlFilter: "", curTime: 0, mobTab: "timeline",
   leftW: 220, rightW: 292, tlH: 220, trimStart: 0, trimEnd: 0,
@@ -4757,7 +4757,7 @@ async function loadTextRemove(selectId) {
     if (cur) {
       TR.boxes = (cur.boxes || []).map(b => ({...b}));
       TR.mode = cur.mode || "hybrid";
-      TR.dilate = cur.dilate !== undefined && cur.dilate !== null ? Number(cur.dilate) : -1;
+      TR.dilate = cur.dilate !== undefined && cur.dilate !== null ? Number(cur.dilate) : 2;
       TR.trimStart = Number(cur.trim_start || 0);
       TR.trimEnd = Number(cur.trim_end || cur.duration || 0);
       TR.selIds = new Set();
@@ -4877,7 +4877,7 @@ function drawTextRemove(onlyProgress = false) {
 
   const running = cur.status === "running";
   const showCompare = TR.viewKind === "compare" && TR.compare;
-  const videoSrc = TR.viewKind === "output" && cur.has_output ? cur.output_url + "?t=" + Math.floor(cur.created * 10) + "_" + cur.progress : cur.input_url;
+  const videoSrc = TR.viewKind === "output" && cur.has_output ? cur.output_url + "?v=" + Math.floor(cur.created * 10) : cur.input_url;
 
   // Preserve the live <video> element across re-renders whenever the video source hasn't changed
   // so clicking tracks, dragging bars, adding markers, or zooming NEVER blinks or reloads the video!
@@ -5076,13 +5076,13 @@ function drawTextRemove(onlyProgress = false) {
             </div>
 
             <div class="tr-insp-sec">
-              <h4><span>Feather &amp; Halo</span><span style="color:#75E84A" id="trDilateVal">${TR.dilate < 0 ? "Auto (AI)" : TR.dilate + "px"}</span></h4>
-              <input type="range" id="trDilate" min="2" max="18" step="1" value="${TR.dilate < 0 ? 6 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 6 : TR.dilate) - 2) / 16 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
+              <h4><span>Feather &amp; Halo</span><span style="color:#75E84A" id="trDilateVal">${TR.dilate < 0 ? "Auto" : TR.dilate + "px"}</span></h4>
+              <input type="range" id="trDilate" min="1" max="14" step="1" value="${TR.dilate < 0 ? 2 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 2 : TR.dilate) - 1) / 13 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
               <div class="tr-presets" style="grid-template-columns:repeat(4,1fr);gap:4px">
+                <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 2 ? "on" : ""}" data-act="tr-dilate-set" data-v="2">2px</button>
+                <button type="button" class="tr-preset ${TR.dilate > 2 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">4px</button>
+                <button type="button" class="tr-preset ${TR.dilate > 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">8px</button>
                 <button type="button" class="tr-preset ${TR.dilate < 0 ? "on" : ""}" data-act="tr-dilate-set" data-v="-1">Auto</button>
-                <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">4px</button>
-                <button type="button" class="tr-preset ${TR.dilate > 5 && TR.dilate <= 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">8px</button>
-                <button type="button" class="tr-preset ${TR.dilate > 11 ? "on" : ""}" data-act="tr-dilate-set" data-v="14">14px</button>
               </div>
             </div>
           </div>
@@ -5254,11 +5254,11 @@ function renderTrBoxes() {
   const ov = $("#trOverlay");
   if (!ov) return;
   if (TR.viewKind === "output") {
-    ov.innerHTML = "";
-    ov.style.pointerEvents = "none";
+    if (ov.childElementCount) ov.innerHTML = "";
+    if (ov.style.pointerEvents !== "none") ov.style.pointerEvents = "none";
     return;
   }
-  ov.style.pointerEvents = "";
+  if (ov.style.pointerEvents) ov.style.pointerEvents = "";
   const vid = $("#trVid");
   const t = vid ? (vid.currentTime || 0) : 0;
   ov.innerHTML = TR.boxes.map(b => {
@@ -5276,11 +5276,11 @@ function trBindStage() {
   const dil = $("#trDilate");
   if (dil) dil.oninput = () => {
     TR.dilate = Number(dil.value);
-    const pct = ((TR.dilate - 2) / 16 * 100).toFixed(1) + "%";
+    const pct = ((TR.dilate - 1) / 13 * 100).toFixed(1) + "%";
     dil.style.setProperty("--p", pct);
     dil.style.opacity = "1";
     const v = $("#trDilateVal"); if (v) v.textContent = TR.dilate + "px";
-    $$(".tr-preset").forEach((el, i) => el.classList.toggle("on", i === 0 ? false : i === 1 ? TR.dilate <= 5 : i === 2 ? (TR.dilate > 5 && TR.dilate <= 11) : TR.dilate > 11));
+    $$(".tr-preset").forEach((el, i) => el.classList.toggle("on", i === 0 ? TR.dilate <= 2 : i === 1 ? (TR.dilate > 2 && TR.dilate <= 5) : i === 2 ? TR.dilate > 5 : false));
   };
 
   const comp = $("#trCompare");
@@ -5595,6 +5595,7 @@ function trBindStage() {
   vid.ontimeupdate = () => trUpdatePlayhead(vid.currentTime || 0);
   vid.onplay = () => { if (playBtn) playBtn.innerHTML = ic("pause"); };
   vid.onpause = () => { if (playBtn) playBtn.innerHTML = ic("play"); };
+  vid.onclick = () => { if (TR.viewKind === "output") vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
   if (playBtn) playBtn.innerHTML = vid.paused ? ic("play") : ic("pause");
   window.addEventListener("resize", syncTrOverlay, {passive: true});
   if (vid.readyState >= 1) syncTrOverlay();
@@ -6113,7 +6114,14 @@ document.addEventListener("click", async e => {
       if (!d.open) d.showModal();
       return;
     }
-    if (a === "tr-play") { const v = $("#trVid"); if (v) v.paused ? v.play() : v.pause(); return; }
+    if (a === "tr-play") {
+      const v = $("#trVid");
+      if (v) {
+        if (v.paused) v.play().catch(err => toast("Could not play video: " + err.message, "bad"));
+        else v.pause();
+      }
+      return;
+    }
     if (a === "tr-step") {
       const v = $("#trVid"), cur = trActive();
       if (!v || !cur) return;
