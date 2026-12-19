@@ -55,6 +55,10 @@
     return `<span class="cc-ai-star-orb${cls}" aria-hidden="true"><span class="cc-ai-star">${SVG.star4}</span></span>`;
   }
 
+  function ccCreditIconHtml(size = 14) {
+    return `<span class="cc-cr-ic" aria-hidden="true"><svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2.5 21.5 12 12 21.5 2.5 12 12 2.5" fill="currentColor" fill-opacity="0.16"/><polygon points="12 7.2 16.8 12 12 16.8 7.2 12 12 7.2" fill="currentColor" stroke="none"/></svg></span>`;
+  }
+
   function ccThinkPillHtml(label = "Generating...", size = "sm") {
     return `<span class="cc-think-pill">${ccAiStarHtml(size)}<span class="cc-shimmer-txt">${esc(label)}</span></span>`;
   }
@@ -281,6 +285,7 @@
 
   window.initCCMotion = initCCMotion;
   window.ccAiStarHtml = ccAiStarHtml;
+  window.ccCreditIconHtml = ccCreditIconHtml;
   window.ccThinkPillHtml = ccThinkPillHtml;
   window.ccSkeletonCardHtml = ccSkeletonCardHtml;
 
@@ -444,7 +449,7 @@
       <div class="st-gen-meta">
         <p title="${esc(g.prompt)}">${esc(g.prompt)}</p>
         <div class="st-gen-foot">
-          <span>${esc(g.model_name)} · ${esc(g.aspect)} · ${g.credits} cr</span>
+          <span>${esc(g.model_name)} · ${esc(g.aspect)} · <span style="display:inline-flex;align-items:center;gap:3px;vertical-align:middle">${ccCreditIconHtml(12)}${g.credits}</span></span>
           <div style="display:flex;gap:6px;align-items:center">
             ${g.status === "done" && isImg ? `<button type="button" class="cc-morph-pill sm" data-st-act="animate-img" data-id="${esc(g.id)}" title="Animate in CineForge"><span class="cc-morph-ic">${SVG.wand}</span><span class="cc-morph-lbl">Animate</span></button>` : ""}
             ${g.status === "done" && g.media_url ? `<a class="cc-morph-pill sm" href="${esc(g.media_url)}?download=1" download title="Download render"><span class="cc-morph-ic">${SVG.download}</span><span class="cc-morph-lbl">Save</span></a>` : ""}
@@ -522,7 +527,7 @@
                 <span class="st-play-dot">${SVG.play}</span>
                 <div class="badges">
                   <span class="st-chip">${esc(t.tag)}</span>
-                  <span class="st-chip green">${t.credits} cr</span>
+                  <span class="st-chip green" style="display:inline-flex;align-items:center;gap:4px">${ccCreditIconHtml(12)}${t.credits}</span>
                 </div>
                 <div class="vis-bot" style="display:flex;justify-content:space-between;align-items:center">
                   <span class="st-chip">${esc(t.aspect)}</span>
@@ -634,7 +639,7 @@
 
           <button type="button" class="cc-laser-btn block" data-st-act="gen-cine">
             ${ccAiStarHtml("sm")}
-            <span>Generate Cinema Shot · ${cost} credits</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">Generate Cinema Shot · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
           <small style="text-align:center;color:#7C847B;font-size:11px">100% auto-refund if cancelled or failed. Credits never expire.</small>
         </div>
@@ -709,7 +714,7 @@
 
           <button type="button" class="cc-laser-btn block" data-st-act="gen-prism">
             ${ccAiStarHtml("sm")}
-            <span>Generate Cinema Still · ${cost} credits</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">Generate Cinema Still · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
         </div>
 
@@ -781,7 +786,7 @@
 
           <button type="button" class="cc-laser-btn block" data-st-act="gen-kinetic">
             ${ccAiStarHtml("sm")}
-            <span>Transfer Motion · ${cost} credits</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">Transfer Motion · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
         </div>
 
@@ -842,7 +847,7 @@
           <div><h3>${plan.shots.length}-Shot Drama Sequence</h3><p>Total batch cost: ${plan.total_credits} credits · Edit any shot or animate individually.</p></div>
           <button type="button" class="cc-laser-btn" data-st-act="sb-animate-all">
             ${ccAiStarHtml("sm")}
-            <span>Animate All ${plan.shots.length} Shots · ${plan.total_credits} cr</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">Animate All ${plan.shots.length} Shots · ${ccCreditIconHtml(14)}${plan.total_credits}</span>
           </button>
         </div>
         <div class="st-sb-grid">
@@ -970,7 +975,7 @@
           </div>
           <button type="button" class="cc-laser-btn block" data-st-act="gen-vox">
             ${ccAiStarHtml("sm")}
-            <span>Run VoxSync · ${cost} credits</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">Run VoxSync · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
         </div>
         <div class="st-stage">
@@ -1426,6 +1431,195 @@
     if (e.target.id === "stSbConcept") ST.sb.concept = e.target.value;
   });
 
+  // ================================================================ F7 Spatial Rail & Flyout Engine
+  let f7Bound = false;
+  let f7Timer = null;
+  function getF7Flyout() {
+    let el = document.getElementById("ccRailFlyout");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "ccRailFlyout";
+      el.className = "cc-rail-flyout";
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function buildF7Menu(group) {
+    const S = window.S || {};
+    const v = S.view || "hub";
+    const creators = S.creators || [];
+    const ai = S.status?.ai;
+    const bal = ST.wallet ? Number(ST.wallet.balance) : null;
+    const cr = ccCreditIconHtml(13);
+
+    if (group === "studio") {
+      return {
+        title: "AI Studio", badge: "5 tools",
+        items: [
+          { v: "hub", label: "Studio Hub", desc: "Overview & cinema presets" },
+          { v: "cineforge", label: "CineForge", desc: "AI Cinema Video Studio" },
+          { v: "prism", label: "Prism", desc: "35mm Photoreal Image Studio" },
+          { v: "kinetic", label: "Kinetic", desc: "Motion & camera control" },
+          { v: "storyboard", label: "Storyboard", desc: "6-Shot Short Drama" }
+        ],
+        cta: { v: "cineforge", label: "+ New Cinema Video", right: `${cr}30` }
+      };
+    }
+    if (group === "clipstrike") {
+      const crItems = creators.slice(0, 6).map(c => ({
+        v: "c:" + c.id,
+        label: c.name,
+        desc: c.live_job ? "Recording live now" : "LivePulse Creator",
+        live: !!c.live_job
+      }));
+      return {
+        title: "ClipStrike", badge: creators.length ? `${creators.length} creators` : "Clipper",
+        items: [
+          { v: "overview", label: "Create & Clips", desc: "Standalone AI Viral Clipper" },
+          { v: "library", label: "All Videos", desc: "Uploads & generated clips" },
+          ...crItems
+        ],
+        cta: { act: "newcreator", label: "+ New Creator", right: "" }
+      };
+    }
+    if (group === "ghosterase") {
+      return {
+        title: "Pro Tools", badge: "NLE",
+        items: [
+          { v: "textremove", label: "GhostErase", desc: "ProPainter NLE Text Remover" },
+          { v: "voxsync", label: "VoxSync", desc: "AI Voiceover & Lipsync" }
+        ],
+        cta: { v: "textremove", label: "+ Open GhostErase", right: "GPU" }
+      };
+    }
+    if (group === "vault") {
+      return {
+        title: "Vault & Assets", badge: "Library",
+        items: [
+          { v: "cast", label: "Cast Vault", desc: "@Kai, @Aria & reusable sets" },
+          { v: "studiolib", label: "Studio Library", desc: "All renders & exports" }
+        ],
+        cta: { v: "cast", label: "+ Add Identity", right: "" }
+      };
+    }
+    return {
+      title: "Workspace", badge: ai?.ready ? (ai.provider || "Ready") : "Setup",
+      items: [
+        { v: "settings", label: "Settings", desc: "AI keys, apps & storage" },
+        { v: "usage", label: "AI Usage", desc: `${(ai?.today_calls || 0).toLocaleString()} calls today` },
+        { act: "bell", label: "Notifications", desc: S.status?.unread ? `${S.status.unread} unread alerts` : "All caught up" },
+        { act: "tour", label: "Guided Tour", desc: "5-step Studio walkthrough" }
+      ],
+      cta: { act: "open-credits", label: "Credits & Plans", right: bal !== null ? `${cr}${bal.toLocaleString()}` : `${cr}` }
+    };
+  }
+
+  function showF7Flyout(btn) {
+    clearTimeout(f7Timer);
+    const group = btn.dataset.f7;
+    if (!group) return;
+    const fly = getF7Flyout();
+    const m = buildF7Menu(group);
+    const curV = window.S?.view || "hub";
+    fly.innerHTML = `
+      <div class="cc-fly-head"><span>${esc(m.title)}</span><span class="cc-fly-badge">${esc(m.badge)}</span></div>
+      <div class="cc-fly-list">
+        ${m.items.map(it => {
+          const on = it.v && it.v === curV;
+          const attr = it.v ? `data-f7-go="${esc(it.v)}"` : `data-f7-act="${esc(it.act)}"`;
+          return `<button type="button" class="cc-fly-item ${on ? "on" : ""}" ${attr}>
+            <div>${esc(it.label)}<small>${esc(it.desc)}</small></div>
+            ${it.live ? `<span style="width:7px;height:7px;border-radius:50%;background:#F43F5E;box-shadow:0 0 8px #F43F5E;flex-shrink:0"></span>` : ""}
+          </button>`;
+        }).join("")}
+      </div>
+      ${m.cta ? `<button type="button" class="cc-fly-cta" ${m.cta.v ? `data-f7-go="${esc(m.cta.v)}"` : `data-f7-act="${esc(m.cta.act)}"`}>
+        <span>${esc(m.cta.label)}</span>
+        ${m.cta.right ? `<span style="display:inline-flex;align-items:center;gap:4px">${m.cta.right}</span>` : ""}
+      </button>` : ""}
+    `;
+    const r = btn.getBoundingClientRect();
+    const idealTop = Math.max(14, Math.min(window.innerHeight - 340, r.top - 24));
+    fly.style.top = `${idealTop}px`;
+    fly.classList.add("open");
+  }
+
+  function closeF7Flyout(delay = 190) {
+    clearTimeout(f7Timer);
+    f7Timer = setTimeout(() => {
+      document.getElementById("ccRailFlyout")?.classList.remove("open");
+    }, delay);
+  }
+
+  function initF7Rail() {
+    if (f7Bound) return;
+    f7Bound = true;
+
+    document.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      const rBtn = e.target.closest?.(".cc-rail-btn");
+      if (rBtn) {
+        const r = rBtn.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.26;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.26;
+        rBtn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      }
+      const fi = e.target.closest?.(".cc-fly-item");
+      if (fi) {
+        const r = fi.getBoundingClientRect();
+        fi.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+        fi.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+      }
+    }, { passive: true });
+
+    document.addEventListener("pointerover", e => {
+      const rBtn = e.target.closest?.(".cc-rail-btn[data-f7]");
+      if (rBtn) { showF7Flyout(rBtn); return; }
+      if (e.target.closest?.("#ccRailFlyout")) clearTimeout(f7Timer);
+    });
+
+    document.addEventListener("pointerout", e => {
+      const rBtn = e.target.closest?.(".cc-rail-btn[data-f7]");
+      if (rBtn && !rBtn.contains(e.relatedTarget)) {
+        rBtn.style.transform = "";
+        if (!e.relatedTarget?.closest?.("#ccRailFlyout") && !e.relatedTarget?.closest?.(".cc-rail-btn[data-f7]")) {
+          closeF7Flyout(200);
+        }
+      }
+      const fly = e.target.closest?.("#ccRailFlyout");
+      if (fly && !fly.contains(e.relatedTarget) && !e.relatedTarget?.closest?.(".cc-rail-btn[data-f7]")) {
+        closeF7Flyout(180);
+      }
+    });
+
+    document.addEventListener("click", e => {
+      const rBtn = e.target.closest?.(".cc-rail-btn[data-f7]");
+      if (rBtn) {
+        showF7Flyout(rBtn);
+        return;
+      }
+      const goBtn = e.target.closest?.("[data-f7-go]");
+      if (goBtn) {
+        const v = goBtn.dataset.f7Go;
+        closeF7Flyout(0);
+        if (window.go) window.go(v);
+        return;
+      }
+      const actBtn = e.target.closest?.("[data-f7-act]");
+      if (actBtn) {
+        const a = actBtn.dataset.f7Act;
+        closeF7Flyout(0);
+        if (a === "open-credits") return openCreditsModal();
+        if (a === "tour") return startStudioTour();
+        const proxy = document.querySelector(`[data-act="${a}"]`);
+        if (proxy) proxy.click();
+      }
+    });
+  }
+
+  initF7Rail();
+
   window.ClipawStudio = {
     VIEWS: STUDIO_VIEWS,
     render: renderStudioView,
@@ -1433,7 +1627,9 @@
     openCreditsModal,
     startStudioTour,
     initCCMotion,
+    initF7Rail,
     aiStarHtml: ccAiStarHtml,
+    creditIconHtml: ccCreditIconHtml,
     thinkPillHtml: ccThinkPillHtml,
     skeletonCardHtml: ccSkeletonCardHtml,
     getBalance: () => (ST.wallet ? Number(ST.wallet.balance) : null),

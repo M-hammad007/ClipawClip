@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=8">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=9">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -1083,6 +1083,7 @@ dialog[open]{animation:fadein .16s ease}
 <body>
 <div class="app" id="app">
   <aside class="side" aria-label="Sidebar">
+    <div class="cc-f7-rail" id="f7Rail" aria-label="Workspace rail"></div>
     <div class="side-head"><img class="logo" src="/brand/logo-light.svg?v=6" alt="clipawclip"><img class="mark" src="/brand/favicon.svg?v=6" alt="clipawclip">
       <button class="icon-btn collapse" data-act="collapse" id="collapseBtn" aria-label="Collapse sidebar"></button></div>
     <nav class="nav" id="nav" aria-label="Main"></nav>
@@ -1109,7 +1110,7 @@ dialog[open]{animation:fadein .16s ease}
 <div class="st-tools-drawer" id="stToolsDrawer" hidden></div>
 
 <script src="/assets/gradient-ascii.js"></script>
-<script src="/assets/studio-ui.js?v=3"></script>
+<script src="/assets/studio-ui.js?v=4"></script>
 <script>
 /* ============================================================ helpers */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1553,8 +1554,34 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   const c = creator();
   const recording = S.creators.filter(x => x.live_job).length;
   const bal = window.ClipawStudio?.getBalance?.();
-  const studioBarAct = `<button type="button" class="st-btn" style="padding:6px 11px;font-size:12px" data-st-act="tour">Tour</button>
-    <button type="button" class="st-cred-pill" data-st-act="open-credits" title="Honest Rollover Credits &amp; API Providers"><span class="dot"></span><b data-st-balance>${bal !== null && bal !== undefined ? bal.toLocaleString() : "..."}</b><span>credits</span></button>`;
+  const crIc = window.ccCreditIconHtml ? window.ccCreditIconHtml(14) : "";
+  const f7El = $("#f7Rail");
+  if (f7El) {
+    const v = S.view || "hub";
+    const grp = ["hub", "cineforge", "prism", "kinetic", "storyboard"].includes(v) ? "studio"
+      : (v === "overview" || v === "library" || v.startsWith("c:")) ? "clipstrike"
+      : (v === "textremove" || v === "voxsync") ? "ghosterase"
+      : (v === "cast" || v === "studiolib") ? "vault" : "settings";
+    const hasLive = S.creators.some(x => x.live_job);
+    const hasUnread = !!S.status.unread;
+    f7El.innerHTML = `
+      <button type="button" class="cc-f7-logo" data-act="go" data-v="hub" title="ClipawClip Studio Hub">
+        <img src="/brand/favicon.svg?v=6" alt="ClipawClip">
+      </button>
+      <div class="cc-spatial-dock">
+        <button type="button" class="cc-rail-btn ${grp === "studio" ? "laser-on" : ""}" data-f7="studio" title="AI Studio" aria-label="AI Studio">${ic("video")}</button>
+        <button type="button" class="cc-rail-btn ${grp === "clipstrike" ? "laser-on" : ""}" data-f7="clipstrike" title="ClipStrike" aria-label="ClipStrike">${ic("scissors")}${hasLive ? `<span class="cc-rail-dot"></span>` : ""}</button>
+        <button type="button" class="cc-rail-btn ${grp === "ghosterase" ? "laser-on" : ""}" data-f7="ghosterase" title="GhostErase &amp; VoxSync" aria-label="GhostErase">${ic("eraser")}</button>
+        <button type="button" class="cc-rail-btn ${grp === "vault" ? "laser-on" : ""}" data-f7="vault" title="Vault &amp; Library" aria-label="Vault">${ic("folder")}</button>
+        <button type="button" class="cc-rail-btn ${grp === "settings" ? "laser-on" : ""}" data-f7="settings" title="Workspace &amp; Settings" aria-label="Settings">${ic("cog")}${hasUnread ? `<span class="cc-rail-dot"></span>` : ""}</button>
+      </div>
+      <button type="button" class="cc-rail-credit" data-st-act="open-credits" title="Honest Rollover Credits &amp; Plans">
+        ${crIc}<span data-st-balance>${bal !== null && bal !== undefined ? bal.toLocaleString() : "..."}</span>
+      </button>
+    `;
+  }
+  const studioBarAct = `<button type="button" class="cc-mag-btn sm" data-st-act="tour">Tour</button>
+    <button type="button" class="st-cred-pill" data-st-act="open-credits" title="Honest Rollover Credits &amp; API Providers">${crIc}<b data-st-balance>${bal !== null && bal !== undefined ? bal.toLocaleString() : "..."}</b></button>`;
   let title = {
     hub: "Studio Hub", cineforge: "CineForge", prism: "Prism", kinetic: "Kinetic",
     storyboard: "Storyboard", cast: "Cast Vault", studiolib: "Studio Library", voxsync: "VoxSync",
