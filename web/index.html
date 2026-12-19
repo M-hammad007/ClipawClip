@@ -5239,6 +5239,12 @@ function syncTrOverlay() {
 function renderTrBoxes() {
   const ov = $("#trOverlay");
   if (!ov) return;
+  if (TR.viewKind === "output") {
+    ov.innerHTML = "";
+    ov.style.pointerEvents = "none";
+    return;
+  }
+  ov.style.pointerEvents = "";
   const vid = $("#trVid");
   const t = vid ? (vid.currentTime || 0) : 0;
   ov.innerHTML = TR.boxes.map(b => {
