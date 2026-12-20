@@ -18,6 +18,57 @@
     sb: { concept: "", style: "thriller", scenes: 6, selectedCast: ["@Kai", "@Aria"], plan: null, planning: false },
     libFilter: "all",
     billing: "annual",
+    omni: { mode: "video", model: "kling-2.6-pro", aspect: "16:9", duration: 5, prompt: "", pop: "", search: "" },
+  };
+
+  const OMNI_MODES = {
+    video: {
+      label: "Video", cta: "Generate Video", ph: "Describe a cinema shot, camera movement, lighting, or @Character...",
+      hints: ["@Kai", "@Aria", "#Dolly In", "#Orbit 360", "35mm anamorphic rain"],
+      ratios: [["16:9", 16, 9], ["9:16", 9, 16], ["1:1", 12, 12], ["21:9", 18, 8]],
+      models: [
+        { id: "kling-2.6-pro", name: "Kling 2.6 Pro", sub: "5s-10s · 1080p Cinema", credits: 20, badge: "TOP", btype: "coral" },
+        { id: "veo-3.1", name: "Google Veo 3.1", sub: "5s-8s · Native Audio + 4K", credits: 32, badge: "4K", btype: "cyan" },
+        { id: "wan-2.5", name: "Wan 2.5", sub: "5s · Fast Stylized Motion", credits: 14, badge: "NEW", btype: "lime" },
+        { id: "hailuo-02", name: "MiniMax Hailuo 02", sub: "5s · Expressive Drama", credits: 12, badge: "FAST", btype: "cyan" }
+      ]
+    },
+    image: {
+      label: "Image", cta: "Generate Image", ph: "Describe a 35mm photoreal still, lens, mood, or @Character...",
+      hints: ["@Kai", "@Aria", "Kodak Portra 400", "85mm f/1.4", "Neo-noir rim light"],
+      ratios: [["3:4", 10, 14], ["16:9", 16, 9], ["9:16", 9, 16], ["1:1", 12, 12], ["4:5", 11, 14]],
+      models: [
+        { id: "flux-pro-1.1", name: "FLUX Pro 1.1", sub: "Photoreal 35mm Stills", credits: 4, badge: "TOP", btype: "coral" },
+        { id: "nano-banana", name: "Nano Banana", sub: "Ultra-fast Character Stills", credits: 4, badge: "NEW", btype: "lime" },
+        { id: "gpt-image", name: "GPT Image 1", sub: "Precision Text & Layout", credits: 6, badge: "HD", btype: "cyan" }
+      ]
+    },
+    motion: {
+      label: "Motion", cta: "Transfer Motion", ph: "Describe the dance choreography, gesture, or camera path to transfer...",
+      hints: ["Whip pan transition", "Handheld tracking", "Bullet-time orbit", "@Kai"],
+      ratios: [["9:16", 9, 16], ["16:9", 16, 9], ["1:1", 12, 12]],
+      models: [
+        { id: "kling-motion", name: "Kling Motion Control", sub: "Full-body & Camera Path", credits: 18, badge: "TOP", btype: "coral" }
+      ]
+    },
+    clip: {
+      label: "Clip Link", cta: "Make Clips", ph: "Paste a YouTube, Twitch, or Kick video link to cut viral vertical shorts...",
+      hints: ["YouTube VOD", "Twitch Stream", "Kick Replay"],
+      ratios: [["9:16", 9, 16], ["1:1", 12, 12]],
+      models: [
+        { id: "clip-auto", name: "Balanced (Auto)", sub: "AI Viral Hook Detection", credits: 0, badge: "FREE", btype: "lime" },
+        { id: "clip-viral", name: "Viral Trendsetter", sub: "Maximum Retention Hooks", credits: 0, badge: "TOP", btype: "coral" },
+        { id: "clip-shock", name: "Shocking Reactions", sub: "Hype Spikes & Clutches", credits: 0, badge: "PRO", btype: "cyan" }
+      ]
+    },
+    erase: {
+      label: "Text Remove", cta: "Open GhostErase", ph: "Click Open GhostErase to drop a video and erase subtitles, dots, emojis & watermarks...",
+      hints: ["Subtitles", "TikTok Watermark", "Chinese Captions"],
+      ratios: [["Original", 14, 10]],
+      models: [
+        { id: "propainter-gpu", name: "ProPainter Local GPU", sub: "480p FP16 + NPU OCR", credits: 0, badge: "GPU", btype: "cyan" }
+      ]
+    }
   };
 
   const CAM_THUMBS = {
@@ -47,7 +98,7 @@
     download: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5v9"/><path d="m6.5 9.5 3.5 3.5 3.5-3.5"/><path d="M4 15.5h12"/></svg>`,
     trash: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6h11"/><path d="M7.5 6V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V6"/><path d="M6 6l.8 9.5a1.2 1.2 0 0 0 1.2 1h4a1.2 1.2 0 0 0 1.2-1L14 6"/></svg>`,
     check: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px;vertical-align:-2px"><path d="m3.5 8.5 3 3 6-6.5"/></svg>`,
-    star4: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="ccStarGrad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#C8FFAE"/><stop offset="100%" stop-color="#55D927"/></linearGradient></defs><path d="M12 1.8C12.75 7.45 16.55 11.25 22.2 12C16.55 12.75 12.75 16.55 12 22.2C11.25 16.55 7.45 12.75 1.8 12C7.45 11.25 11.25 7.45 12 1.8Z" fill="url(#ccStarGrad)"/></svg>`,
+    star4: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="ccStarGrad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#C8FFAE"/><stop offset="100%" stop-color="#C8FF00"/></linearGradient></defs><path d="M12 1.8C12.75 7.45 16.55 11.25 22.2 12C16.55 12.75 12.75 16.55 12 22.2C11.25 16.55 7.45 12.75 1.8 12C7.45 11.25 11.25 7.45 12 1.8Z" fill="url(#ccStarGrad)"/></svg>`,
   };
 
   function ccAiStarHtml(size = "sm") {
@@ -465,37 +516,127 @@
   function hubHtml() {
     const tpls = ST.catalog?.templates || [];
     const recent = ST.gens.slice(0, 4);
+    const om = ST.omni;
+    const cfg = OMNI_MODES[om.mode] || OMNI_MODES.video;
+    const activeMod = cfg.models.find(m => m.id === om.model) || cfg.models[0];
+    const cost = activeMod ? activeMod.credits : 0;
+    const q = (om.search || "").trim().toLowerCase();
+    const filteredMods = q ? cfg.models.filter(m => (m.name + " " + m.sub).toLowerCase().includes(q)) : cfg.models;
+    const curRatio = cfg.ratios.find(r => r[0] === om.aspect) || cfg.ratios[0];
+    const chev = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+    const modelPopHtml = om.pop === "model" ? `
+      <div class="omni-pop" data-omni-pop>
+        <input class="omni-pop-search" type="search" data-omni-search value="${esc(om.search)}" placeholder="Search models..." autofocus>
+        <div class="omni-pop-list">
+          ${filteredMods.map(m => `
+            <button type="button" class="omni-pop-item ${m.id === activeMod.id ? "on" : ""}" data-omni-act="set-model" data-val="${esc(m.id)}">
+              <div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <b>${esc(m.name)}</b>
+                  <span class="cc-tag-${m.btype}">${esc(m.badge)}</span>
+                </div>
+                <small>${esc(m.sub)}</small>
+              </div>
+              <span style="display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:12px;color:${m.credits > 0 ? "#E2FF70" : "#7DD3FC"}">
+                ${m.credits > 0 ? `${ccCreditIconHtml(12)}${m.credits}` : "Free"}
+              </span>
+            </button>`).join("")}
+        </div>
+      </div>` : "";
+
+    const ratioPopHtml = om.pop === "ratio" ? `
+      <div class="omni-pop ratio-pop" data-omni-pop style="left:140px">
+        <div style="font-size:11px;font-weight:700;color:#7C848E;padding:2px 6px 4px;text-transform:uppercase;letter-spacing:.06em">Output Size</div>
+        <div class="omni-pop-list">
+          ${cfg.ratios.map(([lbl, rw, rh]) => `
+            <button type="button" class="omni-pop-item ${lbl === curRatio[0] ? "on" : ""}" data-omni-act="set-ratio" data-val="${esc(lbl)}">
+              <span style="display:inline-flex;align-items:center;gap:10px">
+                <span style="display:inline-block;width:${rw}px;height:${rh}px;border:1.6px solid currentColor;border-radius:3px"></span>
+                <b>${esc(lbl)}</b>
+              </span>
+              ${lbl === curRatio[0] ? `<span style="color:#E2FF70">${SVG.check}</span>` : ""}
+            </button>`).join("")}
+        </div>
+      </div>` : "";
 
     return `<div class="st-wrap" style="gap:28px">
-      <section class="cc-hub-hero">
-        <div class="st-eyebrow" style="width:fit-content">${ccAiStarHtml("sm")}<span>ClipawClip Creative Studio</span></div>
-        <h2>Direct cinema. Cut viral clips.</h2>
-        <p>Multi-model video, 35mm stills, motion transfer, and ProPainter NLE in one calm dark workspace.</p>
-        <div class="st-hero-actions" style="margin-top:4px">
-          <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
-            <span class="cc-glide-label">Launch CineForge</span>
-            <span class="cc-glide-orb">${SVG.arrow}</span>
-          </button>
-          <button type="button" class="cc-mag-btn" data-act="go" data-v="overview">Open ClipStrike</button>
+      <section class="omni-stage">
+        <div class="omni-bg-clip" aria-hidden="true">
+          <div class="omni-orb-a"></div>
+          <div class="omni-orb-b"></div>
+        </div>
+        <div class="omni-inner">
+          <div class="omni-head">
+            <h2>What are you creating today?</h2>
+            <p>Prompt cinema video, 35mm stills, motion transfers, viral clips, or clean text from one box.</p>
+          </div>
+
+          <div class="cc-seg" role="tablist">
+            ${Object.entries(OMNI_MODES).map(([k, m]) =>
+              `<button type="button" class="${om.mode === k ? "on" : ""}" data-omni-act="set-mode" data-val="${k}">${esc(m.label)}</button>`
+            ).join("")}
+          </div>
+
+          <div class="omni-box">
+            <textarea class="omni-ta" id="omniPrompt" rows="2" placeholder="${esc(cfg.ph)}">${esc(om.prompt)}</textarea>
+            <div class="omni-hints">
+              ${cfg.hints.map(h => `<button type="button" class="omni-hint-chip" data-omni-act="insert-hint" data-val="${esc(h)}">${esc(h)}</button>`).join("")}
+            </div>
+            <div class="omni-foot">
+              <div class="omni-controls">
+                <button type="button" class="omni-pill-btn" data-omni-act="toggle-pop" data-val="model">
+                  <span>${esc(activeMod.name)}</span>
+                  <span class="cc-tag-${activeMod.btype}">${esc(activeMod.badge)}</span>
+                  ${chev}
+                </button>
+                <button type="button" class="omni-pill-btn" data-omni-act="toggle-pop" data-val="ratio">
+                  <span style="display:inline-block;width:${curRatio[1]}px;height:${curRatio[2]}px;border:1.5px solid currentColor;border-radius:2px"></span>
+                  <span>${esc(curRatio[0])}</span>
+                  ${chev}
+                </button>
+                ${modelPopHtml}
+                ${ratioPopHtml}
+              </div>
+              <button type="button" class="cc-laser-btn sm" data-omni-act="launch">
+                ${ccAiStarHtml("sm")}
+                <span style="display:inline-flex;align-items:center;gap:5px">
+                  ${esc(cfg.cta)} · ${cost > 0 ? `${ccCreditIconHtml(13)}${cost}` : `<span style="color:#7DD3FC">Free</span>`}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="cc-hub-strip">
-        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="cineforge">
-          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
-          <div><b>CineForge</b><small>Kling, Veo &amp; 12 motions</small></div>
+      <section class="omni-tool-grid">
+        <button type="button" class="omni-tool-card" data-act="go" data-v="cineforge">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
+            <span class="cc-tag-coral">TOP</span>
+          </div>
+          <div><b>CineForge Video</b><small>Kling 2.6, Veo 3.1 &amp; 12 camera paths</small></div>
         </button>
-        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="prism">
-          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
-          <div><b>Prism Stills</b><small>35mm cinema stills</small></div>
+        <button type="button" class="omni-tool-card" data-act="go" data-v="prism">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            <span class="cc-tag-cyan">4K</span>
+          </div>
+          <div><b>Prism Stills</b><small>35mm cinema stills with FLUX Pro</small></div>
         </button>
-        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="kinetic">
-          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-          <div><b>Kinetic</b><small>Motion &amp; camera control</small></div>
+        <button type="button" class="omni-tool-card" data-act="go" data-v="overview">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/></svg></span>
+            <span class="cc-tag-lime">FREE</span>
+          </div>
+          <div><b>ClipStrike</b><small>AI viral short clipper &amp; auto-post</small></div>
         </button>
-        <button type="button" class="cc-tool-pill-card" data-act="go" data-v="textremove">
-          <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg></span>
-          <div><b>GhostErase</b><small>ProPainter text remover</small></div>
+        <button type="button" class="omni-tool-card" data-act="go" data-v="textremove">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg></span>
+            <span class="cc-tag-cyan">GPU NLE</span>
+          </div>
+          <div><b>GhostErase</b><small>ProPainter timeline text remover</small></div>
         </button>
       </section>
 
@@ -505,7 +646,7 @@
         </div>
         <div class="st-tpl-grid">
           ${tpls.map(t => `
-            <article class="st-tpl cc-tilt-card" data-cam="${esc(t.camera)}">
+            <article class="st-tpl" data-cam="${esc(t.camera)}">
               <div class="st-tpl-vis">
                 <img class="st-bg" src="${esc(t.thumb || "/assets/demos/hero_cinema.png")}" alt="${esc(t.title)}" loading="lazy">
                 <span class="st-play-dot">${SVG.play}</span>
@@ -562,7 +703,7 @@
       <div class="st-studio">
         <div class="st-panel">
           <div class="st-field">
-            <label><span>Video Model</span><span style="color:#98F76B">${esc(modelById(st.model).eta || "~35s")}</span></label>
+            <label><span>Video Model</span><span style="color:#E2FF70">${esc(modelById(st.model).eta || "~35s")}</span></label>
             <div class="st-models">
               ${models.map(m => `
                 <button type="button" class="st-model-card ${st.model === m.id ? "on" : ""}" data-st-set="cine.model" data-val="${esc(m.id)}">
@@ -579,7 +720,7 @@
           </div>
 
           <div class="st-field">
-            <label><span>Camera Motion Preset (hover to preview)</span><span style="color:#98F76B">${esc(st.camera.replace("_", " "))}</span></label>
+            <label><span>Camera Motion Preset (hover to preview)</span><span style="color:#E2FF70">${esc(st.camera.replace("_", " "))}</span></label>
             <div class="st-cams">
               ${cams.map(c => `
                 <button type="button" class="st-cam ${st.camera === c.id ? "on" : ""}" data-cam-fx="${esc(c.id)}" data-st-set="cine.camera" data-val="${esc(c.id)}" title="${esc(c.desc)}">
@@ -637,7 +778,7 @@
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
                  <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
-                 <b style="font-family:'Space Grotesk',sans-serif;font-size:17px;color:#F5F7F4">Your cinema canvas is ready</b>
+                 <b style="font-family:'Archivo',sans-serif;font-size:17px;color:#F5F7F4">Your cinema canvas is ready</b>
                  <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Try a prompt on the left or remix a featured camera preset from Studio Hub.</p>
                  <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="cine">Fill Sample Cinema Prompt</button>
                </div>`}
@@ -710,7 +851,7 @@
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
                  <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
-                 <b style="font-family:'Space Grotesk',sans-serif;font-size:17px;color:#F5F7F4">Generate photoreal cinema stills</b>
+                 <b style="font-family:'Archivo',sans-serif;font-size:17px;color:#F5F7F4">Generate photoreal cinema stills</b>
                  <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Build character keyframes first, then animate them with 1 click.</p>
                  <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="prism">Fill Sample Still Prompt</button>
                </div>`}
@@ -782,7 +923,7 @@
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
                  <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
-                 <b style="font-family:'Space Grotesk',sans-serif;font-size:17px;color:#F5F7F4">Ready for motion transfer</b>
+                 <b style="font-family:'Archivo',sans-serif;font-size:17px;color:#F5F7F4">Ready for motion transfer</b>
                  <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Load a sample streetwear choreography prompt to test Kinetic right away.</p>
                  <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="kinetic">Fill Sample Motion Prompt</button>
                </div>`}
@@ -925,7 +1066,7 @@
         ? `<div class="st-gen-grid">${list.map(genCardHtml).join("")}</div>`
         : `<div class="st-panel" style="text-align:center;padding:48px 20px;align-items:center">
              ${ccAiStarHtml("lg")}
-             <b style="font-family:'Space Grotesk',sans-serif;font-size:16px;color:#F5F7F4">No studio renders yet</b>
+             <b style="font-family:'Archivo',sans-serif;font-size:16px;color:#F5F7F4">No studio renders yet</b>
              <p style="font-size:13px;color:#8A9289;margin:0 0 8px">Create your first video in CineForge or still in Prism to populate your library.</p>
              <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
                <span class="cc-glide-label">Open CineForge</span>
@@ -1011,7 +1152,8 @@
             </div>
             <div class="pr-cred-line">${ccCreditIconHtml(14)}<span>${p.credits_mo.toLocaleString()} / mo rollover</span></div>
             <button type="button" class="pr-cta" data-st-act="buy-plan" data-id="${esc(p.id)}">
-              ${current ? "Current Plan" : `Choose ${esc(p.name)}`}
+              <span>${current ? "Current Plan" : `Choose ${esc(p.name)}`}</span>
+              ${featured && annual && !current ? `<span class="pr-cta-save">-25%</span>` : ""}
             </button>
             <ul class="pr-feats">
               ${(p.perks || []).slice(0, 5).map(x => `<li>${chk}<span>${esc(x)}</span></li>`).join("")}
@@ -1037,7 +1179,7 @@
               <div style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px">${ccCreditIconHtml(15)}${esc(pk.label)}</div>
               <div style="font-size:12px;color:#8E978D;margin-top:3px">${esc(pk.tag)}</div>
             </div>
-            <span style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:#98F76B">$${pk.price}</span>
+            <span style="font-family:'Archivo',sans-serif;font-size:18px;font-weight:700;color:#E2FF70">$${pk.price}</span>
           </button>`).join("")}
         </div>
       </section>
@@ -1052,7 +1194,7 @@
           ${provs.map(pr => `
             <div style="display:flex;gap:8px;align-items:center;padding:12px;border:1px solid rgba(255,255,255,0.08);border-radius:14px;background:rgba(12,16,12,0.72)">
               <div style="flex:1;min-width:0">
-                <b style="font-size:12.5px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#98F76B;font-size:10.5px">${SVG.check} ${esc(pr.masked)}</span>` : `<span style="color:#768076;font-size:10.5px">Preview mode</span>`}
+                <b style="font-size:12.5px;color:#F5F7F4">${esc(pr.name)}</b> ${pr.connected ? `<span style="color:#E2FF70;font-size:10.5px">${SVG.check} ${esc(pr.masked)}</span>` : `<span style="color:#768076;font-size:10.5px">Preview mode</span>`}
                 <input class="st-input" style="margin-top:6px;padding:7px 10px;font-size:12px" type="password" placeholder="Paste ${esc(pr.name)} API key..." data-prov-inp="${esc(pr.id)}">
               </div>
               <button type="button" class="cc-mag-btn sm" data-st-act="save-prov" data-id="${esc(pr.id)}">Save</button>
@@ -1069,7 +1211,7 @@
           ${w.ledger.slice(0, 10).map(e => `
             <div style="display:flex;justify-content:space-between;font-size:12px;color:#A1A7A0;padding:7px 12px;background:rgba(12,16,12,0.72);border-radius:10px">
               <span>${esc(e.reason)}</span>
-              <b style="color:${e.delta >= 0 ? "#98F76B" : "#FCA5A5"}">${e.delta >= 0 ? "+" : ""}${e.delta}</b>
+              <b style="color:${e.delta >= 0 ? "#E2FF70" : "#FCA5A5"}">${e.delta >= 0 ? "+" : ""}${e.delta}</b>
             </div>`).join("")}
         </div>
       </details>` : ""}
@@ -1207,6 +1349,76 @@
     }
 
     if (ST.toolsOpen && !e.target.closest("#stToolsDrawer")) closeToolsDrawer();
+    if (ST.omni.pop && !e.target.closest("[data-omni-pop]") && !e.target.closest("[data-omni-act='toggle-pop']")) {
+      ST.omni.pop = "";
+      if (window.S?.view === "hub") renderStudioView("hub");
+    }
+
+    const omniEl = e.target.closest("[data-omni-act]");
+    if (omniEl) {
+      const oa = omniEl.dataset.omniAct;
+      const ov = omniEl.dataset.val || "";
+      const ta = document.getElementById("omniPrompt");
+      if (ta) ST.omni.prompt = ta.value;
+      if (oa === "set-mode") {
+        const cfg = OMNI_MODES[ov] || OMNI_MODES.video;
+        ST.omni.mode = ov;
+        ST.omni.model = cfg.models[0].id;
+        ST.omni.aspect = cfg.ratios[0][0];
+        ST.omni.pop = "";
+        ST.omni.search = "";
+        return renderStudioView("hub");
+      }
+      if (oa === "toggle-pop") {
+        closeF7Flyout(0);
+        ST.omni.pop = ST.omni.pop === ov ? "" : ov;
+        ST.omni.search = "";
+        return renderStudioView("hub");
+      }
+      if (oa === "set-model") {
+        ST.omni.model = ov;
+        ST.omni.pop = "";
+        return renderStudioView("hub");
+      }
+      if (oa === "set-ratio") {
+        ST.omni.aspect = ov;
+        ST.omni.pop = "";
+        return renderStudioView("hub");
+      }
+      if (oa === "insert-hint") {
+        ST.omni.prompt = ST.omni.prompt ? `${ST.omni.prompt.trim()} ${ov}` : ov;
+        return renderStudioView("hub");
+      }
+      if (oa === "launch") {
+        const m = ST.omni.mode;
+        const text = (ST.omni.prompt || "").trim();
+        ST.omni.pop = "";
+        if (m === "video") {
+          Object.assign(ST.cine, { model: ST.omni.model, aspect: ST.omni.aspect, prompt: text || ST.cine.prompt });
+          return window.go?.("cineforge");
+        }
+        if (m === "image") {
+          Object.assign(ST.prism, { model: ST.omni.model, aspect: ST.omni.aspect, prompt: text || ST.prism.prompt });
+          return window.go?.("prism");
+        }
+        if (m === "motion") {
+          Object.assign(ST.kinetic, { model: ST.omni.model, aspect: ST.omni.aspect, prompt: text || ST.kinetic.prompt });
+          return window.go?.("kinetic");
+        }
+        if (m === "clip") {
+          window.go?.("overview");
+          if (text) {
+            setTimeout(() => {
+              const u = document.getElementById("url");
+              if (u) { u.value = text; u.dispatchEvent(new Event("input", { bubbles: true })); u.focus(); }
+            }, 120);
+          }
+          return;
+        }
+        if (m === "erase") return window.go?.("textremove");
+      }
+      return;
+    }
 
     const setEl = e.target.closest("[data-st-set]");
     if (setEl) {
@@ -1425,6 +1637,16 @@
 
   // Persist textarea edits live
   document.addEventListener("input", e => {
+    if (e.target.matches?.("[data-omni-search]")) {
+      ST.omni.search = e.target.value;
+      renderStudioView("hub");
+      setTimeout(() => {
+        const inp = document.querySelector("[data-omni-search]");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }, 0);
+      return;
+    }
+    if (e.target.id === "omniPrompt") ST.omni.prompt = e.target.value;
     if (e.target.id === "stCinePrompt") ST.cine.prompt = e.target.value;
     if (e.target.id === "stPrismPrompt") ST.prism.prompt = e.target.value;
     if (e.target.id === "stKineticPrompt") ST.kinetic.prompt = e.target.value;

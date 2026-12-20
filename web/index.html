@@ -11,35 +11,35 @@
 <link rel="apple-touch-icon" sizes="256x256" href="/brand/favicon-256.png?v=6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/studio-ui.css?v=12">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/studio-ui.css?v=14">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
 :root{
-  /* HIGGSFIELD-INSPIRED DARK CREATIVE STUDIO SYSTEM */
-  --background:#090A09;--sidebar:#0E100E;--surface:#151715;--surface-elevated:#1D201D;--surface-hover:#252925;--player-bg:#000000;
-  --brand:#55D927;--brand-hover:#75E84A;--brand-pressed:#3DBB1F;--brand-press:#3DBB1F;--brand-emerald:#16A34A;--brand-deep:#0F6B32;
-  --brand-soft:rgba(85,217,39,.12);--brand-line:rgba(85,217,39,.28);--brand-ink:#F5F7F4;
-  --text-primary:#F5F7F4;--text-secondary:#A1A7A0;--text-muted:#707870;--text-inverse:#102414;
-  --border:#303630;--border-subtle:rgba(255,255,255,.08);--border-focus:#55D927;
-  --good:#22C55E;--good-soft:rgba(34,197,94,.15);--bad:#EF4444;--bad-soft:rgba(239,68,68,.15);--warning:#F59E0B;--live:#F43F5E;--recording:#F43F5E;
-  --r-lg:16px;--r:12px;--r-sm:8px;--radius-card:12px;--radius-panel:16px;--radius-input:8px;
-  --bg:#090A09;--frame:#0E100E;--frame-2:#151715;--frame-line:rgba(255,255,255,.08);--frame-text:#F5F7F4;--frame-dim:#A1A7A0;
-  --muted:#151715;--line:#303630;--line-2:rgba(255,255,255,.08);--text:#F5F7F4;--dim:#A1A7A0;--faint:#707870;
+  /* P2 FLAGSHIP DARK CREATIVE STUDIO SYSTEM: OLED #000000 + ACID CHARTREUSE + CORAL + PLATINUM */
+  --background:#000000;--sidebar:#050607;--surface:#0C0D10;--surface-elevated:#14161A;--surface-hover:#1C1F24;--player-bg:#000000;
+  --brand:#C8FF00;--brand-hover:#E2FF70;--brand-pressed:#A3D100;--brand-press:#A3D100;--brand-emerald:#96CC00;--brand-deep:#C8FF00;
+  --brand-soft:rgba(200,255,0,.12);--brand-line:rgba(200,255,0,.32);--brand-ink:#F8FAFC;
+  --text-primary:#F8FAFC;--text-secondary:#9CA3AF;--text-muted:#6B7280;--text-inverse:#050607;
+  --border:rgba(255,255,255,.10);--border-subtle:rgba(255,255,255,.07);--border-focus:#C8FF00;
+  --good:#22C55E;--good-soft:rgba(34,197,94,.15);--bad:#FF4769;--bad-soft:rgba(255,71,105,.15);--warning:#F59E0B;--live:#FF4769;--recording:#FF4769;
+  --r-lg:18px;--r:12px;--r-sm:8px;--radius-card:16px;--radius-panel:20px;--radius-input:10px;
+  --bg:#000000;--frame:#050607;--frame-2:#0C0D10;--frame-line:rgba(255,255,255,.08);--frame-text:#F8FAFC;--frame-dim:#9CA3AF;
+  --muted:#0C0D10;--line:rgba(255,255,255,.10);--line-2:rgba(255,255,255,.07);--text:#F8FAFC;--dim:#9CA3AF;--faint:#6B7280;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--background);color:var(--text-primary);font:14px/1.5 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-h1,h2,h3,h4{font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:-.02em;color:var(--text-primary)}
+h1,h2,h3,h4{font-family:"Archivo","Inter",sans-serif;letter-spacing:-.025em;color:var(--text-primary)}
 h1,h2,h3,h4,p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 svg{width:18px;height:18px;flex:none;fill:currentColor}
 ::selection{background:var(--brand-line)}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#090A09}::-webkit-scrollbar-thumb{background:#252925;border-radius:999px;border:2px solid #090A09}::-webkit-scrollbar-thumb:hover{background:#303630}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#000000}::-webkit-scrollbar-thumb{background:#1F2228;border-radius:999px;border:2px solid #000000}::-webkit-scrollbar-thumb:hover{background:#2F343D}
 
 /* ---------- frame */
 .app{display:grid;grid-template-columns:240px minmax(0,1fr);height:100vh}
@@ -1110,7 +1110,7 @@ dialog[open]{animation:fadein .16s ease}
 <div class="st-tools-drawer" id="stToolsDrawer" hidden></div>
 
 <script src="/assets/gradient-ascii.js"></script>
-<script src="/assets/studio-ui.js?v=5"></script>
+<script src="/assets/studio-ui.js?v=7"></script>
 <script>
 /* ============================================================ helpers */
 const $ = (s, r = document) => r.querySelector(s);
