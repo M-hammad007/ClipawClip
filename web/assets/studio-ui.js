@@ -277,30 +277,9 @@
     return v < lo ? lo : v > hi ? hi : v;
   }
 
-  function syncSeg(seg) {
-    if (!seg || !seg.isConnected) return;
-    let ind = seg.querySelector(":scope > .cc-seg-ind");
-    if (!ind) {
-      ind = document.createElement("span");
-      ind.className = "cc-seg-ind";
-      ind.setAttribute("aria-hidden", "true");
-      seg.prepend(ind);
-    }
-    const active = seg.querySelector(":scope > button.on, :scope > button[aria-selected='true']") || seg.querySelector(":scope > button");
-    if (!active) {
-      ind.style.opacity = "0";
-      return;
-    }
-    const sr = seg.getBoundingClientRect();
-    const ar = active.getBoundingClientRect();
-    const bLeft = parseFloat(getComputedStyle(seg).borderLeftWidth) || 0;
-    const left = ar.left - sr.left - bLeft;
-    const width = ar.width;
-    if (width > 0) {
-      ind.style.width = `${width.toFixed(1)}px`;
-      ind.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
-      ind.style.opacity = "1";
-    }
+  function syncSeg() {
+    // Active pill state is handled purely via CSS (.cc-seg > button.on)
+    // to prevent gliders from resetting to position 0 on view re-renders.
   }
 
   function syncBubbleSlider(wrap) {
@@ -531,23 +510,30 @@
     return (ST.catalog?.motion_library && ST.catalog.motion_library.length) ? ST.catalog.motion_library : FALLBACK_MOTION_LIB;
   }
 
+  let _loadPromise = null;
   async function ensureLoaded(force = false) {
     if (ST.catalog && !force) return;
-    try {
-      const [cat, gens, cast] = await Promise.all([
-        stApi("/api/studio/catalog"),
-        stApi("/api/studio/generations"),
-        stApi("/api/studio/cast"),
-      ]);
-      ST.catalog = cat;
-      ST.wallet = cat.wallet || gens.wallet;
-      ST.gens = gens.items || [];
-      ST.cast = cast.items || [];
-      updateCreditPills();
-      syncPoll();
-    } catch (e) {
-      console.warn("Studio load error:", e);
-    }
+    if (_loadPromise && !force) return _loadPromise;
+    _loadPromise = (async () => {
+      try {
+        const [cat, gens, cast] = await Promise.all([
+          stApi("/api/studio/catalog"),
+          stApi("/api/studio/generations"),
+          stApi("/api/studio/cast"),
+        ]);
+        ST.catalog = cat;
+        ST.wallet = cat.wallet || gens.wallet;
+        ST.gens = gens.items || [];
+        ST.cast = cast.items || [];
+        updateCreditPills();
+        syncPoll();
+      } catch (e) {
+        console.warn("Studio load error:", e);
+      } finally {
+        _loadPromise = null;
+      }
+    })();
+    return _loadPromise;
   }
 
   function updateCreditPills() {

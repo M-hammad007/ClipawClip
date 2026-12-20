@@ -184,9 +184,9 @@
     if (key === "audio") {
       return `
         <div class="hf-mega-cards cols-3">
-          <button type="button" class="hf-mega-card" data-hf-go="voxsync" data-hf-audio="tts"><div class="hf-mega-thumb"><img src="/assets/demos/hero_cinema.png" alt="Text to Speech"><div class="hf-mega-thumb-label">TEXT TO SPEECH</div></div><span class="hf-mc-title">Text to Speech</span></button>
-          <button type="button" class="hf-mega-card" data-hf-go="voxsync" data-hf-audio="voice"><div class="hf-mega-thumb"><img src="/assets/demos/tpl_neon_sprint.png" alt="Voice Change"><div class="hf-mega-thumb-label">VOICE CHANGE</div></div><span class="hf-mc-title">Voice Change</span></button>
-          <button type="button" class="hf-mega-card" data-hf-go="voxsync" data-hf-audio="translate"><div class="hf-mega-thumb"><img src="/assets/demos/tpl_luxury_perfume.png" alt="Translate"><div class="hf-mega-thumb-label">TRANSLATE</div></div><span class="hf-mc-title">Translate</span></button>
+          <button type="button" class="hf-mega-card" data-hf-go="voxsync" data-hf-audio="tts"><div class="hf-mega-thumb"><img src="/assets/demos/studio_audio.jpg" alt="Text to Speech"><div class="hf-mega-thumb-label">TEXT TO SPEECH</div></div><span class="hf-mc-title">Text to Speech</span></button>
+          <button type="button" class="hf-mega-card" data-hf-go="voxsync" data-hf-audio="voice"><div class="hf-mega-thumb"><img src="/assets/demos/cast_aria.png" alt="Voice Change"><div class="hf-mega-thumb-label">VOICE CHANGE</div></div><span class="hf-mc-title">Voice Change</span></button>
+          <button type="button" class="hf-mega-card" data-hf-go="voxsync" data-hf-audio="translate"><div class="hf-mega-thumb"><img src="/assets/demos/studio_editroom.jpg" alt="Translate"><div class="hf-mega-thumb-label">TRANSLATE</div></div><span class="hf-mc-title">Translate</span></button>
         </div>
         <div class="hf-mega-div"></div>
         <div class="hf-mega-col-title">Models</div>
@@ -243,9 +243,9 @@
     if (key === "agentic") {
       return `
         <div class="hf-mega-cards cols-4">
-          <button type="button" class="hf-mega-card" data-hf-go="agentic"><div class="hf-mega-thumb"><img src="/assets/demos/hero_cinema.png" alt="Supercomputer"><div class="hf-mega-thumb-label" style="color:#D4FF00">SUPER<br>COMPUTER</div></div><span class="hf-mc-title">Supercomputer</span></button>
+          <button type="button" class="hf-mega-card" data-hf-go="agentic"><div class="hf-mega-thumb"><img src="/assets/demos/studio_mcp.jpg" alt="Supercomputer"><div class="hf-mega-thumb-label" style="color:#D4FF00">SUPER<br>COMPUTER</div></div><span class="hf-mc-title">Supercomputer</span></button>
           <button type="button" class="hf-mega-card" data-hf-go="storyboard"><div class="hf-mega-thumb"><img src="/assets/demos/tpl_drama_betrayal.png" alt="Short Drama"><div class="hf-mega-thumb-label">SHORT<br>DRAMA</div></div><span class="hf-mc-title">Short Drama</span></button>
-          <button type="button" class="hf-mega-card" data-hf-go="agentic"><div class="hf-mega-thumb"><img src="/assets/demos/tpl_bullet_car.png" alt="GPU"><div class="hf-mega-thumb-label">GPU</div></div><span class="hf-mc-title">GPU</span></button>
+          <button type="button" class="hf-mega-card" data-hf-go="agentic"><div class="hf-mega-thumb"><img src="/assets/demos/studio_editroom.jpg" alt="GPU"><div class="hf-mega-thumb-label">GPU</div></div><span class="hf-mc-title">GPU</span></button>
           <button type="button" class="hf-mega-card" data-hf-go="overview"><div class="hf-mega-thumb"><img src="/assets/demos/tpl_dance_transfer.png" alt="Shorts Studio"><div class="hf-mega-thumb-label">SHORTS</div></div><span class="hf-mc-title">Shorts Studio</span></button>
         </div>
         <div class="hf-mega-div"></div>
@@ -270,15 +270,15 @@
     if (key === "studios") {
       const list = [
         { name: "Cinema Studio", title: "CINEMA STUDIO", v: "cineforge", img: "/assets/demos/hero_cinema.png" },
-        { name: "Anime Studio", title: "ANIME STUDIO", v: "cineforge", img: "/assets/demos/tpl_neon_sprint.png", isNew: true },
+        { name: "Anime Studio", title: "ANIME STUDIO", v: "cineforge", img: "/assets/demos/studio_anime.jpg", isNew: true },
         { name: "Short Drama", title: "SHORT DRAMA", v: "storyboard", img: "/assets/demos/tpl_drama_betrayal.png" },
         { name: "Shorts Studio", title: "SHORTS", v: "overview", img: "/assets/demos/tpl_dance_transfer.png" },
-        { name: "Ads Studio", title: "ADS STUDIO", v: "cineforge", img: "/assets/demos/tpl_luxury_perfume.png" },
-        { name: "Marketing Studio", title: "MARKETING", v: "agentic", img: "/assets/demos/tpl_bullet_car.png" },
-        { name: "Musical cards", title: "MUSICAL CARDS", v: "voxsync", img: "/assets/demos/tpl_portrait_still.png" },
-        { name: "Editing Room", title: "EDITING ROOM", v: "textremove", img: "/assets/demos/cast_diner.png" },
-        { name: "Property Studio", title: "PROPERTY", v: "prism", img: "/assets/demos/hero_cinema.png" },
-        { name: "Content Factory", title: "CONTENT FACTORY", v: "agentic", img: "/assets/demos/tpl_neon_sprint.png" },
+        { name: "Ads Studio", title: "ADS STUDIO", v: "cineforge", img: "/assets/demos/studio_ads.jpg" },
+        { name: "Marketing Studio", title: "MARKETING", v: "agentic", img: "/assets/demos/tpl_luxury_perfume.png" },
+        { name: "Musical cards", title: "MUSICAL CARDS", v: "voxsync", img: "/assets/demos/studio_audio.jpg" },
+        { name: "Editing Room", title: "EDITING ROOM", v: "textremove", img: "/assets/demos/studio_editroom.jpg" },
+        { name: "Property Studio", title: "PROPERTY", v: "prism", img: "/assets/demos/studio_property.jpg" },
+        { name: "Content Factory", title: "CONTENT FACTORY", v: "agentic", img: "/assets/demos/studio_mcp.jpg" },
         { name: "Faceless Studio", title: "FACELESS", v: "overview", img: "/assets/demos/cast_kai.png" },
       ];
       return `<div class="hf-mega-cards cols-4">
@@ -493,10 +493,10 @@
   function renderHfHome() {
     const launches = [
       { title: "Kinopyx Cinema Studio 4.0", sub: "35mm film optics, camera rig presets, and multi-model shot continuity", badge: "New", img: "/assets/demos/hero_cinema.png", v: "cineforge" },
-      { title: "Seedance 2.6 + Veo 3.1", sub: "Native synced audio, 4K mastering, and responsive camera physics", badge: "Top", bkind: "top", img: "/assets/demos/tpl_neon_sprint.png", v: "cineforge" },
-      { title: "Kinopyx MCP for Claude & ChatGPT", sub: "Generate videos, stills, and edits directly inside your AI agent", badge: "New", img: "/assets/demos/tpl_luxury_perfume.png", v: "mcp" },
-      { title: "GhostErase GPU + NPU NLE", sub: "ProPainter frame-accurate text and watermark removal with timeline", badge: "GPU", bkind: "blue", img: "/assets/demos/cast_diner.png", v: "textremove" },
-      { title: "ClipStrike Viral Clipper", sub: "Turn YouTube, Twitch, and Kick streams into ranked 9:16 shorts", badge: "Free", img: "/assets/demos/tpl_dance_transfer.png", v: "overview" },
+      { title: "Anime Sakuga Studio", sub: "High-framerate stylized action frames with locked character continuity", badge: "New", img: "/assets/demos/studio_anime.jpg", v: "cineforge" },
+      { title: "Kinopyx MCP & GPU Cloud", sub: "Generate videos, stills, and edits directly inside Claude, ChatGPT & CLI", badge: "API", bkind: "blue", img: "/assets/demos/studio_mcp.jpg", v: "mcp" },
+      { title: "GhostErase Editing Room", sub: "ProPainter GPU + NPU frame-accurate text and watermark removal NLE", badge: "GPU", bkind: "blue", img: "/assets/demos/studio_editroom.jpg", v: "textremove" },
+      { title: "Seed Audio 1.5 + Voice Lab", sub: "Multi-voice dialogue, language dubbing, and isolated cinematic foley", badge: "Top", bkind: "top", img: "/assets/demos/studio_audio.jpg", v: "voxsync" },
     ];
     const quickTiles = [
       { name: "Seedance 2.6", sub: "Flagship cinema physics", badge: "New", bkind: "new", ic: "video", v: "cineforge" },
@@ -589,21 +589,44 @@
 
         <section>
           <div class="hf-sec-head">
-            <div><h2>Create Inside Claude, ChatGPT &amp; Your NLE</h2><p>Connect Kinopyx MCP to coding agents, chat apps, and Adobe or DaVinci workflows</p></div>
-            <button type="button" class="hf-see-all" data-hf-go="mcp">Open MCP</button>
+            <div><h2>Featured Studios</h2><p>Asymmetric Bento showcase across cinema, ads, architecture, audio, and GPU cleanup</p></div>
+            <button type="button" class="hf-see-all" data-hf-go="studios">All Studios</button>
           </div>
-          <div class="hf-grid-3">
-            <button type="button" class="hf-feat-card" data-hf-go="mcp" data-hf-mcp="claude">
-              <img src="/assets/demos/hero_cinema.png" alt="Claude MCP" loading="lazy">
-              <div class="hf-feat-body"><b>Kinopyx MCP for Claude &amp; Claude Code</b><small>One-line setup to generate shots, stills, and audio directly from your prompt stream.</small></div>
+          <div class="hf-bento">
+            <button type="button" class="hf-bento-card span-2" data-hf-go="cineforge">
+              <img src="/assets/demos/studio_ads.jpg" alt="Ads & Commercial Studio" loading="lazy">
+              <div class="hf-bento-ov">
+                <span class="hf-badge-new" style="width:fit-content">Ads Studio</span>
+                <div><b>Commercial Product Direction</b><small>Direct 4K luxury packshots, slow-motion macro reveals, and multi-angle ad variants.</small></div>
+              </div>
             </button>
-            <button type="button" class="hf-feat-card" data-hf-go="agentic">
-              <img src="/assets/demos/tpl_bullet_car.png" alt="Supercomputer" loading="lazy">
-              <div class="hf-feat-body"><b>Agentic Supercomputer</b><small>Plan multi-shot commercials, short dramas, and ad variants with one autonomous creative agent.</small></div>
+            <button type="button" class="hf-bento-card" data-hf-go="prism">
+              <img src="/assets/demos/studio_property.jpg" alt="Property Studio" loading="lazy">
+              <div class="hf-bento-ov">
+                <span class="hf-badge-blue" style="width:fit-content">Property</span>
+                <div><b>Architectural Twilight</b><small>35mm exterior &amp; interior staging</small></div>
+              </div>
             </button>
-            <button type="button" class="hf-feat-card" data-hf-go="arena">
-              <img src="/assets/demos/tpl_neon_sprint.png" alt="Model Arena" loading="lazy">
-              <div class="hf-feat-body"><b>Live Model Arena Benchmarks</b><small>Compare Kling, Veo 3.1, Seedance, and FLUX side by side in blind community rounds.</small></div>
+            <button type="button" class="hf-bento-card" data-hf-go="voxsync">
+              <img src="/assets/demos/studio_audio.jpg" alt="Audio Studio" loading="lazy">
+              <div class="hf-bento-ov">
+                <span class="hf-badge-new" style="width:fit-content">Seed Audio 1.5</span>
+                <div><b>Voice, Dubbing &amp; SFX</b><small>Isolated speech &amp; foley stems</small></div>
+              </div>
+            </button>
+            <button type="button" class="hf-bento-card" data-hf-go="mcp">
+              <img src="/assets/demos/studio_mcp.jpg" alt="MCP Connectors" loading="lazy">
+              <div class="hf-bento-ov">
+                <span class="hf-badge-blue" style="width:fit-content">MCP + CLI</span>
+                <div><b>Claude &amp; ChatGPT Agents</b><small>Render from any coding agent</small></div>
+              </div>
+            </button>
+            <button type="button" class="hf-bento-card" data-hf-go="textremove">
+              <img src="/assets/demos/studio_editroom.jpg" alt="Editing Room" loading="lazy">
+              <div class="hf-bento-ov">
+                <span class="hf-badge-top" style="width:fit-content">GPU NLE</span>
+                <div><b>GhostErase Editing Room</b><small>ProPainter watermark &amp; text cleanup</small></div>
+              </div>
             </button>
           </div>
         </section>
@@ -947,15 +970,15 @@
   function renderHfStudios() {
     const items = [
       { name: "Cinema Studio", title: "CINEMA STUDIO", sub: "Multi-model video + 35mm camera rigs", img: "/assets/demos/hero_cinema.png", v: "cineforge" },
-      { name: "Anime Studio", title: "ANIME STUDIO", sub: "Stylized sakuga motion and frames", img: "/assets/demos/tpl_neon_sprint.png", v: "cineforge", isNew: true },
+      { name: "Anime Studio", title: "ANIME STUDIO", sub: "Stylized sakuga motion and frames", img: "/assets/demos/studio_anime.jpg", v: "cineforge", isNew: true },
       { name: "Short Drama", title: "SHORT DRAMA", sub: "1 idea to 6-scene storyboards", img: "/assets/demos/tpl_drama_betrayal.png", v: "storyboard" },
       { name: "Shorts Studio", title: "SHORTS STUDIO", sub: "ClipStrike AI viral vertical clipper", img: "/assets/demos/tpl_dance_transfer.png", v: "overview" },
-      { name: "Ads Studio", title: "ADS STUDIO", sub: "High-converting product commercials", img: "/assets/demos/tpl_luxury_perfume.png", v: "cineforge" },
-      { name: "Marketing Studio", title: "MARKETING", sub: "Autonomous campaign kits & variants", img: "/assets/demos/tpl_bullet_car.png", v: "agentic" },
-      { name: "Musical Cards", title: "MUSICAL CARDS", sub: "Synced vocal & music video loops", img: "/assets/demos/tpl_portrait_still.png", v: "voxsync" },
-      { name: "Editing Room", title: "EDITING ROOM", sub: "GhostErase ProPainter GPU NLE", img: "/assets/demos/cast_diner.png", v: "textremove" },
-      { name: "Property Studio", title: "PROPERTY", sub: "Architectural flythroughs & staging", img: "/assets/demos/hero_cinema.png", v: "prism", isNew: true },
-      { name: "Content Factory", title: "CONTENT FACTORY", sub: "Batch agentic production pipelines", img: "/assets/demos/tpl_neon_sprint.png", v: "agentic" },
+      { name: "Ads Studio", title: "ADS STUDIO", sub: "High-converting product commercials", img: "/assets/demos/studio_ads.jpg", v: "cineforge" },
+      { name: "Marketing Studio", title: "MARKETING", sub: "Autonomous campaign kits & variants", img: "/assets/demos/tpl_luxury_perfume.png", v: "agentic" },
+      { name: "Musical Cards", title: "MUSICAL CARDS", sub: "Synced vocal & music video loops", img: "/assets/demos/studio_audio.jpg", v: "voxsync" },
+      { name: "Editing Room", title: "EDITING ROOM", sub: "GhostErase ProPainter GPU NLE", img: "/assets/demos/studio_editroom.jpg", v: "textremove" },
+      { name: "Property Studio", title: "PROPERTY", sub: "Architectural flythroughs & staging", img: "/assets/demos/studio_property.jpg", v: "prism", isNew: true },
+      { name: "Content Factory", title: "CONTENT FACTORY", sub: "Batch agentic production pipelines", img: "/assets/demos/studio_mcp.jpg", v: "agentic" },
       { name: "Faceless Studio", title: "FACELESS", sub: "Script, voiceover, and 9:16 B-roll", img: "/assets/demos/cast_kai.png", v: "voxsync" },
       { name: "Video Effects", title: "12 VFX SUITE", sub: "Crash Zoom, Bullet Time & Time Freeze", img: "/assets/demos/tpl_bullet_car.png", v: "effects" },
     ];

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/studio-ui.css?v=18">
-<link rel="stylesheet" href="/assets/kinopyx-hf.css?v=3">
+<link rel="stylesheet" href="/assets/kinopyx-hf.css?v=4">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -1111,8 +1111,8 @@ dialog[open]{animation:fadein .16s ease}
 <div class="st-tools-drawer" id="stToolsDrawer" hidden></div>
 
 <script src="/assets/gradient-ascii.js"></script>
-<script src="/assets/kinopyx-hf.js?v=2"></script>
-<script src="/assets/studio-ui.js?v=13"></script>
+<script src="/assets/kinopyx-hf.js?v=3"></script>
+<script src="/assets/studio-ui.js?v=14"></script>
 <script>
 /* ============================================================ helpers */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2728,7 +2728,6 @@ function drawOverview() {
     <div class="cs-workspace">
       <header class="cs-topbar">
         <div class="cs-tb-left">
-          <button type="button" class="cc-mag-btn sm" data-act="go" data-v="hub" title="Return to Kinopyx Studio">← Kinopyx</button>
           <span class="tr-tb-brand"><i></i>ClipStrike</span>
         </div>
         <div class="cs-tb-center">
@@ -5018,7 +5017,6 @@ function drawTextRemove(onlyProgress = false) {
       <div class="tr-shell" style="overflow-y:auto">
         <header class="tr-topbar">
           <div class="tr-tb-left">
-            <button type="button" class="cc-mag-btn sm" data-act="go" data-v="hub">← Kinopyx</button>
             <span class="tr-tb-brand"><i></i>GhostErase</span>
           </div>
           <div class="tr-tb-right">
@@ -5099,7 +5097,6 @@ function drawTextRemove(onlyProgress = false) {
 
       <header class="tr-topbar">
         <div class="tr-tb-left">
-          <button type="button" class="cc-mag-btn sm" data-act="go" data-v="hub" title="Return to Kinopyx Studio">← Kinopyx</button>
           <span class="tr-tb-brand"><i></i>GhostErase</span>
           <span class="tr-tb-file" title="${esc(cur.name)}">${esc(cur.name)}</span>
           <div class="cc-seg" role="tablist">
@@ -6561,8 +6558,8 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   window.S = S; window.go = go; window.ic = ic; window.toast = toast;
   if (location.pathname.startsWith("/app/")) { const [v, tab] = fromPath(location.pathname); S.view = v; S.ctab = tab; }
   await tick();
-  await window.KinopyxStudio?.ensureLoaded?.();
   { const [v, tab] = location.pathname.startsWith("/app/") ? fromPath(location.pathname) : ["hub", "clips"]; go(v, tab, true); remember(S.view, S.ctab, "replace"); }
+  window.KinopyxStudio?.ensureLoaded?.();
   try {
     const link = sessionStorage.getItem("kinopyx_link");
     if (link) { sessionStorage.removeItem("kinopyx_link"); go("overview"); $("#url").value = link; onLink($("#url")); $("#url").focus(); toast("Your link is ready. Press Make clips.", "ok"); }

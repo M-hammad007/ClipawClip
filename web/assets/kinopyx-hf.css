@@ -179,21 +179,27 @@ body.hf-no-subbar .topbar {
 .cc-seg {
   border-radius: 10px !important;
   padding: 3px !important;
+  gap: 3px !important;
 }
 .cc-seg-ind {
-  border-radius: 8px !important;
-  background: #2C2F36 !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
-  box-shadow: none !important;
-  transition: transform 220ms var(--hf-ease), width 200ms var(--hf-ease), opacity 150ms ease !important;
+  display: none !important;
 }
 .cc-seg > button {
-  border-radius: 8px !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
   color: var(--hf-text-2) !important;
   font-weight: 500 !important;
+  transition: background-color 140ms var(--hf-ease), color 140ms var(--hf-ease), border-color 140ms var(--hf-ease) !important;
 }
-.cc-seg > button.on {
-  color: var(--hf-text) !important;
+.cc-seg > button:hover {
+  color: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.cc-seg > button.on,
+.cc-seg > button[aria-selected="true"] {
+  background: #2C2F36 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
 }
 .st-chip {
   background: rgba(255, 255, 255, 0.06) !important;
@@ -1576,4 +1582,278 @@ body.cs-standalone .cs-workspace,
 .cs-workspace {
   top: var(--hf-header-h) !important;
   height: calc(100vh - var(--hf-header-h)) !important;
+}
+
+/* ============================================================================
+   7. UNIFIED ZERO-SLOP CONSISTENCY ACROSS SETTINGS, USAGE, VIDEOS, CLIPSTRIKE,
+      GHOSTERASE, FORMS, BUTTONS, DOTTED TOOL CANVASES & BENTO GRIDS
+   ============================================================================ */
+
+/* Consistent page padding for Settings, AI Usage, All Videos, and Creators */
+#sform,
+#usage,
+#view > #add,
+#view > #jobs,
+#view > #stream,
+#view > #cbody {
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 24px;
+  padding-right: 24px;
+  box-sizing: border-box;
+}
+#sform,
+#usage {
+  padding-top: 28px;
+  padding-bottom: 64px;
+}
+#view > #add {
+  padding-top: 24px;
+}
+#view > #jobs {
+  padding-top: 16px;
+  padding-bottom: 64px;
+}
+#view > #stream {
+  padding-top: 20px;
+}
+#view > #cbody {
+  padding-bottom: 64px;
+}
+
+/* Unified flat zero-slop buttons (replaces glossy green gradients in index.html) */
+.btn {
+  height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--hf-line) !important;
+  background: var(--hf-raised) !important;
+  color: #FFFFFF !important;
+  font-family: "Inter", system-ui, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 140ms var(--hf-ease), border-color 140ms var(--hf-ease), transform 120ms var(--hf-ease) !important;
+}
+.btn:hover:not(:disabled) {
+  background: var(--hf-hover) !important;
+  border-color: var(--hf-line-hi) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98) !important;
+}
+.btn.primary {
+  background: var(--hf-lime) !important;
+  border-color: var(--hf-lime) !important;
+  color: var(--hf-lime-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.btn.primary:hover:not(:disabled) {
+  filter: brightness(0.92) !important;
+  background: var(--hf-lime) !important;
+  border-color: var(--hf-lime) !important;
+  color: var(--hf-lime-ink) !important;
+}
+.btn.ghost {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--hf-text-2) !important;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #FFFFFF !important;
+}
+.btn.danger {
+  background: rgba(255, 30, 110, 0.12) !important;
+  border-color: rgba(255, 30, 110, 0.30) !important;
+  color: #FF6B9D !important;
+}
+.btn.danger:hover:not(:disabled) {
+  background: rgba(255, 30, 110, 0.22) !important;
+  border-color: #FF1E6E !important;
+  color: #FFFFFF !important;
+}
+.btn.sm {
+  height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+}
+
+/* Unified form fields everywhere */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+select,
+textarea {
+  background: #1B1D21 !important;
+  border: 1px solid var(--hf-line) !important;
+  border-radius: 10px !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+  transition: border-color 140ms var(--hf-ease), background-color 140ms var(--hf-ease) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(212, 255, 0, 0.55) !important;
+  background: #202328 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.hf-dock-left textarea,
+.hf-agent-box textarea,
+.hf-search-box input,
+.composer-input input {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Neutral obsidian surfaces for Settings, Usage, ClipStrike, GhostErase, Dialogs */
+.set-nav,
+.set-sec,
+.tile,
+.box,
+.card,
+.job,
+.clip,
+.cs-sidebar,
+.cs-card,
+.cs-stat,
+.tr-dock-left,
+.tr-dock-right,
+.tr-dock-bottom,
+dialog.dlg,
+dialog > form.dlg {
+  background: var(--hf-surface) !important;
+  border-color: var(--hf-line) !important;
+  box-shadow: none !important;
+}
+.cs-topbar,
+.tr-topbar,
+.cs-body,
+.cs-stage,
+.tr-shell {
+  background: var(--hf-bg) !important;
+  border-color: var(--hf-line) !important;
+}
+.set-link {
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+}
+.set-link:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.set-link.on {
+  background: var(--hf-raised) !important;
+  border-color: var(--hf-line-hi) !important;
+  color: #FFFFFF !important;
+}
+/* Fix Connected Apps Disconnect button alignment */
+.acct-row,
+.app-row,
+.plat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.acct-row .btn.danger,
+.acct-row [data-act="disconnect"] {
+  margin-left: auto;
+}
+
+/* Higgsfield Signature Subtle Dotted Grid Canvas inside Generation Studios */
+.hf-img-stage,
+.st-stage,
+.hf-audio-main,
+.hf-agent-main {
+  background-color: #0B0C0E !important;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+
+/* Asymmetric Bento Showcase Grid on Home */
+.hf-bento {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  grid-template-rows: 196px 196px;
+  gap: 14px;
+}
+@media (max-width: 1020px) {
+  .hf-bento {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+  }
+}
+@media (max-width: 640px) {
+  .hf-bento { grid-template-columns: 1fr; }
+}
+.hf-bento-card {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-surface);
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 160ms var(--hf-ease);
+}
+.hf-bento-card.span-2 {
+  grid-row: span 2;
+}
+.hf-bento-card:hover {
+  border-color: var(--hf-line-hi);
+}
+.hf-bento-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 600ms var(--hf-ease);
+}
+.hf-bento-card:hover img {
+  transform: scale(1.04);
+}
+.hf-bento-ov {
+  position: absolute;
+  inset: 0;
+  padding: 18px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 25%, rgba(0, 0, 0, 0.88) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hf-bento-ov b {
+  font-family: "Archivo", "Inter", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #FFFFFF;
+  display: block;
+}
+.hf-bento-card.span-2 .hf-bento-ov b {
+  font-size: 24px;
+}
+.hf-bento-ov small {
+  font-size: 12.5px;
+  color: #C7CCD4;
+  display: block;
+  margin-top: 4px;
+}
+
+/* Smooth subtle motion preview on all media cards */
+.hf-launch-slide img,
+.hf-card-916 img,
+.hf-feat-card img,
+.hf-comm-vis img {
+  transition: transform 550ms var(--hf-ease);
+}
+.hf-launch-slide:hover img,
+.hf-card-916:hover img,
+.hf-feat-card:hover img,
+.hf-comm-card:hover .hf-comm-vis img {
+  transform: scale(1.04);
 }
