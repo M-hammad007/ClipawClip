@@ -208,7 +208,10 @@
     rack_focus: "/assets/demos/tpl_drama_betrayal.png",
   };
 
-  const STUDIO_VIEWS = new Set(["hub", "cineforge", "effects", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync", "pricing"]);
+  const STUDIO_VIEWS = new Set([
+    "hub", "cineforge", "effects", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync", "pricing",
+    "mcp", "agentic", "studios", "community", "contests", "arena", "learn"
+  ]);
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -550,6 +553,7 @@
   function updateCreditPills() {
     const bal = ST.wallet ? Number(ST.wallet.balance).toLocaleString() : "...";
     document.querySelectorAll("[data-st-balance]").forEach(el => { el.textContent = bal; });
+    if (window.KinopyxHF?.renderHeader) window.KinopyxHF.renderHeader();
   }
 
   function syncPoll() {
@@ -1108,9 +1112,8 @@
             </button>
           </div>
 
-          <button type="button" class="cc-laser-btn block" data-st-act="gen-cine">
-            ${ccAiStarHtml("sm")}
-            <span style="display:inline-flex;align-items:center;gap:5px">${st.mode === "edit" ? "Render Video Edit" : "Generate Cinema Shot"} · ${ccCreditIconHtml(14)}${cost}</span>
+          <button type="button" class="hf-btn-lime" style="width:100%;height:44px" data-st-act="gen-cine">
+            <span style="display:inline-flex;align-items:center;gap:5px">${st.mode === "edit" ? "Render Video Edit" : "Generate Cinema Shot"} · ${cost} cr</span>
           </button>
           <small style="text-align:center;color:#7C847B;font-size:11px">100% auto-refund if cancelled or failed. Credits never expire.</small>
         </div>
@@ -1986,17 +1989,32 @@
       </div>`;
     }
     await ensureLoaded(false);
-    if (v === "hub") slot.innerHTML = hubHtml();
+    const hf = window.KinopyxHF;
+    if (v === "hub") slot.innerHTML = hf ? hf.renderHome() : hubHtml();
     else if (v === "cineforge") slot.innerHTML = cineforgeHtml();
     else if (v === "effects") slot.innerHTML = effectsHtml();
-    else if (v === "prism") slot.innerHTML = prismHtml();
+    else if (v === "prism") {
+      const pGens = ST.gens.filter(g => g.studio === "prism");
+      slot.innerHTML = hf ? hf.renderImage(pGens.length ? `<div class="st-gen-grid">${pGens.map(genCardHtml).join("")}</div>` : "") : prismHtml();
+    }
     else if (v === "kinetic") slot.innerHTML = kineticHtml();
     else if (v === "storyboard") slot.innerHTML = storyboardHtml();
     else if (v === "cast") slot.innerHTML = castVaultHtml();
     else if (v === "studiolib") slot.innerHTML = studioLibHtml();
-    else if (v === "voxsync") slot.innerHTML = voxSyncHtml();
+    else if (v === "voxsync") {
+      const aGens = ST.gens.filter(g => g.studio === "voxsync");
+      slot.innerHTML = hf ? hf.renderAudio(aGens.length ? `<div class="st-gen-grid">${aGens.map(genCardHtml).join("")}</div>` : "") : voxSyncHtml();
+    }
     else if (v === "pricing") slot.innerHTML = pricingPageHtml();
+    else if (v === "mcp" && hf) slot.innerHTML = hf.renderMcp();
+    else if (v === "agentic" && hf) slot.innerHTML = hf.renderAgentic();
+    else if (v === "studios" && hf) slot.innerHTML = hf.renderStudios();
+    else if (v === "community" && hf) slot.innerHTML = hf.renderCommunity();
+    else if (v === "contests" && hf) slot.innerHTML = hf.renderContests();
+    else if (v === "arena" && hf) slot.innerHTML = hf.renderArena(getArena());
+    else if (v === "learn" && hf) slot.innerHTML = hf.renderLearn();
     initCCMotion(slot);
+    if (hf?.renderHeader) hf.renderHeader();
   }
 
   // ================================================================ Global Event Delegation
@@ -2702,6 +2720,26 @@
 
   initF7Rail();
 
+  async function quickGenerate(payload) {
+    try {
+      const res = await stApi("/api/studio/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          ...payload,
+          idempotency_key: `hf_${payload.studio}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        }),
+      });
+      ST.gens.unshift(res.item);
+      ST.wallet = res.wallet;
+      updateCreditPills();
+      syncPoll();
+      if (window.S?.view) renderStudioView(window.S.view);
+      notify(`Queued ${res.item.model_name} (${res.item.credits} cr)`, "ok");
+    } catch (err) {
+      notify(err.message || "Generation failed", "bad");
+    }
+  }
+
   window.KinopyxStudio = {
     VIEWS: STUDIO_VIEWS,
     render: renderStudioView,
@@ -2710,6 +2748,7 @@
     startStudioTour,
     initCCMotion,
     initF7Rail,
+    quickGenerate,
     aiStarHtml: ccAiStarHtml,
     creditIconHtml: ccCreditIconHtml,
     thinkPillHtml: ccThinkPillHtml,
