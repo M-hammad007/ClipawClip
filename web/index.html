@@ -4917,6 +4917,7 @@ function trUpdatePlayhead(t) {
 }
 
 async function loadTextRemove(selectId) {
+  drawTextRemove();
   try {
     const r = await api("/api/textremove");
     TR.items = r.items || [];
