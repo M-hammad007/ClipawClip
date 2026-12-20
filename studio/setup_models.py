@@ -1,4 +1,4 @@
-"""Pre-download and verify all ClipawClip AI models during setup.
+"""Pre-download and verify all Kinopyx AI models during setup.
 
 Run with:
     python -m studio.setup_models              # English speech + LaMa text remover + RapidOCR

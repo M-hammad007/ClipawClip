@@ -1,10 +1,10 @@
 """The speech-to-text machine: a tiny service that turns pieces of audio into words, meant for a machine with a
-graphics card. The main clipawclip server sends it pieces and gets the words back (see studio/transcribe.py).
+graphics card. The main kinopyx server sends it pieces and gets the words back (see studio/transcribe.py).
 
 Run with:  python -m studio.asr_worker
-Settings:  CLIPAWCLIP_ASR_PROVIDER=cuda, CLIPAWCLIP_ASR_TOKEN=<shared secret>, CLIPAWCLIP_ASR_PORT (9000),
-           CLIPAWCLIP_ASR_BATCH (pieces decoded together on the card, default 16),
-           CLIPAWCLIP_ASR_LANGS (the spoken languages it has models for, e.g. "en,ar"; default "en")
+Settings:  KINOPYX_ASR_PROVIDER=cuda, KINOPYX_ASR_TOKEN=<shared secret>, KINOPYX_ASR_PORT (9000),
+           KINOPYX_ASR_BATCH (pieces decoded together on the card, default 16),
+           KINOPYX_ASR_LANGS (the spoken languages it has models for, e.g. "en,ar"; default "en")
 
 It holds nothing: no accounts, no files, no database. It only answers on the private network, and only to callers
 that know the shared secret."""
@@ -19,14 +19,14 @@ from fastapi import FastAPI, HTTPException, Request
 
 from . import config, fetch_model, transcribe
 
-TOKEN = (config.env("CLIPAWCLIP_ASR_TOKEN", "") or "").strip()
-PORT = int(config.env("CLIPAWCLIP_ASR_PORT", "9000"))
-CARD_BATCH = int(config.env("CLIPAWCLIP_ASR_BATCH", "16"))
+TOKEN = (config.env("KINOPYX_ASR_TOKEN", "") or "").strip()
+PORT = int(config.env("KINOPYX_ASR_PORT", "9000"))
+CARD_BATCH = int(config.env("KINOPYX_ASR_BATCH", "16"))
 MAX_BODY = 64 * 1024 * 1024             # about 33 minutes of sound in one request: far more than is ever sent
 MAX_PIECE = 16000 * 40                  # a piece is 12 to 24 seconds; 40 is the ceiling
 # Languages this machine has models for. Asked for another one, it says so (409) and the main server does those
 # pieces itself, so a video is never transcribed with the wrong language's model.
-LANGS = [x for x in (s.strip() for s in (config.env("CLIPAWCLIP_ASR_LANGS", "en") or "en").split(",")) if fetch_model.known(x)] or ["en"]
+LANGS = [x for x in (s.strip() for s in (config.env("KINOPYX_ASR_LANGS", "en") or "en").split(",")) if fetch_model.known(x)] or ["en"]
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 _stats = {"pieces": 0, "audio_s": 0.0, "busy_s": 0.0, "since": time.time()}
@@ -83,12 +83,12 @@ async def decode(request: Request):
 
 def main():
     if not TOKEN:
-        raise SystemExit("Set CLIPAWCLIP_ASR_TOKEN: the speech machine refuses to start without a shared secret.")
+        raise SystemExit("Set KINOPYX_ASR_TOKEN: the speech machine refuses to start without a shared secret.")
     for lang in LANGS:                  # fetched if missing, and loaded now, so the first request is not the slow one
         fetch_model.ensure(lang)
         transcribe._recognizer(lang)
     print(f"Speech machine ready on port {PORT} ({transcribe.PROVIDER}, {', '.join(LANGS)})", flush=True)
-    uvicorn.run(app, host=config.env("CLIPAWCLIP_ASR_HOST", "0.0.0.0"), port=PORT, log_level="warning")
+    uvicorn.run(app, host=config.env("KINOPYX_ASR_HOST", "0.0.0.0"), port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":

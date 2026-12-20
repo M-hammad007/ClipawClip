@@ -2,7 +2,7 @@
 spoken language (see MODELS in fetch_model.py). Each language has its own copies of its model; one that has not
 been used for a while is put away to free the memory (English stays).
 
-It runs in one of two places. On this machine's processors (the default), or, when CLIPAWCLIP_ASR_URL is set, on a
+It runs in one of two places. On this machine's processors (the default), or, when KINOPYX_ASR_URL is set, on a
 separate machine with a graphics card (studio/asr_worker.py), which does the same work many times faster. If that
 machine cannot be reached, the pieces are done here instead, so transcription never stops because of it."""
 import os
@@ -21,10 +21,10 @@ _lock = threading.Lock()
 # a big machine busy, and several videos transcribing at once would queue behind each other inside it. On a small
 # machine (under 8 cores) this is still a single copy, as before.
 _CPUS = os.cpu_count() or 4
-PROVIDER = (config.env("CLIPAWCLIP_ASR_PROVIDER", "cpu") or "cpu").strip().lower() or "cpu"      # "cuda" on a graphics card
-THREADS = int(config.env("CLIPAWCLIP_ASR_THREADS") or (4 if _CPUS >= 8 else max(2, _CPUS - 2)))
-COPIES = int(config.env("CLIPAWCLIP_ASR_COPIES") or (1 if PROVIDER != "cpu" else max(1, _CPUS // THREADS) if _CPUS >= 8 else 1))
-IDLE = int(config.env("CLIPAWCLIP_ASR_IDLE_MINUTES", "15")) * 60      # a language unused this long is put away
+PROVIDER = (config.env("KINOPYX_ASR_PROVIDER", "cpu") or "cpu").strip().lower() or "cpu"      # "cuda" on a graphics card
+THREADS = int(config.env("KINOPYX_ASR_THREADS") or (4 if _CPUS >= 8 else max(2, _CPUS - 2)))
+COPIES = int(config.env("KINOPYX_ASR_COPIES") or (1 if PROVIDER != "cpu" else max(1, _CPUS // THREADS) if _CPUS >= 8 else 1))
+IDLE = int(config.env("KINOPYX_ASR_IDLE_MINUTES", "15")) * 60      # a language unused this long is put away
 
 
 class _Pool:
@@ -63,13 +63,13 @@ def unload(lang: str) -> bool:
     return True
 
 # The machine with the graphics card, if there is one.
-REMOTE = (config.env("CLIPAWCLIP_ASR_URL", "") or "").strip().rstrip("/")
-REMOTE_TOKEN = (config.env("CLIPAWCLIP_ASR_TOKEN", "") or "").strip()
-REMOTE_BATCH = int(config.env("CLIPAWCLIP_ASR_REMOTE_BATCH", "8"))         # pieces sent together: the card does them at once
-REMOTE_PARALLEL = int(config.env("CLIPAWCLIP_ASR_REMOTE_PARALLEL", "4"))   # pieces of one video worked on at once
+REMOTE = (config.env("KINOPYX_ASR_URL", "") or "").strip().rstrip("/")
+REMOTE_TOKEN = (config.env("KINOPYX_ASR_TOKEN", "") or "").strip()
+REMOTE_BATCH = int(config.env("KINOPYX_ASR_REMOTE_BATCH", "8"))         # pieces sent together: the card does them at once
+REMOTE_PARALLEL = int(config.env("KINOPYX_ASR_REMOTE_PARALLEL", "4"))   # pieces of one video worked on at once
 # The card has a ceiling: beyond a few requests at once it gets no faster. So only this many are sent to it at a
 # time (all videos together), and the rest is done on this machine's own processors at the same moment: both are used.
-REMOTE_SLOTS = threading.BoundedSemaphore(max(1, int(config.env("CLIPAWCLIP_ASR_REMOTE_INFLIGHT", "6"))))
+REMOTE_SLOTS = threading.BoundedSemaphore(max(1, int(config.env("KINOPYX_ASR_REMOTE_INFLIGHT", "6"))))
 _remote_down_until = 0.0
 _remote_lacks: dict = {}       # language -> until when: the card's machine has no model for it, so it is done here
 
@@ -102,10 +102,10 @@ def _sherpa():
 
 
 def _load_sherpa():
-    """On Windows a file whose full path is over 260 characters cannot be loaded, which happens when clipawclip sits in a
+    """On Windows a file whose full path is over 260 characters cannot be loaded, which happens when kinopyx sits in a
     deep folder ("DLL load failed ... The filename or extension is too long"). Then the library is loaded through
     the folder's short name (C:\\Users\\...\\SITE-P~1), which points at the same files, or else from a copy of it
-    in a short folder (AppData\\Local\\clipawclip\\lib), made once."""
+    in a short folder (AppData\\Local\\kinopyx\\lib), made once."""
     import sys
     try:
         import sherpa_onnx
@@ -146,7 +146,7 @@ def _load_sherpa():
         if mod:
             return mod
     # A copy of the library in a short folder. Same version check each start, so an update replaces it.
-    base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "clipawclip" / "lib"
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "kinopyx" / "lib"
     stamp = base / "sherpa_onnx.from"
     want = f"{pkg}|{(pkg / '__init__.py').stat().st_mtime_ns}"
     try:
@@ -159,8 +159,8 @@ def _load_sherpa():
             return mod
     except OSError:
         pass
-    raise RuntimeError("clipawclip is in a folder too deep for Windows to load the speech model from. Move the clipawclip "
-                       "folder somewhere short, like C:\\clipawclip, and start it again.") from first
+    raise RuntimeError("kinopyx is in a folder too deep for Windows to load the speech model from. Move the kinopyx "
+                       "folder somewhere short, like C:\\kinopyx, and start it again.") from first
 
 
 def _new(lang: str = fetch_model.DEFAULT):
@@ -239,7 +239,7 @@ def _chunks(audio: np.ndarray, lo=12.0, hi=24.0):
         pos = cut
 
 
-BATCH = int(config.env("CLIPAWCLIP_ASR_BATCH", "1"))   # pieces decoded together. Measured: no faster on CPU, since
+BATCH = int(config.env("KINOPYX_ASR_BATCH", "1"))   # pieces decoded together. Measured: no faster on CPU, since
 # each piece already uses every core, so one at a time (which also keeps the words exactly as before).
 
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/brand/logo@2x.png" alt="ClipawClip" width="320">
+  <img src="web/brand/logo@2x.png" alt="Kinopyx" width="320">
 </p>
 
 <h3 align="center">AI Video Clipper, Live Stream Recorder &amp; GPU Video Text Remover</h3>
@@ -15,14 +15,14 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-55D927?style=flat-square&logo=python&logoColor=white&labelColor=151715">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-55D927?style=flat-square&logo=fastapi&logoColor=white&labelColor=151715">
   <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-55D927?style=flat-square&logo=nvidia&logoColor=white&labelColor=151715">
-  <a href="https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/ClipawClip_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
+  <a href="https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/Kinopyx_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
 </p>
 
 ---
 
 ## One-Line Setup
 
-Run **one command** to install ClipawClip, create a clean virtual environment, auto-detect NVIDIA GPUs for CUDA acceleration, and launch the studio at `http://127.0.0.1:8765`:
+Run **one command** to install Kinopyx, create a clean virtual environment, auto-detect NVIDIA GPUs for CUDA acceleration, and launch the studio at `http://127.0.0.1:8765`:
 
 ### Windows (PowerShell)
 ```powershell
@@ -36,18 +36,18 @@ curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install
 
 ### Google Colab (Free T4 GPU - No Local PC Needed)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/ClipawClip_Colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/Kinopyx_Colab.ipynb)
 
 Or **copy & paste this single card** into any Google Colab cell *(set **Runtime → Change runtime type → T4 GPU**)*:
 
 ```python
-!if [ -d /content/ClipawClip/.git ]; then git -C /content/ClipawClip pull --ff-only; else git clone https://github.com/M-hammad007/ClipawClip.git /content/ClipawClip; fi
-!python /content/ClipawClip/colab/run_colab.py
+!if [ -d /content/Kinopyx/.git ]; then git -C /content/Kinopyx pull --ff-only; else git clone https://github.com/M-hammad007/ClipawClip.git /content/Kinopyx; fi
+!python /content/Kinopyx/colab/run_colab.py
 ```
 
 It automatically installs dependencies + CUDA 12 GPU acceleration, opens a free HTTPS Cloudflare tunnel (no account/token needed), and prints your live **`https://....trycloudflare.com/app`** studio link!
 
-> **All-in-one setup:** Every 1-line command above installs **all Python dependencies, FFmpeg, VC++ runtime (Windows), NVIDIA CUDA 12 + cuDNN 9 GPU acceleration (when an NVIDIA GPU is present), and pre-downloads all AI models** (English Speech-to-Text ~480 MB, LaMa AI Text Remover ~198 MB, and RapidOCR ~15 MB) so the studio is 100% ready the moment it opens. On Windows it installs into `C:\ClipawClip` to avoid Windows' 260-character path limit.
+> **All-in-one setup:** Every 1-line command above installs **all Python dependencies, FFmpeg, VC++ runtime (Windows), NVIDIA CUDA 12 + cuDNN 9 GPU acceleration (when an NVIDIA GPU is present), and pre-downloads all AI models** (English Speech-to-Text ~480 MB, LaMa AI Text Remover ~198 MB, and RapidOCR ~15 MB) so the studio is 100% ready the moment it opens. On Windows it installs into `C:\Kinopyx` to avoid Windows' 260-character path limit.
 
 ---
 
@@ -69,7 +69,7 @@ It automatically installs dependencies + CUDA 12 GPU acceleration, opens a free 
 ### 3. Bring Your Own AI (or Run With No Key)
 Configure your AI provider directly in **Settings → AI** (or in `.env`):
 
-| `CLIPAWCLIP_AI_PROVIDER` | Service | API Keys |
+| `KINOPYX_AI_PROVIDER` | Service | API Keys |
 |---|---|---|
 | `gemini` | Google Gemini | https://aistudio.google.com/apikey |
 | `openai` | OpenAI | https://platform.openai.com/api-keys |
@@ -78,9 +78,9 @@ Configure your AI provider directly in **Settings → AI** (or in `.env`):
 | `openrouter` | OpenRouter | https://openrouter.ai/keys |
 | `anthropic` | Claude | https://console.anthropic.com |
 | `ollama` | Local Ollama (no key) | https://ollama.com |
-| `custom` | Any OpenAI-compatible endpoint | Set `CLIPAWCLIP_AI_BASE_URL` |
+| `custom` | Any OpenAI-compatible endpoint | Set `KINOPYX_AI_BASE_URL` |
 
-*No AI key?* ClipawClip still works - clips are picked automatically by audio energy & speech activity.
+*No AI key?* Kinopyx still works - clips are picked automatically by audio energy & speech activity.
 
 ---
 
@@ -89,8 +89,8 @@ Configure your AI provider directly in **Settings → AI** (or in `.env`):
 Requires **Python 3.10+** and **`ffmpeg`** (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`).
 
 ```bash
-git clone https://github.com/M-hammad007/ClipawClip.git C:\ClipawClip   # or ~/ClipawClip on Mac/Linux
-cd C:\ClipawClip
+git clone https://github.com/M-hammad007/ClipawClip.git C:\Kinopyx   # or ~/Kinopyx on Mac/Linux
+cd C:\Kinopyx
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -113,11 +113,11 @@ Everything is configured via environment variables (see [`.env.example`](.env.ex
 
 | Setting | Purpose |
 |---|---|
-| `CLIPAWCLIP_ACCOUNTS=1` | Enable multi-user accounts, email/Google sign-in, and the `/admin` dashboard |
-| `CLIPAWCLIP_DATA` | Where videos, clips, and the database live (default `./data`) |
-| `CLIPAWCLIP_MAX_UPLOAD_MB` | Maximum video upload size in MB (default `2048`) |
+| `KINOPYX_ACCOUNTS=1` | Enable multi-user accounts, email/Google sign-in, and the `/admin` dashboard |
+| `KINOPYX_DATA` | Where videos, clips, and the database live (default `./data`) |
+| `KINOPYX_MAX_UPLOAD_MB` | Maximum video upload size in MB (default `2048`) |
 | `DATABASE_URL` | PostgreSQL URL for multi-user servers (defaults to SQLite) |
-| `CLIPAWCLIP_AI_PROVIDER`, `CLIPAWCLIP_AI_MODELS`, `CLIPAWCLIP_AI_KEY` | AI provider & key (or set in **Settings → AI**) |
+| `KINOPYX_AI_PROVIDER`, `KINOPYX_AI_MODELS`, `KINOPYX_AI_KEY` | AI provider & key (or set in **Settings → AI**) |
 
 ---
 

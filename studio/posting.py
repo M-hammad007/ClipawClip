@@ -250,7 +250,7 @@ def retry(pid):
 
 
 def reschedule(pid: str, scheduled_at: float = None, privacy: str = None, now: bool = False) -> dict:
-    """Change schedule time, publish now, or change visibility — even after already uploaded/scheduled on YouTube."""
+    """Change schedule time, publish now, or change visibility - even after already uploaded/scheduled on YouTube."""
     now_ts = time.time()
     p = next((x for x in _mine() if x["id"] == pid), None)
     if not p or p["status"] in ("cancelled", "deleted"):
@@ -391,7 +391,7 @@ def overview() -> dict:
 
 def digest_text() -> str:
     o = overview()
-    lines = ["clipawclip daily summary"]
+    lines = ["kinopyx daily summary"]
     for r in o["creators"]:
         lines.append(f"- {r['name']}: {r['state']}, {r['clips_today']} clips today, {r['posted_today']} posted today, "
                      f"{r['queued']} waiting, {r['failed']} failed, {r['views']} views")

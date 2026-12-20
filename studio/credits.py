@@ -1,4 +1,4 @@
-"""Honest Rollover Credit Ledger for ClipawClip Studio.
+"""Honest Rollover Credit Ledger for Kinopyx Studio.
 
 Key guarantees (directly addressing user pain points on Higgsfield):
 - Credits roll over cleanly and never silently wipe on renewal.
@@ -28,7 +28,7 @@ PLANS = [
         "badge": "Free",
         "perks": [
             "150 starter credits (rollover)",
-            "All ClipawClip Tools (ClipStrike, GhostErase, LivePulse)",
+            "All Kinopyx Tools (ClipStrike, GhostErase, LivePulse)",
             "Try CineForge, Prism, Kinetic & Storyboard",
             "100% auto-refund on failed generations",
         ],
@@ -70,6 +70,19 @@ PLANS = [
             "Team seats, brand kits & shared Cast Vault",
             "Dedicated fast-lane concurrency + API webhooks",
             "Zero lock-in, full rollover & auto-refund guarantee",
+        ],
+    },
+    {
+        "id": "business",
+        "name": "Business",
+        "price_mo": 249,
+        "credits_mo": 30000,
+        "badge": "Enterprise",
+        "perks": [
+            "30,000 monthly rollover credits + custom volume pools",
+            "Unlimited team workspaces, SSO & shared Cast Vault",
+            "Dedicated GPU render lanes, SLA & private API routing",
+            "Zero lock-in, full rollover & 100% auto-refund guarantee",
         ],
     },
 ]

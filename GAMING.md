@@ -1,7 +1,7 @@
 # Gaming mode
 
-clipawclip was built for talk: it reads a transcript and picks moments from it. A
-gaming stream is mostly not talk — it is a game, a facecam, and a streamer
+kinopyx was built for talk: it reads a transcript and picks moments from it. A
+gaming stream is mostly not talk - it is a game, a facecam, and a streamer
 reacting. Three changes make it work on those streams.
 
 ## 1. It knows which game it is
@@ -39,7 +39,7 @@ Where it is read from, in order:
 | Where | What it looks at |
 |---|---|
 | the creator's Setup | the `game` field, if it is set |
-| a live stream | the stream's own title — on launch night it says the game |
+| a live stream | the stream's own title - on launch night it says the game |
 | a video | the video's title and the file's name |
 
 The creator's own setting wins, so a GTA VI streamer can be pinned to GTA VI
@@ -60,21 +60,21 @@ use people instead of messages:
 - the reaction judge (`judge_signals`): it is shown how many *people* were
   talking in each slice, so a bot storm does not look like a crowd.
 
-If the names cannot be read, the old behaviour is kept — messages are counted
+If the names cannot be read, the old behaviour is kept - messages are counted
 as messages.
 
 ## 3. The facecam is found, and the game fills the screen
 
-A gaming stream is a 16:9 game with a small webcam picture in one corner. clipawclip's
+A gaming stream is a 16:9 game with a small webcam picture in one corner. kinopyx's
 "blur" layout puts the whole 16:9 frame into a band with blurred fill above and
-below — fine for a talking head, poor for a game, where the play is a thin strip
+below - fine for a talking head, poor for a game, where the play is a thin strip
 of the picture.
 
 The new **gameplay** layout fills the 1080x1920 frame with the game (centre
 cropped, the same as "Fill screen") and puts the webcam in the top corner of it,
 so the viewer sees the play and the face at once.
 
-To do that, clipawclip has to know where the webcam is. `studio/facecam.py` finds it
+To do that, kinopyx has to know where the webcam is. `studio/facecam.py` finds it
 by the one thing a webcam always has and a game almost never has: **a straight
 border that stays in the same place in every frame**. A wall in the game moves, a
 HUD bar changes, the edge of the webcam box does not move at all.
@@ -126,7 +126,7 @@ sponsor reading.
 
 ## What it does not do
 
-- **It does not watch the stream.** clipawclip reads words, loudness and chat. One frame
+- **It does not watch the stream.** kinopyx reads words, loudness and chat. One frame
   is looked at once, to find the webcam; it cannot tell that a headshot was good,
   only that the streamer said something.
 - **It does not know the game's story.** "He got the polaroid photo" means
@@ -148,10 +148,10 @@ A launch-night roster of game streamers uses:
 tighter bar means fewer clips.
 
 One setting is not in that list because it is an environment variable:
-**`CLIPAWCLIP_LIVE_AI_TIMEOUT`** (45 seconds by default) is how long one AI answer
+**`KINOPYX_LIVE_AI_TIMEOUT`** (45 seconds by default) is how long one AI answer
 may take on a live stream. It is short on purpose. The AI is asked on its own
 thread, so while a model is thinking the speech is still being written and
-"clip that" still works — a slow answer costs one check, not the stream.
+"clip that" still works - a slow answer costs one check, not the stream.
 
 ## The tests
 

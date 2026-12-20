@@ -5,9 +5,9 @@ import os
 import sys
 import tempfile
 
-os.environ["CLIPAWCLIP_DATA"] = tempfile.mkdtemp(prefix="pc-local-")
-os.environ.update(DATABASE_URL="", CLIPAWCLIP_ACCOUNTS="0", CLIPAWCLIP_AI_PROVIDER="gemini", CLIPAWCLIP_AI_MODELS="", CLIPAWCLIP_AI_KEY="",
-                  CLIPAWCLIP_AI_KEY_FILE="", CLIPAWCLIP_AI_BASE_URL="", CLIPAWCLIP_PUBLIC_URL="http://127.0.0.1:8765")
+os.environ["KINOPYX_DATA"] = tempfile.mkdtemp(prefix="pc-local-")
+os.environ.update(DATABASE_URL="", KINOPYX_ACCOUNTS="0", KINOPYX_AI_PROVIDER="gemini", KINOPYX_AI_MODELS="", KINOPYX_AI_KEY="",
+                  KINOPYX_AI_KEY_FILE="", KINOPYX_AI_BASE_URL="", KINOPYX_PUBLIC_URL="http://127.0.0.1:8765")
 sys.path.insert(0, ".")
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -142,5 +142,5 @@ check("playing a clip in the page is not turned into a download", "content-dispo
 print("ALL PASSED" if not fails else f"{len(fails)} failed")
 import shutil  # noqa: E402
 db.engine.dispose()
-shutil.rmtree(os.environ["CLIPAWCLIP_DATA"], ignore_errors=True)
+shutil.rmtree(os.environ["KINOPYX_DATA"], ignore_errors=True)
 sys.exit(1 if fails else 0)

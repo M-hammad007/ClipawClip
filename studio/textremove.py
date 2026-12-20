@@ -29,8 +29,8 @@ import numpy as np
 
 from . import config, ctx, media, npu_ocr, propainter_engine
 
-LAMA_URL = config.env("CLIPAWCLIP_LAMA_URL") or "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
-LAMA_PT_URL = config.env("CLIPAWCLIP_LAMA_PT_URL") or "https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"
+LAMA_URL = config.env("KINOPYX_LAMA_URL") or "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
+LAMA_PT_URL = config.env("KINOPYX_LAMA_PT_URL") or "https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"
 LAMA_DIR = config.MODELS_DIR / "lama"
 LAMA_PATH = LAMA_DIR / "lama_fp32.onnx"
 LAMA_PT_PATH = LAMA_DIR / "big-lama.pt"
@@ -175,7 +175,7 @@ def _download_file(url: str, dest: Path, label: str) -> Path:
     model_state.update(doing=True, percent=0, error="")
     print(f"\n  Downloading {label} (one time, about {LAMA_SIZE_MB} MB)...\n", flush=True)
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "ClipawClip"})
+        req = urllib.request.Request(url, headers={"User-Agent": "Kinopyx"})
         with urllib.request.urlopen(req, timeout=WAIT) as r, open(part, "wb") as f:
             total = int(r.headers.get("Content-Length") or 0)
             got = 0
@@ -525,7 +525,7 @@ def delete_task(tid: str) -> bool:
 _WATERMARK_TOKENS = (
     "@", ".com", ".net", ".io", ".tv", "tiktok", "capcut", "shorts", "reels",
     "instagram", "youtube", "twitch", "kick", "snapchat", "watermark",
-    "subscribe", "follow", "clipawclip", "vmake", "veed", "opus", "submagic",
+    "subscribe", "follow", "kinopyx", "vmake", "veed", "opus", "submagic",
 )
 
 

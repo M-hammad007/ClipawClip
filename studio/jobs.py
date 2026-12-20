@@ -236,7 +236,7 @@ def _put_in_place(tmp: Path, target: Path):
     """Move the freshly written job.json over the old one.
 
     Windows refuses this ("Access is denied") for a moment whenever anything else has the old file open: a virus
-    scanner, the search indexer, or another part of clipawclip reading it. A download saves many times a second, so it
+    scanner, the search indexer, or another part of kinopyx reading it. A download saves many times a second, so it
     happens, and it used to stop the whole video. So it is tried again a few times, and if the file is still busy
     it is written in place; as a last resort this save is skipped, because the next one carries the same news."""
     for i in range(8):
@@ -652,7 +652,7 @@ def _caption_words(job, clip, words, off):
     return [dict(w, s=w["s"] - off, e=w["e"] - off) for w in roman.words(raw)]
 
 
-CLIP_MINUTES = float(config.env("CLIPAWCLIP_CLIP_MINUTES", "15"))     # the longest one clip may take to make
+CLIP_MINUTES = float(config.env("KINOPYX_CLIP_MINUTES", "15"))     # the longest one clip may take to make
 
 
 def _wait_for_clips(job, futures, began, workers):

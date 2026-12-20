@@ -1,13 +1,13 @@
-﻿# ClipawClip - Complete One-Line Windows Installer (Dependencies + GPU/CUDA + All AI Models)
+﻿# Kinopyx - Complete One-Line Windows Installer (Dependencies + GPU/CUDA + All AI Models)
 # Run with:  irm https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
 
 $Repo = "https://github.com/M-hammad007/ClipawClip.git"
-$InstallDir = if ($env:CLIPAWCLIP_DIR) { $env:CLIPAWCLIP_DIR } else { "C:\ClipawClip" }
+$InstallDir = if ($env:KINOPYX_DIR) { $env:KINOPYX_DIR } else { "C:\Kinopyx" }
 
 Write-Host ""
 Write-Host "  ================================================" -ForegroundColor Green
-Write-Host "   ClipawClip v0.1.8 - Complete Studio Installer  " -ForegroundColor White
+Write-Host "   Kinopyx v0.1.8 - Complete Studio Installer  " -ForegroundColor White
 Write-Host "  ================================================" -ForegroundColor Green
 Write-Host ""
 
@@ -37,11 +37,11 @@ if (-not (Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll")) {
 
 # 1. Clone or update into a short permanent path (avoids Windows 260-char DLL limit)
 if (Test-Path (Join-Path $InstallDir ".git")) {
-    Write-Host "  [+] Updating existing ClipawClip in $InstallDir..." -ForegroundColor Cyan
+    Write-Host "  [+] Updating existing Kinopyx in $InstallDir..." -ForegroundColor Cyan
     Set-Location $InstallDir
     git pull --ff-only
 } else {
-    Write-Host "  [+] Cloning ClipawClip into $InstallDir..." -ForegroundColor Cyan
+    Write-Host "  [+] Cloning Kinopyx into $InstallDir..." -ForegroundColor Cyan
     git clone $Repo $InstallDir
     Set-Location $InstallDir
 }
@@ -53,7 +53,7 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
 }
 
 $Py = Join-Path $InstallDir ".venv\Scripts\python.exe"
-Write-Host "  [+] Installing ClipawClip Python dependencies..." -ForegroundColor Cyan
+Write-Host "  [+] Installing Kinopyx Python dependencies..." -ForegroundColor Cyan
 & $Py -m pip install --upgrade pip --quiet
 & $Py -m pip install -r requirements.txt
 
@@ -91,11 +91,11 @@ if ($HasNpu) {
 }
 
 # 4. Pre-download ALL AI models right now (English Speech + LaMa Text Remover + RapidOCR)
-Write-Host "  [+] Downloading all ClipawClip AI models (one-time setup)..." -ForegroundColor Cyan
+Write-Host "  [+] Downloading all Kinopyx AI models (one-time setup)..." -ForegroundColor Cyan
 & $Py -m studio.setup_models
 
 # 5. Create convenient launcher
-$Bat = Join-Path $InstallDir "Start-ClipawClip.bat"
+$Bat = Join-Path $InstallDir "Start-Kinopyx.bat"
 @"
 @echo off
 cd /d "$InstallDir"
@@ -105,7 +105,7 @@ pause
 "@ | Set-Content -Path $Bat -Encoding ASCII
 
 Write-Host ""
-Write-Host "  [OK] ClipawClip is 100% set up and ready in $InstallDir!" -ForegroundColor Green
+Write-Host "  [OK] Kinopyx is 100% set up and ready in $InstallDir!" -ForegroundColor Green
 Write-Host "  [->] Opening http://127.0.0.1:8765 ..." -ForegroundColor White
 Write-Host "       Next time, just double-click: $Bat" -ForegroundColor Gray
 Write-Host ""

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# ClipawClip - Complete One-Line macOS & Linux Installer (Dependencies + GPU/CUDA + All AI Models)
+# Kinopyx - Complete One-Line macOS & Linux Installer (Dependencies + GPU/CUDA + All AI Models)
 # Run with:  curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.sh | bash
 set -euo pipefail
 
 REPO="https://github.com/M-hammad007/ClipawClip.git"
-INSTALL_DIR="${CLIPAWCLIP_DIR:-$HOME/ClipawClip}"
+INSTALL_DIR="${KINOPYX_DIR:-$HOME/Kinopyx}"
 
 echo ""
 echo "  ================================================"
-echo "   ClipawClip v0.1.8 - Complete Studio Installer  "
+echo "   Kinopyx v0.1.8 - Complete Studio Installer  "
 echo "  ================================================"
 echo ""
 
@@ -34,11 +34,11 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
 fi
 
 if [ -d "$INSTALL_DIR/.git" ]; then
-  echo "  [+] Updating existing ClipawClip in $INSTALL_DIR..."
+  echo "  [+] Updating existing Kinopyx in $INSTALL_DIR..."
   cd "$INSTALL_DIR"
   git pull --ff-only
 else
-  echo "  [+] Cloning ClipawClip into $INSTALL_DIR..."
+  echo "  [+] Cloning Kinopyx into $INSTALL_DIR..."
   git clone "$REPO" "$INSTALL_DIR"
   cd "$INSTALL_DIR"
 fi
@@ -49,7 +49,7 @@ if [ ! -x ".venv/bin/python" ]; then
 fi
 
 PY="$INSTALL_DIR/.venv/bin/python"
-echo "  [+] Installing ClipawClip Python dependencies..."
+echo "  [+] Installing Kinopyx Python dependencies..."
 "$PY" -m pip install --upgrade pip --quiet
 "$PY" -m pip install -r requirements.txt
 
@@ -67,20 +67,20 @@ else
 fi
 
 # Pre-download ALL AI models right now (English Speech + LaMa Text Remover + RapidOCR)
-echo "  [+] Downloading all ClipawClip AI models (one-time setup)..."
+echo "  [+] Downloading all Kinopyx AI models (one-time setup)..."
 "$PY" -m studio.setup_models
 
-cat > "$INSTALL_DIR/start-clipawclip.sh" <<EOF
+cat > "$INSTALL_DIR/start-kinopyx.sh" <<EOF
 #!/usr/bin/env bash
 cd "$INSTALL_DIR"
 exec "$PY" -m studio.server
 EOF
-chmod +x "$INSTALL_DIR/start-clipawclip.sh"
+chmod +x "$INSTALL_DIR/start-kinopyx.sh"
 
 echo ""
-echo "  [OK] ClipawClip is 100% set up and ready in $INSTALL_DIR!"
+echo "  [OK] Kinopyx is 100% set up and ready in $INSTALL_DIR!"
 echo "  [->] Open http://127.0.0.1:8765 in your browser."
-echo "       Next time, run: $INSTALL_DIR/start-clipawclip.sh"
+echo "       Next time, run: $INSTALL_DIR/start-kinopyx.sh"
 echo ""
 
 exec "$PY" -m studio.server

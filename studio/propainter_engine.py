@@ -1,4 +1,4 @@
-"""ProPainter (ICCV 2023) true multi-frame video inpainting engine for ClipawClip.
+"""ProPainter (ICCV 2023) true multi-frame video inpainting engine for Kinopyx.
 
 Unlike single-frame image inpainters (LaMa), ProPainter uses:
   1. RAFT bidirectional optical flow
@@ -83,7 +83,7 @@ def ensure_weights(start: bool = True) -> dict[str, Path]:
                     continue
                 part = dest.with_suffix(".pth.part")
                 print(f"  Downloading ProPainter {fname} (~{size_mb} MB)...", flush=True)
-                req = urllib.request.Request(BASE_URL + fname, headers={"User-Agent": "ClipawClip"})
+                req = urllib.request.Request(BASE_URL + fname, headers={"User-Agent": "Kinopyx"})
                 with urllib.request.urlopen(req, timeout=WAIT) as r, open(part, "wb") as f:
                     total = int(r.headers.get("Content-Length") or (size_mb * 1024 * 1024))
                     got = 0

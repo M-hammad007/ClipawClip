@@ -1,8 +1,8 @@
-"""Optional update check for clipawclip (disabled by default, with no remote repository configured).
+"""Optional update check for kinopyx (disabled by default, with no remote repository configured).
 
-    CLIPAWCLIP_UPDATE_REPO     owner/repo to check (empty by default = disabled)
-    CLIPAWCLIP_UPDATE_BRANCH   which branch (default: main)
-    CLIPAWCLIP_UPDATE_CHECK=0  never look (default: 0)"""
+    KINOPYX_UPDATE_REPO     owner/repo to check (empty by default = disabled)
+    KINOPYX_UPDATE_BRANCH   which branch (default: main)
+    KINOPYX_UPDATE_CHECK=0  never look (default: 0)"""
 import re
 import threading
 import time
@@ -11,11 +11,11 @@ import httpx
 
 from . import config
 
-REPO = (config.env("CLIPAWCLIP_UPDATE_REPO") or "").strip().strip("/")
-BRANCH = (config.env("CLIPAWCLIP_UPDATE_BRANCH") or "main").strip()
-ON = config.env("CLIPAWCLIP_UPDATE_CHECK", "0") != "0" and bool(re.fullmatch(r"[\w.\-]+/[\w.\-]+", REPO))
+REPO = (config.env("KINOPYX_UPDATE_REPO") or "").strip().strip("/")
+BRANCH = (config.env("KINOPYX_UPDATE_BRANCH") or "main").strip()
+ON = config.env("KINOPYX_UPDATE_CHECK", "0") != "0" and bool(re.fullmatch(r"[\w.\-]+/[\w.\-]+", REPO))
 EVERY = 60
-UA = {"User-Agent": "clipawclip-update-check"}
+UA = {"User-Agent": "kinopyx-update-check"}
 _state = {"checked": 0.0, "result": None, "seen": "", "notes": None}
 _lock = threading.Lock()
 _started = False
@@ -45,7 +45,7 @@ def current() -> str:
     return ""
 
 
-RUNNING = current()       # the code in memory: what clipawclip is actually running until it is restarted
+RUNNING = current()       # the code in memory: what kinopyx is actually running until it is restarted
 
 
 def newest() -> str:
@@ -112,7 +112,7 @@ def latest():
 
 
 def start():
-    """Look every minute, in the background, for as long as clipawclip runs."""
+    """Look every minute, in the background, for as long as kinopyx runs."""
     global _started
     if not ON or _started:
         return

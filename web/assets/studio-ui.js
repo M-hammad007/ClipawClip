@@ -1,5 +1,5 @@
 /* ================================================================
-   ClipawClip Creative Studio UI & Liquid Glass Motion Engine
+   Kinopyx Creative Studio UI & Liquid Glass Motion Engine
    Multi-model workspace + Honest Rollover Credits + Tools Drawer
    + Interactive Guided Tour + Global CC Motion Engine
    ================================================================ */
@@ -11,13 +11,70 @@
     cast: [],
     poll: null,
     toolsOpen: false,
-    cine: { model: "kling-2.6-pro", camera: "dolly_in", style: "anamorphic_35", aspect: "16:9", duration: 5, resolution: "720p", prompt: "" },
-    prism: { model: "flux-pro-1.1", style: "golden_kodak", aspect: "3:4", resolution: "1K", prompt: "" },
-    kinetic: { model: "kling-motion", camera: "handheld", style: "editorial", aspect: "9:16", duration: 5, resolution: "720p", prompt: "", charName: "", refName: "" },
+    promoDismissed: (() => { try { return localStorage.getItem("kinopyx_promo_dismissed") === "1"; } catch { return false; } })(),
+    hubCat: "All",
+    arenaVotes: {},
+    cine: {
+      mode: "create",
+      model: "kling-2.6-pro",
+      camera: "dolly_in",
+      camMoves: ["dolly_in"],
+      camBody: "35mm Film",
+      camLens: "Vintage Anamorphic",
+      camAperture: "f/1.4",
+      camModalOpen: false,
+      camModalTab: "setup",
+      audio: true,
+      style: "anamorphic_35",
+      aspect: "16:9",
+      duration: 5,
+      resolution: "1080p",
+      prompt: "",
+      startFrameUrl: "",
+      startFrameName: "",
+      endFrameUrl: "",
+      endFrameName: "",
+    },
+    effects: {
+      selected: "fx_bullet_time",
+      cat: "All",
+      aspect: "9:16",
+      prompt: "",
+      startFrameUrl: "",
+      startFrameName: "",
+    },
+    prism: {
+      mode: "create",
+      model: "flux-pro-1.1",
+      style: "golden_kodak",
+      aspect: "3:4",
+      resolution: "2K",
+      batch: 1,
+      prompt: "",
+      sourceImgUrl: "",
+      sourceImgName: "",
+    },
+    kinetic: {
+      mode: "transfer",
+      model: "kling-motion",
+      camera: "handheld",
+      style: "editorial",
+      aspect: "9:16",
+      duration: 5,
+      resolution: "720p",
+      prompt: "",
+      charName: "",
+      charUrl: "",
+      refName: "",
+      refUrl: "",
+      selectedMotion: "",
+    },
     vox: { model: "sync-lipsync-2", aspect: "9:16", duration: 5, resolution: "1080p", prompt: "" },
     sb: { concept: "", style: "thriller", scenes: 6, selectedCast: ["@Kai", "@Aria"], plan: null, planning: false },
     libFilter: "all",
     billing: "annual",
+    planAudience: "individual",
+    calc: { workflow: "cinema", volume: "pro", team: "solo" },
     omni: { mode: "video", model: "kling-2.6-pro", aspect: "16:9", duration: 5, prompt: "", pop: "", search: "" },
   };
 
@@ -39,8 +96,17 @@
       ratios: [["3:4", 10, 14], ["16:9", 16, 9], ["9:16", 9, 16], ["1:1", 12, 12], ["4:5", 11, 14]],
       models: [
         { id: "flux-pro-1.1", name: "FLUX Pro 1.1", sub: "Photoreal 35mm Stills", credits: 4, badge: "TOP", btype: "coral" },
-        { id: "nano-banana", name: "Nano Banana", sub: "Ultra-fast Character Stills", credits: 4, badge: "NEW", btype: "lime" },
-        { id: "gpt-image", name: "GPT Image 1", sub: "Precision Text & Layout", credits: 6, badge: "HD", btype: "cyan" }
+        { id: "nano-banana-pro", name: "Nano Banana Pro", sub: "Ultra-fast Character Stills", credits: 5, badge: "NEW", btype: "lime" },
+        { id: "gpt-image-1", name: "GPT Image 1", sub: "Precision Text & Layout", credits: 6, badge: "HD", btype: "cyan" }
+      ]
+    },
+    effects: {
+      label: "Effects", cta: "Apply Effect", ph: "Pick a cinema VFX preset or describe the transition, morph, or stylized look...",
+      hints: ["Bullet Time 360", "Liquid Chrome", "VHS Glitch Slice", "Earth Zoom Out", "@Kai"],
+      ratios: [["9:16", 9, 16], ["16:9", 16, 9], ["1:1", 12, 12]],
+      models: [
+        { id: "kling-2.6-pro", name: "Kinopyx VFX Engine", sub: "12 Cinema VFX & Transitions", credits: 16, badge: "NEW", btype: "lime" },
+        { id: "veo-3.1", name: "Veo 3.1 Cinema FX", sub: "4K Native Audio + VFX", credits: 28, badge: "4K", btype: "cyan" }
       ]
     },
     motion: {
@@ -48,7 +114,8 @@
       hints: ["Whip pan transition", "Handheld tracking", "Bullet-time orbit", "@Kai"],
       ratios: [["9:16", 9, 16], ["16:9", 16, 9], ["1:1", 12, 12]],
       models: [
-        { id: "kling-motion", name: "Kling Motion Control", sub: "Full-body & Camera Path", credits: 18, badge: "TOP", btype: "coral" }
+        { id: "kling-motion", name: "Kling Motion Control", sub: "Full-body & Camera Path", credits: 24, badge: "TOP", btype: "coral" },
+        { id: "wan-motion", name: "Wan Motion Sync", sub: "Fast Pose & Lighting Lock", credits: 16, badge: "FAST", btype: "cyan" }
       ]
     },
     clip: {
@@ -71,6 +138,61 @@
     }
   };
 
+  const FALLBACK_LAUNCHES = [
+    { id: "ln_cine4", title: "Cinema Studio 4.0", sub: "Start/End frames, lens rig & 4K audio", badge: "NEW", btype: "lime", target: "cineforge", thumb: "/assets/demos/hero_cinema.png" },
+    { id: "ln_vfx12", title: "12 Cinema VFX Suite", sub: "Bullet time, liquid chrome & match cuts", badge: "TOP", btype: "coral", target: "effects", thumb: "/assets/demos/tpl_bullet_car.png" },
+    { id: "ln_veo31", title: "Google Veo 3.1 4K", sub: "Native synchronized sound & cinema light", badge: "4K", btype: "cyan", target: "cineforge", model: "veo-3.1", thumb: "/assets/demos/tpl_luxury_perfume.png" },
+    { id: "ln_ghost", title: "GhostErase GPU NLE", sub: "ProPainter timeline subtitle & logo erase", badge: "GPU", btype: "cyan", target: "textremove", thumb: "/assets/demos/tpl_neon_sprint.png" },
+    { id: "ln_prism4k", title: "Prism 4K & Inpaint", sub: "Batch 4x stills, edit & 4K film upscale", badge: "4K", btype: "lime", target: "prism", thumb: "/assets/demos/tpl_portrait_still.png" },
+    { id: "ln_kinetic", title: "Kinetic Pose Lock", sub: "Motion transfer, object swap & choreography", badge: "NEW", btype: "coral", target: "kinetic", thumb: "/assets/demos/tpl_dance_transfer.png" },
+  ];
+
+  const FALLBACK_EFFECTS = [
+    { id: "fx_bullet_time", name: "Bullet Time 360", category: "Action", credits: 16, badge: "TOP", thumb: "/assets/demos/tpl_bullet_car.png", desc: "Freeze the frame mid-motion and orbit 180 degrees with crisp sparks.", prompt: "Bullet-time frozen moment with sweeping 180 degree camera orbit, razor-sharp motion particles." },
+    { id: "fx_earth_zoom", name: "Earth Zoom Out", category: "Cinema", credits: 18, badge: "4K", thumb: "/assets/demos/hero_cinema.png", desc: "Continuous hyper-pullback from close-up subject into high-altitude clouds.", prompt: "Seamless continuous hyper-zoom pullback from subject through clouds into orbital twilight." },
+    { id: "fx_liquid_metal", name: "Liquid Chrome Morph", category: "VFX", credits: 16, badge: "NEW", thumb: "/assets/demos/tpl_luxury_perfume.png", desc: "Subject surface ripples into specular mercury chrome and reforms cleanly.", prompt: "Specular liquid mercury chrome wave sweeping across subject with studio rim reflections." },
+    { id: "fx_fpv_crash", name: "FPV Crash Through", category: "Action", credits: 15, badge: "HOT", thumb: "/assets/demos/tpl_neon_sprint.png", desc: "High-velocity FPV drone dive slicing through neon mist and foregrounds.", prompt: "High-speed FPV drone dive accelerating through rain-lit neon signage and tight corridors." },
+    { id: "fx_cyber_glitch", name: "VHS Glitch Slice", category: "Stylized", credits: 12, badge: "FAST", thumb: "/assets/demos/tpl_dance_transfer.png", desc: "Chromatic scanline tear and analog tape stutter for high-retention hooks.", prompt: "Analog VHS tracking distortion with sharp RGB chromatic split and clean snap recovery." },
+    { id: "fx_disintegrate", name: "Ember Disintegrate", category: "VFX", credits: 16, badge: "VFX", thumb: "/assets/demos/cast_kai.png", desc: "Subject dissolves into glowing chartreuse and amber cinema embers on wind.", prompt: "Subject dissolving into glowing cinematic embers drifting across dark volumetric air." },
+    { id: "fx_anamorphic_flare", name: "Anamorphic Lens Burn", category: "Cinema", credits: 12, badge: "35MM", thumb: "/assets/demos/cast_diner.png", desc: "Organic horizontal blue-lime CinemaScope flare sweep across wet glass.", prompt: "Authentic 35mm anamorphic streak flare washing across dark midnight reflections." },
+    { id: "fx_whip_match", name: "Whip-Pan Match Cut", category: "Action", credits: 14, badge: "CUT", thumb: "/assets/demos/tpl_neon_sprint.png", desc: "Kinetic horizontal motion-blur snap linking two scenes seamlessly.", prompt: "High-energy whip-pan motion blur snap cut transitioning seamlessly into action." },
+    { id: "fx_anime_shift", name: "Cel-Shade Anime Shift", category: "Stylized", credits: 14, badge: "ART", thumb: "/assets/demos/cast_aria.png", desc: "Live-action footage morphs into hand-painted sakuga cinema anime frames.", prompt: "Live-action frame transforming smoothly into detailed cel-shaded sakuga cinema anime." },
+    { id: "fx_time_freeze", name: "Raindrop Time Freeze", category: "VFX", credits: 18, badge: "PRO", thumb: "/assets/demos/tpl_drama_betrayal.png", desc: "Suspend falling rain and atmosphere while camera glides through still air.", prompt: "Suspended rain droplets frozen mid-air while camera pushes smoothly through neon mist." },
+    { id: "fx_dolly_vertigo", name: "Vertigo Dolly Zoom", category: "Cinema", credits: 15, badge: "FILM", thumb: "/assets/demos/tpl_portrait_still.png", desc: "Classic Hitchcock push-pull perspective warp isolating the lead actor.", prompt: "Dramatic vertigo dolly zoom warping background depth while keeping subject locked in center." },
+    { id: "fx_neon_bloom", name: "Halation Neon Bloom", category: "Stylized", credits: 12, badge: "LOOK", thumb: "/assets/demos/tpl_luxury_perfume.png", desc: "Rich 35mm film halation glow around highlights with deep OLED blacks.", prompt: "Rich 35mm photochemical halation bloom around specular highlights on pure black shadow base." },
+  ];
+
+  const FALLBACK_ARENA = [
+    { id: "kling-2.6-pro", name: "Kling 2.6 Pro", specialty: "Cinema Physics & Faces", elo: 1318, win_rate: 71, credits: 20, studio: "cineforge", badge: "TOP" },
+    { id: "veo-3.1", name: "Google Veo 3.1", specialty: "Native Audio + 4K Film", elo: 1304, win_rate: 68, credits: 32, studio: "cineforge", badge: "4K" },
+    { id: "flux-pro-1.1", name: "FLUX 1.1 Pro Ultra", specialty: "35mm Photoreal Stills", elo: 1289, win_rate: 66, credits: 4, studio: "prism", badge: "STILL" },
+    { id: "seedance-2", name: "Seedance 2.0", specialty: "High-Energy Action", elo: 1271, win_rate: 62, credits: 15, studio: "cineforge", badge: "FAST" },
+    { id: "wan-2.5", name: "Wan 2.5 Turbo", specialty: "Rapid Drama Iteration", elo: 1248, win_rate: 58, credits: 12, studio: "cineforge", badge: "VALUE" },
+  ];
+
+  const FALLBACK_MOTION_LIB = [
+    { id: "mot_street_dance", title: "Streetwear Choreography", tag: "Dance", duration: 5, aspect: "9:16", thumb: "/assets/demos/tpl_dance_transfer.png", prompt: "Sharp freestyle streetwear dance choreography inside a concrete brutalist gallery with overhead skylight." },
+    { id: "mot_parkour_vault", title: "Rooftop Parkour Vault", tag: "Action", duration: 5, aspect: "9:16", thumb: "/assets/demos/tpl_neon_sprint.png", prompt: "Agile rooftop sprint and concrete vault over wet neon ledge with handheld tracking camera." },
+    { id: "mot_runway_walk", title: "Editorial Runway Turn", tag: "Fashion", duration: 5, aspect: "9:16", thumb: "/assets/demos/cast_aria.png", prompt: "Confident luxury editorial runway walk with sharp shoulder turn and subtle coat flow." },
+    { id: "mot_hero_orbit", title: "Hero Low-Angle Orbit", tag: "Camera", duration: 5, aspect: "16:9", thumb: "/assets/demos/tpl_bullet_car.png", prompt: "Sweeping low-angle hero orbit around subject as dust and rim light streak across frame." },
+    { id: "mot_product_spin", title: "Luxury 360 Product Spin", tag: "Commercial", duration: 5, aspect: "16:9", thumb: "/assets/demos/tpl_luxury_perfume.png", prompt: "Precision 360 degree turntable orbit over dark obsidian water ripples with crisp emerald rim light." },
+    { id: "mot_dialogue_gest", title: "Actor Dialogue Gesture", tag: "Drama", duration: 5, aspect: "9:16", thumb: "/assets/demos/cast_kai.png", prompt: "Natural expressive hand gestures and subtle head turn during intense midnight confrontation." },
+  ];
+
+  const CAM_BODIES = [
+    { id: "35mm Film", sub: "Kodak Vision3 · organic grain" },
+    { id: "IMAX 70mm", sub: "Ultra-wide epic scale" },
+    { id: "Anamorphic Digital", sub: "Crisp 2.39:1 flares" },
+    { id: "8mm Vintage", sub: "Nostalgic soft halation" },
+  ];
+  const CAM_LENSES = [
+    { id: "Vintage Anamorphic", sub: "Oval bokeh & streaks" },
+    { id: "Halation 50mm", sub: "Natural human eye" },
+    { id: "85mm Portrait", sub: "Creamy subject separation" },
+    { id: "24mm Wide", sub: "Dynamic spatial depth" },
+  ];
+  const CAM_APERTURES = ["f/1.4", "f/2.8", "f/11"];
+
   const CAM_THUMBS = {
     dolly_in: "/assets/demos/tpl_portrait_still.png",
     dolly_out: "/assets/demos/cast_diner.png",
@@ -86,7 +208,7 @@
     rack_focus: "/assets/demos/tpl_drama_betrayal.png",
   };
 
-  const STUDIO_VIEWS = new Set(["hub", "cineforge", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync", "pricing"]);
+  const STUDIO_VIEWS = new Set(["hub", "cineforge", "effects", "prism", "kinetic", "storyboard", "cast", "studiolib", "voxsync", "pricing"]);
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -166,11 +288,14 @@
       ind.style.opacity = "0";
       return;
     }
-    const left = active.offsetLeft;
-    const width = active.offsetWidth;
+    const sr = seg.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    const bLeft = parseFloat(getComputedStyle(seg).borderLeftWidth) || 0;
+    const left = ar.left - sr.left - bLeft;
+    const width = ar.width;
     if (width > 0) {
-      ind.style.width = `${width}px`;
-      ind.style.transform = `translate3d(${left}px, 0, 0)`;
+      ind.style.width = `${width.toFixed(1)}px`;
+      ind.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
       ind.style.opacity = "1";
     }
   }
@@ -319,13 +444,17 @@
   function initCCMotion(root = document) {
     bindGlobalMotionEvents();
     const scope = root && typeof root.querySelectorAll === "function" ? root : document;
-    scope.querySelectorAll(".cc-seg").forEach(syncSeg);
-    scope.querySelectorAll(".cc-bubble-slider").forEach(syncBubbleSlider);
-    // Double-check after layout settles (fonts/modals)
-    requestAnimationFrame(() => {
+    const runSync = () => {
       scope.querySelectorAll(".cc-seg").forEach(syncSeg);
       scope.querySelectorAll(".cc-bubble-slider").forEach(syncBubbleSlider);
-    });
+    };
+    runSync();
+    // Double-check after layout & webfont metrics settle
+    requestAnimationFrame(() => requestAnimationFrame(runSync));
+    setTimeout(runSync, 75);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(runSync).catch(() => {});
+    }
   }
 
   window.initCCMotion = initCCMotion;
@@ -363,13 +492,40 @@
     return (ST.catalog?.models || []).find(m => m.id === id) || (ST.catalog?.models || [])[0] || { name: id, credits_base: 10, studio: "cineforge" };
   }
 
-  function calcCost(modelId, duration = 5, resolution = "720p") {
+  function calcCost(modelId, duration = 5, resolution = "720p", count = 1) {
     const m = modelById(modelId);
     let base = Number(m.credits_base || 10);
     let mult = 1;
     if ((m.studio === "cineforge" || m.studio === "kinetic") && Number(duration) >= 8) mult *= 1.75;
     if (resolution === "1080p" || resolution === "2K") mult *= 1.25;
-    return Math.max(1, Math.round(base * mult));
+    if (resolution === "4K") mult *= 1.5;
+    return Math.max(1, Math.round(base * mult) * Math.max(1, Math.min(4, Number(count) || 1)));
+  }
+
+  function getLaunches() {
+    return (ST.catalog?.launches && ST.catalog.launches.length) ? ST.catalog.launches : FALLBACK_LAUNCHES;
+  }
+
+  function getEffects() {
+    const raw = (ST.catalog?.effects && ST.catalog.effects.length) ? ST.catalog.effects : FALLBACK_EFFECTS;
+    return raw.map(fx => ({
+      ...fx,
+      name: fx.name || fx.title || "Cinema VFX",
+      category: fx.category || fx.tag || "VFX",
+      desc: fx.desc || fx.prompt || "",
+    }));
+  }
+
+  function getArena() {
+    const list = (ST.catalog?.arena && ST.catalog.arena.length) ? ST.catalog.arena : FALLBACK_ARENA;
+    return list.map(row => {
+      const bonus = ST.arenaVotes[row.id] ? 1 : 0;
+      return { ...row, elo: Number(row.elo || 1250) + bonus, voted: !!ST.arenaVotes[row.id] };
+    });
+  }
+
+  function getMotionLibrary() {
+    return (ST.catalog?.motion_library && ST.catalog.motion_library.length) ? ST.catalog.motion_library : FALLBACK_MOTION_LIB;
   }
 
   async function ensureLoaded(force = false) {
@@ -513,8 +669,22 @@
   }
 
   // ================================================================ Views
+  function tplCategoryOf(t) {
+    const raw = String(t.tag || "").toLowerCase();
+    if (raw.includes("action") || raw.includes("viral")) return "Action";
+    if (raw.includes("ad")) return "Ad Creative";
+    if (raw.includes("drama")) return "Short Drama";
+    if (raw.includes("motion")) return "Motion";
+    if (raw.includes("still") || raw.includes("portrait")) return "Portrait";
+    return "Action";
+  }
+
   function hubHtml() {
-    const tpls = ST.catalog?.templates || [];
+    const allTpls = ST.catalog?.templates || [];
+    const hubCats = ["All", "Action", "Ad Creative", "Short Drama", "Motion", "Portrait"];
+    const tpls = ST.hubCat === "All" ? allTpls : allTpls.filter(t => tplCategoryOf(t) === ST.hubCat);
+    const launches = getLaunches();
+    const arena = getArena();
     const recent = ST.gens.slice(0, 4);
     const om = ST.omni;
     const cfg = OMNI_MODES[om.mode] || OMNI_MODES.video;
@@ -524,6 +694,13 @@
     const filteredMods = q ? cfg.models.filter(m => (m.name + " " + m.sub).toLowerCase().includes(q)) : cfg.models;
     const curRatio = cfg.ratios.find(r => r[0] === om.aspect) || cfg.ratios[0];
     const chev = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+    const promoBarHtml = ST.promoDismissed ? "" : `
+      <div class="kx-promo-bar" role="region" aria-label="Kinopyx release notice">
+        <span class="kx-promo-dot" aria-hidden="true"></span>
+        <span><b>Kinopyx v0.2.0</b> · Honest Rollover Credits · 100% Auto-Refund on Failed Renders</span>
+        <button type="button" class="kx-promo-x" data-st-act="dismiss-promo" aria-label="Dismiss announcement">&times;</button>
+      </div>`;
 
     const modelPopHtml = om.pop === "model" ? `
       <div class="omni-pop" data-omni-pop>
@@ -560,7 +737,20 @@
         </div>
       </div>` : "";
 
-    return `<div class="st-wrap" style="gap:28px">
+    const toolCards = [
+      { v: "cineforge", name: "CineForge Video", sub: "Kling 2.6, Veo 3.1 & 4K audio", badge: "TOP", btype: "coral", ic: `<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>` },
+      { v: "effects", name: "Video Effects", sub: "12 Cinema VFX & transitions", badge: "NEW", btype: "lime", ic: `<path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/>` },
+      { v: "prism", name: "Prism Stills", sub: "35mm stills, inpaint & 4K upscale", badge: "4K", btype: "cyan", ic: `<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>` },
+      { v: "kinetic", name: "Kinetic Motion", sub: "Motion transfer & pose lock", badge: "POSE", btype: "coral", ic: `<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>` },
+      { v: "overview", name: "ClipStrike", sub: "AI viral short clipper & hooks", badge: "FREE", btype: "lime", ic: `<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/>` },
+      { v: "textremove", name: "GhostErase", sub: "ProPainter GPU text remover", badge: "GPU", btype: "cyan", ic: `<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/>` },
+      { v: "storyboard", name: "Storyboard", sub: "1 idea to 6-shot short drama", badge: "6-SHOT", btype: "lime", ic: `<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>` },
+      { v: "voxsync", name: "VoxSync", sub: "AI dialogue & frame lipsync", badge: "AUDIO", btype: "cyan", ic: `<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/>` },
+    ];
+
+    return `<div class="st-wrap" style="gap:24px">
+      ${promoBarHtml}
+
       <section class="omni-stage">
         <div class="omni-bg-clip" aria-hidden="true">
           <div class="omni-orb-a"></div>
@@ -569,7 +759,7 @@
         <div class="omni-inner">
           <div class="omni-head">
             <h2>What are you creating today?</h2>
-            <p>Prompt cinema video, 35mm stills, motion transfers, viral clips, or clean text from one box.</p>
+            <p>Direct cinema video, 12 VFX presets, 35mm stills, motion transfer, viral clips, or clean text from one box.</p>
           </div>
 
           <div class="cc-seg" role="tablist">
@@ -609,42 +799,86 @@
         </div>
       </section>
 
-      <section class="omni-tool-grid">
-        <button type="button" class="omni-tool-card" data-act="go" data-v="cineforge">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span>
-            <span class="cc-tag-coral">TOP</span>
-          </div>
-          <div><b>CineForge Video</b><small>Kling 2.6, Veo 3.1 &amp; 12 camera paths</small></div>
-        </button>
-        <button type="button" class="omni-tool-card" data-act="go" data-v="prism">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
-            <span class="cc-tag-cyan">4K</span>
-          </div>
-          <div><b>Prism Stills</b><small>35mm cinema stills with FLUX Pro</small></div>
-        </button>
-        <button type="button" class="omni-tool-card" data-act="go" data-v="overview">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/></svg></span>
-            <span class="cc-tag-lime">FREE</span>
-          </div>
-          <div><b>ClipStrike</b><small>AI viral short clipper &amp; auto-post</small></div>
-        </button>
-        <button type="button" class="omni-tool-card" data-act="go" data-v="textremove">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg></span>
-            <span class="cc-tag-cyan">GPU NLE</span>
-          </div>
-          <div><b>GhostErase</b><small>ProPainter timeline text remover</small></div>
-        </button>
+      <section>
+        <div class="st-sec-head">
+          <div><h3>New Launches</h3><p>Latest cinema models, VFX engines, and GPU post-production upgrades.</p></div>
+        </div>
+        <div class="kx-launch-track">
+          ${launches.map(ln => `
+            <button type="button" class="kx-launch-card" data-st-act="open-launch" data-target="${esc(ln.target || "cineforge")}" data-model="${esc(ln.model || "")}">
+              <div class="kx-launch-vis">
+                <img src="${esc(ln.thumb || "/assets/demos/hero_cinema.png")}" alt="${esc(ln.title)}" loading="lazy">
+                <span class="cc-tag-${esc(ln.btype || "lime")}">${esc(ln.badge || "NEW")}</span>
+              </div>
+              <div class="kx-launch-body">
+                <b>${esc(ln.title)}</b>
+                <small>${esc(ln.sub || ln.desc || "")}</small>
+              </div>
+            </button>`).join("")}
+        </div>
       </section>
 
       <section>
         <div class="st-sec-head">
-          <div><h3>Featured Cinema Presets</h3><p>Load any preset's camera path, lighting, and prompt straight into CineForge.</p></div>
+          <div><h3>Creative Suite</h3><p>Eight specialized studios connected by one rollover credit balance.</p></div>
         </div>
-        <div class="st-tpl-grid">
+        <div class="omni-tool-grid">
+          ${toolCards.map(tc => `
+            <button type="button" class="omni-tool-card" data-act="go" data-v="${esc(tc.v)}">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="cc-tool-pill-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${tc.ic}</svg></span>
+                <span class="cc-tag-${tc.btype}">${esc(tc.badge)}</span>
+              </div>
+              <div><b>${esc(tc.name)}</b><small>${esc(tc.sub)}</small></div>
+            </button>`).join("")}
+        </div>
+      </section>
+
+      <section>
+        <div class="st-sec-head">
+          <div><h3>Model Arena Benchmarks</h3><p>Community ELO rankings across cinema physics, native audio, and photoreal stills.</p></div>
+          <span class="st-chip green">Live ELO</span>
+        </div>
+        <div class="kx-arena-list">
+          ${arena.map((row, idx) => {
+            const pct = Math.max(48, Math.min(100, Math.round(((Number(row.elo || 1250) - 1150) / 200) * 100)));
+            return `<div class="kx-arena-row">
+              <div class="kx-arena-rank">#${idx + 1}</div>
+              <div class="kx-arena-info">
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                  <b>${esc(row.name)}</b>
+                  <span class="cc-tag-${idx === 0 ? "coral" : idx === 1 ? "cyan" : "lime"}">${esc(row.badge || "PRO")}</span>
+                </div>
+                <small>${esc(row.specialty || row.desc || "")}</small>
+              </div>
+              <div class="kx-arena-bar-wrap">
+                <div class="kx-arena-metrics">
+                  <b>${Number(row.elo || 1250)} ELO</b>
+                  <span>${Number(row.win_rate || 60)}% win</span>
+                </div>
+                <div class="kx-arena-bar"><i style="width:${pct}%"></i></div>
+              </div>
+              <div class="kx-arena-acts">
+                <button type="button" class="cc-mag-btn sm ${row.voted ? "on" : ""}" data-st-act="arena-vote" data-id="${esc(row.id)}">
+                  ${row.voted ? `${SVG.check} Voted` : "Vote +1"}
+                </button>
+                <button type="button" class="cc-mag-btn sm" data-st-act="arena-try" data-id="${esc(row.id)}" data-studio="${esc(row.studio || "cineforge")}">
+                  Try · ${ccCreditIconHtml(11)}${Number(row.credits || 12)}
+                </button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+      </section>
+
+      <section>
+        <div class="st-sec-head">
+          <div><h3>Cinema &amp; Community Presets</h3><p>Filter by genre and remix any camera path, lighting look, and prompt in one click.</p></div>
+          <div class="kx-cat-pills" role="tablist">
+            ${hubCats.map(c => `<button type="button" class="kx-cat-pill ${ST.hubCat === c ? "on" : ""}" data-st-act="hub-cat" data-val="${esc(c)}">${esc(c)}</button>`).join("")}
+          </div>
+        </div>
+        <div class="st-tpl-grid kx-tpl-4col">
           ${tpls.map(t => `
             <article class="st-tpl" data-cam="${esc(t.camera)}">
               <div class="st-tpl-vis">
@@ -673,14 +907,14 @@
 
       ${recent.length ? `<section>
         <div class="st-sec-head">
-          <div><h3>Recent Studio Renders</h3><p>Your latest CineForge, Prism, Kinetic &amp; Storyboard outputs.</p></div>
+          <div><h3>Recent Studio Renders</h3><p>Your latest CineForge, Effects, Prism, Kinetic &amp; Storyboard outputs.</p></div>
           <button type="button" class="cc-mag-btn" data-act="go" data-v="studiolib">Open Library</button>
         </div>
         <div class="st-gen-grid">${recent.map(genCardHtml).join("")}</div>
       </section>` : ""}
 
       <footer class="st-legal-foot">
-        <span>ClipawClip Creative Studio · Honest Rollover Credits &amp; 100% Auto-Refund Guarantee</span>
+        <span>Kinopyx Creative Studio · Honest Rollover Credits &amp; 100% Auto-Refund Guarantee</span>
         <div>
           <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
           <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>
@@ -691,6 +925,87 @@
     </div>`;
   }
 
+  function cineCamModalHtml(cams) {
+    const st = ST.cine;
+    if (!st.camModalOpen) return "";
+    const moves = st.camMoves || [st.camera];
+    return `<div class="kx-modal-bg" data-st-act="close-cam-modal">
+      <div class="kx-modal" role="dialog" aria-label="Camera Setup and Movement" data-kx-modal-inner>
+        <div class="kx-modal-head">
+          <div>
+            <h3>Camera Setup &amp; Movement</h3>
+            <p>Configure optical rig, lens glass, aperture, and stack up to 3 camera paths.</p>
+          </div>
+          <button type="button" class="kx-modal-x" data-st-act="close-cam-modal" aria-label="Close modal">&times;</button>
+        </div>
+
+        <div class="cc-seg full" role="tablist">
+          <span class="cc-seg-ind" aria-hidden="true"></span>
+          <button type="button" class="${st.camModalTab === "setup" ? "on" : ""}" data-st-set="cine.camModalTab" data-val="setup">Setup</button>
+          <button type="button" class="${st.camModalTab === "movement" ? "on" : ""}" data-st-set="cine.camModalTab" data-val="movement">Movement (${moves.length}/3)</button>
+        </div>
+
+        ${st.camModalTab === "setup" ? `
+          <div class="kx-modal-body">
+            <div class="st-field">
+              <label><span>Camera Body</span><span style="color:#E2FF70">${esc(st.camBody)}</span></label>
+              <div class="kx-rig-grid">
+                ${CAM_BODIES.map(b => `
+                  <button type="button" class="kx-rig-card ${st.camBody === b.id ? "on" : ""}" data-st-set="cine.camBody" data-val="${esc(b.id)}">
+                    <b>${esc(b.id)}</b>
+                    <small>${esc(b.sub)}</small>
+                  </button>`).join("")}
+              </div>
+            </div>
+            <div class="st-field">
+              <label><span>Lens Glass</span><span style="color:#E2FF70">${esc(st.camLens)}</span></label>
+              <div class="kx-rig-grid">
+                ${CAM_LENSES.map(l => `
+                  <button type="button" class="kx-rig-card ${st.camLens === l.id ? "on" : ""}" data-st-set="cine.camLens" data-val="${esc(l.id)}">
+                    <b>${esc(l.id)}</b>
+                    <small>${esc(l.sub)}</small>
+                  </button>`).join("")}
+              </div>
+            </div>
+            <div class="st-field">
+              <label><span>Aperture</span><span style="color:#E2FF70">${esc(st.camAperture)}</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
+                ${CAM_APERTURES.map(ap => `<button type="button" class="${st.camAperture === ap ? "on" : ""}" data-st-set="cine.camAperture" data-val="${esc(ap)}">${esc(ap)}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="kx-modal-body">
+            <div class="st-field">
+              <label><span>Stack Camera Movements (up to 3)</span><span style="color:#E2FF70">${moves.map(m => m.replace("_", " ")).join(" + ")}</span></label>
+              <div class="st-cams kx-modal-cams">
+                ${cams.map(c => {
+                  const active = moves.includes(c.id);
+                  return `<button type="button" class="st-cam ${active ? "on" : ""}" data-cam-fx="${esc(c.id)}" data-st-act="toggle-cam-move" data-val="${esc(c.id)}" title="${esc(c.desc)}">
+                    <div class="st-cam-vis"><img src="${esc(CAM_THUMBS[c.id] || "/assets/demos/hero_cinema.png")}" alt="${esc(c.name)}" loading="lazy"></div>
+                    <div class="st-cam-txt"><b>${esc(c.name)}</b><span>${esc(c.tag)}</span></div>
+                  </button>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `}
+
+        <div class="kx-modal-foot">
+          <span class="kx-rig-summary">${esc(st.camBody)} · ${esc(st.camLens)} · ${esc(st.camAperture)}</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" class="cc-mag-btn sm" data-st-act="close-cam-modal">Done</button>
+            <button type="button" class="cc-laser-btn sm" data-st-act="apply-cam-rig">
+              ${ccAiStarHtml("sm")}
+              <span>Apply Rig to Prompt</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function cineforgeHtml() {
     const models = (ST.catalog?.models || []).filter(m => m.studio === "cineforge");
     const cams = ST.catalog?.cameras || [];
@@ -698,10 +1013,36 @@
     const st = ST.cine;
     const cost = calcCost(st.model, st.duration, st.resolution);
     const gens = ST.gens.filter(g => g.studio === "cineforge");
+    const movesLabel = (st.camMoves && st.camMoves.length ? st.camMoves : [st.camera]).map(m => m.replace("_", " ")).join(" + ");
 
     return `<div class="st-wrap">
       <div class="st-studio">
         <div class="st-panel">
+          <div class="cc-seg full" role="tablist">
+            <span class="cc-seg-ind" aria-hidden="true"></span>
+            <button type="button" class="${st.mode === "create" ? "on" : ""}" data-st-set="cine.mode" data-val="create">Create Video</button>
+            <button type="button" class="${st.mode === "edit" ? "on" : ""}" data-st-set="cine.mode" data-val="edit">Edit Video</button>
+            <button type="button" data-act="go" data-v="effects">Effects</button>
+          </div>
+
+          <div class="st-field">
+            <label><span>Start Frame &amp; End Frame</span><span style="font-size:11px;color:#768076">Optional keyframes</span></label>
+            <div class="kx-frame-slots">
+              <div class="kx-drop-slot ${st.startFrameUrl ? "filled" : ""}" data-st-pick="cine-start">
+                <input type="file" accept="image/*" hidden data-st-file="cine.startFrame">
+                ${st.startFrameUrl
+                  ? `<img src="${esc(st.startFrameUrl)}" alt="Start frame"><span class="kx-drop-tag">Start</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="cine.startFrame" aria-label="Remove start frame">&times;</button>`
+                  : `<span class="kx-drop-plus">+</span><b>Start Frame</b><small>Click to select</small>`}
+              </div>
+              <div class="kx-drop-slot ${st.endFrameUrl ? "filled" : ""}" data-st-pick="cine-end">
+                <input type="file" accept="image/*" hidden data-st-file="cine.endFrame">
+                ${st.endFrameUrl
+                  ? `<img src="${esc(st.endFrameUrl)}" alt="End frame"><span class="kx-drop-tag">End</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="cine.endFrame" aria-label="Remove end frame">&times;</button>`
+                  : `<span class="kx-drop-plus">+</span><b>End Frame</b><small>Click to select</small>`}
+              </div>
+            </div>
+          </div>
+
           <div class="st-field">
             <label><span>Video Model</span><span style="color:#E2FF70">${esc(modelById(st.model).eta || "~35s")}</span></label>
             <div class="st-models">
@@ -714,26 +1055,26 @@
           </div>
 
           <div class="st-field">
-            <label><span>Shot Prompt</span><span style="font-size:11px;color:#768076">Insert @Cast below</span></label>
-            <textarea class="st-textarea" id="stCinePrompt" placeholder="Describe your scene, subject, lighting, and movement...">${esc(st.prompt)}</textarea>
+            <label><span>${st.mode === "edit" ? "Edit Direction" : "Shot Prompt"}</span><span style="font-size:11px;color:#768076">Insert @Cast below</span></label>
+            <textarea class="st-textarea" id="stCinePrompt" placeholder="${st.mode === "edit" ? "Describe the lighting change, wardrobe swap, or camera restyle..." : "Describe your scene, subject, lighting, and movement..."}">${esc(st.prompt)}</textarea>
             <div style="margin-top:6px">${castChipsHtml("cine")}</div>
           </div>
 
           <div class="st-field">
-            <label><span>Camera Motion Preset (hover to preview)</span><span style="color:#E2FF70">${esc(st.camera.replace("_", " "))}</span></label>
-            <div class="st-cams">
-              ${cams.map(c => `
-                <button type="button" class="st-cam ${st.camera === c.id ? "on" : ""}" data-cam-fx="${esc(c.id)}" data-st-set="cine.camera" data-val="${esc(c.id)}" title="${esc(c.desc)}">
-                  <div class="st-cam-vis"><img src="${esc(CAM_THUMBS[c.id] || "/assets/demos/hero_cinema.png")}" alt="${esc(c.name)}" loading="lazy"></div>
-                  <div class="st-cam-txt"><b>${esc(c.name)}</b><span>${esc(c.tag)}</span></div>
-                </button>`).join("")}
-            </div>
+            <label><span>Camera Setup &amp; Movement</span><button type="button" class="kx-inline-link" data-st-act="open-cam-modal">Configure Rig</button></label>
+            <button type="button" class="kx-cam-trigger" data-st-act="open-cam-modal">
+              <div>
+                <b>${esc(st.camBody)} · ${esc(st.camLens)} · ${esc(st.camAperture)}</b>
+                <small>Moves: ${esc(movesLabel)}</small>
+              </div>
+              <span class="cc-tag-lime">RIG</span>
+            </button>
           </div>
 
           <div class="st-field">
             <label><span>Cinema Look</span></label>
             <select class="st-select" id="stCineStyle">
-              ${styles.map(s => `<option value="${esc(s.id)}" ${st.style === s.id ? "selected" : ""}>${esc(s.name)} - ${esc(s.desc)}</option>`).join("")}
+              ${styles.map(s => `<option value="${esc(s.id)}" ${st.style === s.id ? "selected" : ""}>${esc(s.name)} · ${esc(String(s.desc || "").split(",")[0])}</option>`).join("")}
             </select>
           </div>
 
@@ -745,33 +1086,38 @@
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div class="st-field">
+          <div class="st-field">
+            <label><span>Resolution</span><span style="color:#E2FF70">${esc(st.resolution)}</span></label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
+              ${["720p", "1080p", "4K"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="cine.resolution" data-val="${q}">${q}</button>`).join("")}
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end">
+            <div class="st-field" style="margin:0">
               <label><span>Duration</span></label>
               <div class="cc-seg full">
                 <span class="cc-seg-ind" aria-hidden="true"></span>
                 ${[5, 10].map(d => `<button type="button" class="${Number(st.duration) === d ? "on" : ""}" data-st-set="cine.duration" data-val="${d}">${d}s</button>`).join("")}
               </div>
             </div>
-            <div class="st-field">
-              <label><span>Quality</span></label>
-              <div class="cc-seg full">
-                <span class="cc-seg-ind" aria-hidden="true"></span>
-                ${["720p", "1080p"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="cine.resolution" data-val="${q}">${q}</button>`).join("")}
-              </div>
-            </div>
+            <button type="button" class="kx-toggle-pill ${st.audio ? "on" : ""}" data-st-act="toggle-cine-audio">
+              <span>Native Audio</span>
+              <span class="kx-switch-dot"></span>
+            </button>
           </div>
 
           <button type="button" class="cc-laser-btn block" data-st-act="gen-cine">
             ${ccAiStarHtml("sm")}
-            <span style="display:inline-flex;align-items:center;gap:5px">Generate Cinema Shot · ${ccCreditIconHtml(14)}${cost}</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">${st.mode === "edit" ? "Render Video Edit" : "Generate Cinema Shot"} · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
           <small style="text-align:center;color:#7C847B;font-size:11px">100% auto-refund if cancelled or failed. Credits never expire.</small>
         </div>
 
         <div class="st-stage">
           <div class="st-sec-head" style="margin:0">
-            <div><h3>CineForge Output Stage</h3><p>${gens.length ? `${gens.length} shot${gens.length === 1 ? "" : "s"} rendered` : "Pick a model, choose a camera motion, and hit Generate."}</p></div>
+            <div><h3>Cinema Studio 4.0 Stage</h3><p>${gens.length ? `${gens.length} shot${gens.length === 1 ? "" : "s"} rendered` : "Pick a model, configure your camera rig, and hit Generate."}</p></div>
             <span class="st-chip green">${ST.catalog?.mode === "live" ? "Live API" : "Preview Mode"}</span>
           </div>
           ${gens.length
@@ -779,9 +1125,101 @@
             : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
                  <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
                  <b style="font-family:'Archivo',sans-serif;font-size:17px;color:#F5F7F4">Your cinema canvas is ready</b>
-                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Try a prompt on the left or remix a featured camera preset from Studio Hub.</p>
+                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Drop start/end frames, dial in 35mm lens glass, or load a sample prompt.</p>
                  <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="cine">Fill Sample Cinema Prompt</button>
                </div>`}
+        </div>
+      </div>
+      ${cineCamModalHtml(cams)}
+    </div>`;
+  }
+
+  function effectsHtml() {
+    const allFx = getEffects();
+    const st = ST.effects;
+    const cats = ["All", "Action", "VFX", "Cinema", "Stylized"];
+    const list = st.cat === "All" ? allFx : allFx.filter(fx => String(fx.category || "VFX") === st.cat);
+    const activeFx = allFx.find(fx => fx.id === st.selected) || allFx[0];
+    const cost = Number(activeFx?.credits || 16);
+    const gens = ST.gens.filter(g => g.studio === "effects" || String(g.prompt || "").startsWith("[VFX:"));
+
+    return `<div class="st-wrap">
+      <div class="st-studio kx-fx-layout">
+        <div class="st-panel">
+          <div class="kx-fx-preview">
+            <img src="${esc(activeFx.thumb || "/assets/demos/tpl_bullet_car.png")}" alt="${esc(activeFx.name)}">
+            <div class="kx-fx-preview-ov">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <span class="cc-tag-lime">${esc(activeFx.category || "VFX")}</span>
+                <span class="st-chip green">${ccCreditIconHtml(11)}${cost}</span>
+              </div>
+              <div>
+                <b>${esc(activeFx.name)}</b>
+                <small>${esc(activeFx.desc || "")}</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="st-field">
+            <label><span>Start Frame</span><span style="font-size:11px;color:#768076">Anchor image</span></label>
+            <div class="kx-drop-slot tall ${st.startFrameUrl ? "filled" : ""}" data-st-pick="fx-start">
+              <input type="file" accept="image/*" hidden data-st-file="effects.startFrame">
+              ${st.startFrameUrl
+                ? `<img src="${esc(st.startFrameUrl)}" alt="Effect start frame"><span class="kx-drop-tag">${esc(st.startFrameName || "Start Frame")}</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="effects.startFrame" aria-label="Remove frame">&times;</button>`
+                : `<span class="kx-drop-plus">+</span><b>Drop Start Frame</b><small>PNG, JPG or WebP still to animate</small>`}
+            </div>
+          </div>
+
+          <div class="st-field">
+            <label><span>Optional Prompt Direction</span></label>
+            <textarea class="st-textarea" id="stFxPrompt" placeholder="Add subject details, @Character, or lighting intensity...">${esc(st.prompt)}</textarea>
+            <div style="margin-top:6px">${castChipsHtml("effects")}</div>
+          </div>
+
+          <div class="st-field">
+            <label><span>Aspect Ratio</span></label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
+              ${["9:16", "16:9", "1:1"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="effects.aspect" data-val="${a}">${a}</button>`).join("")}
+            </div>
+          </div>
+
+          <button type="button" class="cc-laser-btn block" data-st-act="gen-effects">
+            ${ccAiStarHtml("sm")}
+            <span style="display:inline-flex;align-items:center;gap:5px">Apply Effect · ${ccCreditIconHtml(14)}${cost}</span>
+          </button>
+          <small style="text-align:center;color:#7C847B;font-size:11px">100% auto-refund if cancelled or failed.</small>
+        </div>
+
+        <div class="st-stage">
+          <div class="st-sec-head" style="margin:0">
+            <div><h3>Video Effects Studio</h3><p>12 cinema-grade VFX presets and transitions ready to apply to any shot.</p></div>
+            <div class="kx-cat-pills" role="tablist">
+              ${cats.map(c => `<button type="button" class="kx-cat-pill ${st.cat === c ? "on" : ""}" data-st-set="effects.cat" data-val="${esc(c)}">${esc(c)}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="kx-fx-grid">
+            ${list.map(fx => `
+              <button type="button" class="kx-fx-card ${activeFx.id === fx.id ? "on" : ""}" data-st-set="effects.selected" data-val="${esc(fx.id)}">
+                <div class="kx-fx-vis">
+                  <img src="${esc(fx.thumb || "/assets/demos/hero_cinema.png")}" alt="${esc(fx.name)}" loading="lazy">
+                  <div class="kx-fx-top">
+                    <span class="st-chip">${esc(fx.category || "VFX")}</span>
+                    <span class="st-chip green">${ccCreditIconHtml(10)}${Number(fx.credits || 16)}</span>
+                  </div>
+                </div>
+                <div class="kx-fx-body">
+                  <b>${esc(fx.name)}</b>
+                  <small>${esc(fx.desc || "")}</small>
+                </div>
+              </button>`).join("")}
+          </div>
+
+          ${gens.length ? `<div style="margin-top:10px">
+            <div class="st-sec-head" style="margin-bottom:10px"><div><h3>Recent VFX Renders</h3></div></div>
+            <div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>
+          </div>` : ""}
         </div>
       </div>
     </div>`;
@@ -791,12 +1229,33 @@
     const models = (ST.catalog?.models || []).filter(m => m.studio === "prism");
     const styles = ST.catalog?.styles || [];
     const st = ST.prism;
-    const cost = calcCost(st.model, 0, st.resolution);
+    const effRes = st.mode === "upscale" ? "4K" : st.resolution;
+    const batch = Math.max(1, Math.min(4, Number(st.batch) || 1));
+    const cost = calcCost(st.model, 0, effRes, batch);
     const gens = ST.gens.filter(g => g.studio === "prism");
+    const ctaLabel = st.mode === "edit" ? "Render Inpaint Edit" : st.mode === "upscale" ? "Upscale to 4K" : `Generate ${batch > 1 ? `${batch}x ` : ""}Cinema Still`;
 
     return `<div class="st-wrap">
       <div class="st-studio">
         <div class="st-panel">
+          <div class="cc-seg full" role="tablist">
+            <span class="cc-seg-ind" aria-hidden="true"></span>
+            <button type="button" class="${st.mode === "create" ? "on" : ""}" data-st-set="prism.mode" data-val="create">Create Image</button>
+            <button type="button" class="${st.mode === "edit" ? "on" : ""}" data-st-set="prism.mode" data-val="edit">Inpaint / Edit</button>
+            <button type="button" class="${st.mode === "upscale" ? "on" : ""}" data-st-set="prism.mode" data-val="upscale">Upscale 4K</button>
+          </div>
+
+          ${st.mode !== "create" ? `
+            <div class="st-field">
+              <label><span>Source Frame</span><span style="font-size:11px;color:#768076">${st.mode === "upscale" ? "Image to upscale 4K" : "Image to edit"}</span></label>
+              <div class="kx-drop-slot tall ${st.sourceImgUrl ? "filled" : ""}" data-st-pick="prism-src">
+                <input type="file" accept="image/*" hidden data-st-file="prism.sourceImg">
+                ${st.sourceImgUrl
+                  ? `<img src="${esc(st.sourceImgUrl)}" alt="Source still"><span class="kx-drop-tag">${esc(st.sourceImgName || "Source")}</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="prism.sourceImg" aria-label="Remove source">&times;</button>`
+                  : `<span class="kx-drop-plus">+</span><b>Drop Source Image</b><small>Click to load PNG, JPG or WebP</small>`}
+              </div>
+            </div>` : ""}
+
           <div class="st-field">
             <label><span>Image Model</span></label>
             <div class="st-models">
@@ -809,16 +1268,16 @@
           </div>
 
           <div class="st-field">
-            <label><span>Still Frame Prompt</span></label>
-            <textarea class="st-textarea" id="stPrismPrompt" placeholder="35mm cinema still, lighting, lens, subject...">${esc(st.prompt)}</textarea>
+            <label><span>${st.mode === "edit" ? "Inpaint / Edit Direction" : st.mode === "upscale" ? "Detail Preservation Notes" : "Still Frame Prompt"}</span></label>
+            <textarea class="st-textarea" id="stPrismPrompt" placeholder="${st.mode === "edit" ? "Describe what to replace, relight, or add in the frame..." : st.mode === "upscale" ? "Optional texture notes (e.g. crisp 35mm skin pores, preserve Kodak grain)..." : "35mm cinema still, lighting, lens, subject..."}">${esc(st.prompt)}</textarea>
             <div style="margin-top:6px">${castChipsHtml("prism")}</div>
           </div>
 
           <div class="st-field">
-            <label><span>Film Look &amp; Lighting</span></label>
-            <select class="st-select" id="stPrismStyle">
-              ${styles.map(s => `<option value="${esc(s.id)}" ${st.style === s.id ? "selected" : ""}>${esc(s.name)} - ${esc(s.desc)}</option>`).join("")}
-            </select>
+            <label><span>Style Preset</span></label>
+            <div class="kx-style-chips">
+              ${styles.map(s => `<button type="button" class="kx-cat-pill ${st.style === s.id ? "on" : ""}" data-st-set="prism.style" data-val="${esc(s.id)}">${esc(s.name)}</button>`).join("")}
+            </div>
           </div>
 
           <div class="st-field">
@@ -829,23 +1288,32 @@
             </div>
           </div>
 
-          <div class="st-field">
-            <label><span>Resolution</span></label>
-            <div class="cc-seg full">
-              <span class="cc-seg-ind" aria-hidden="true"></span>
-              ${["1K", "2K"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="prism.resolution" data-val="${q}">${q} Still</button>`).join("")}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="st-field" style="margin:0">
+              <label><span>Resolution</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
+                ${["1K", "2K", "4K"].map(q => `<button type="button" class="${effRes === q ? "on" : ""}" data-st-set="prism.resolution" data-val="${q}">${q}</button>`).join("")}
+              </div>
+            </div>
+            <div class="st-field" style="margin:0">
+              <label><span>Batch Count</span></label>
+              <div class="cc-seg full">
+                <span class="cc-seg-ind" aria-hidden="true"></span>
+                ${[1, 2, 4].map(n => `<button type="button" class="${batch === n ? "on" : ""}" data-st-set="prism.batch" data-val="${n}">${n}x</button>`).join("")}
+              </div>
             </div>
           </div>
 
           <button type="button" class="cc-laser-btn block" data-st-act="gen-prism">
             ${ccAiStarHtml("sm")}
-            <span style="display:inline-flex;align-items:center;gap:5px">Generate Cinema Still · ${ccCreditIconHtml(14)}${cost}</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">${esc(ctaLabel)} · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
         </div>
 
         <div class="st-stage">
           <div class="st-sec-head" style="margin:0">
-            <div><h3>Prism Gallery</h3><p>Click "Animate" on any still to send it directly into CineForge.</p></div>
+            <div><h3>Prism Image Studio</h3><p>Generate 1x-4x batches, inpaint edits, or upscale to 4K. Click "Animate" to send any still into CineForge.</p></div>
           </div>
           ${gens.length
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
@@ -862,21 +1330,44 @@
 
   function kineticHtml() {
     const models = (ST.catalog?.models || []).filter(m => m.studio === "kinetic");
+    const motionLib = getMotionLibrary();
     const st = ST.kinetic;
     const cost = calcCost(st.model, st.duration, st.resolution);
     const gens = ST.gens.filter(g => g.studio === "kinetic");
+    const modeCta = st.mode === "swap" ? "Run Object Swap" : st.mode === "pose" ? "Render Pose Lock" : "Transfer Motion";
 
     return `<div class="st-wrap">
-      <div class="st-guide-strip">
-        <div class="st-guide-step"><span class="n">1</span><div><b>Pick Target Character</b><small>Select a @Character from Cast Vault or upload a portrait.</small></div></div>
-        <div class="st-guide-step"><span class="n">2</span><div><b>Add Motion Reference</b><small>Drop any dance, action, or gesture video clip.</small></div></div>
-        <div class="st-guide-step"><span class="n">3</span><div><b>Transfer Motion</b><small>Kinetic locks character identity while copying exact movement.</small></div></div>
-      </div>
-
       <div class="st-studio">
         <div class="st-panel">
+          <div class="cc-seg full" role="tablist">
+            <span class="cc-seg-ind" aria-hidden="true"></span>
+            <button type="button" class="${st.mode === "transfer" ? "on" : ""}" data-st-set="kinetic.mode" data-val="transfer">Motion Transfer</button>
+            <button type="button" class="${st.mode === "swap" ? "on" : ""}" data-st-set="kinetic.mode" data-val="swap">Object Swap</button>
+            <button type="button" class="${st.mode === "pose" ? "on" : ""}" data-st-set="kinetic.mode" data-val="pose">Pose Lock</button>
+          </div>
+
           <div class="st-field">
-            <label><span>Motion Transfer Engine</span></label>
+            <label><span>Dual Reference Inputs</span><span style="font-size:11px;color:#768076">Motion + Target</span></label>
+            <div class="kx-frame-slots">
+              <div class="kx-drop-slot ${st.refUrl || st.refName ? "filled" : ""}" data-st-pick="kin-ref">
+                <input type="file" accept="video/*,image/*" hidden data-st-file="kinetic.ref">
+                ${st.refUrl
+                  ? `<img src="${esc(st.refUrl)}" alt="Reference motion"><span class="kx-drop-tag">${esc(st.refName || "Motion Ref")}</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="kinetic.ref" aria-label="Remove reference">&times;</button>`
+                  : st.refName
+                    ? `<span class="kx-drop-plus">&#9654;</span><b>${esc(st.refName)}</b><small>Loaded reference</small><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="kinetic.ref" aria-label="Remove reference">&times;</button>`
+                    : `<span class="kx-drop-plus">+</span><b>Reference Motion Video</b><small>MP4 / MOV or pick library</small>`}
+              </div>
+              <div class="kx-drop-slot ${st.charUrl || st.charName ? "filled" : ""}" data-st-pick="kin-char">
+                <input type="file" accept="image/*" hidden data-st-file="kinetic.char">
+                ${st.charUrl
+                  ? `<img src="${esc(st.charUrl)}" alt="Target character"><span class="kx-drop-tag">${esc(st.charName || "Target")}</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="kinetic.char" aria-label="Remove target">&times;</button>`
+                  : `<span class="kx-drop-plus">+</span><b>Target Character / Scene</b><small>Portrait or @Cast</small>`}
+              </div>
+            </div>
+          </div>
+
+          <div class="st-field">
+            <label><span>Motion Control Engine</span></label>
             <div class="st-models">
               ${models.map(m => `
                 <button type="button" class="st-model-card ${st.model === m.id ? "on" : ""}" data-st-set="kinetic.model" data-val="${esc(m.id)}">
@@ -893,14 +1384,14 @@
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div class="st-field">
+            <div class="st-field" style="margin:0">
               <label><span>Aspect</span></label>
               <div class="cc-seg full">
                 <span class="cc-seg-ind" aria-hidden="true"></span>
                 ${["9:16", "16:9"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="kinetic.aspect" data-val="${a}">${a}</button>`).join("")}
               </div>
             </div>
-            <div class="st-field">
+            <div class="st-field" style="margin:0">
               <label><span>Duration</span></label>
               <div class="cc-seg full">
                 <span class="cc-seg-ind" aria-hidden="true"></span>
@@ -911,22 +1402,36 @@
 
           <button type="button" class="cc-laser-btn block" data-st-act="gen-kinetic">
             ${ccAiStarHtml("sm")}
-            <span style="display:inline-flex;align-items:center;gap:5px">Transfer Motion · ${ccCreditIconHtml(14)}${cost}</span>
+            <span style="display:inline-flex;align-items:center;gap:5px">${esc(modeCta)} · ${ccCreditIconHtml(14)}${cost}</span>
           </button>
         </div>
 
         <div class="st-stage">
           <div class="st-sec-head" style="margin:0">
-            <div><h3>Kinetic Motion Renders</h3><p>Precision body, gesture, and camera motion transfer.</p></div>
+            <div><h3>Motion Library</h3><p>Click any choreography or camera path below to preload it into your reference slot.</p></div>
+            <span class="st-chip green">${motionLib.length} presets</span>
           </div>
-          ${gens.length
-            ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
-            : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
-                 <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
-                 <b style="font-family:'Archivo',sans-serif;font-size:17px;color:#F5F7F4">Ready for motion transfer</b>
-                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Load a sample streetwear choreography prompt to test Kinetic right away.</p>
-                 <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="kinetic">Fill Sample Motion Prompt</button>
-               </div>`}
+          <div class="kx-motion-grid">
+            ${motionLib.map(ml => `
+              <button type="button" class="kx-fx-card ${st.selectedMotion === ml.id ? "on" : ""}" data-st-act="pick-motion" data-id="${esc(ml.id)}">
+                <div class="kx-fx-vis">
+                  <img src="${esc(ml.thumb || "/assets/demos/tpl_dance_transfer.png")}" alt="${esc(ml.title)}" loading="lazy">
+                  <div class="kx-fx-top">
+                    <span class="st-chip">${esc(ml.tag || "Motion")}</span>
+                    <span class="st-chip">${esc(ml.aspect || "9:16")} · ${Number(ml.duration || 5)}s</span>
+                  </div>
+                </div>
+                <div class="kx-fx-body">
+                  <b>${esc(ml.title)}</b>
+                  <small>${esc(ml.prompt || "")}</small>
+                </div>
+              </button>`).join("")}
+          </div>
+
+          ${gens.length ? `<div style="margin-top:8px">
+            <div class="st-sec-head" style="margin-bottom:10px"><div><h3>Kinetic Motion Renders</h3></div></div>
+            <div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>
+          </div>` : ""}
         </div>
       </div>
     </div>`;
@@ -940,7 +1445,7 @@
     return `<div class="st-wrap">
       <div class="st-guide-strip">
         <div class="st-guide-step"><span class="n">1</span><div><b>Pitch 1 Idea</b><small>Write a 1-sentence short drama or ad story and select your @Cast.</small></div></div>
-        <div class="st-guide-step"><span class="n">2</span><div><b>Generate 6-Shot Storyboard</b><small>ClipawClip maps hooks, camera angles, and emotional beats automatically.</small></div></div>
+        <div class="st-guide-step"><span class="n">2</span><div><b>Generate 6-Shot Storyboard</b><small>Kinopyx maps hooks, camera angles, and emotional beats automatically.</small></div></div>
         <div class="st-guide-step"><span class="n">3</span><div><b>Animate Shots</b><small>Render individual shots or animate the full drama sequence in parallel.</small></div></div>
       </div>
 
@@ -1051,13 +1556,17 @@
 
   function studioLibHtml() {
     const f = ST.libFilter;
-    const list = f === "all" ? ST.gens : ST.gens.filter(g => g.studio === f);
+    const list = f === "all"
+      ? ST.gens
+      : f === "effects"
+        ? ST.gens.filter(g => g.studio === "effects" || String(g.prompt || "").startsWith("[VFX:"))
+        : ST.gens.filter(g => g.studio === f);
     return `<div class="st-wrap">
       <div class="st-sec-head" style="margin:0">
-        <div><h3>Studio Media Library</h3><p>Every generated video, cinema still, motion render, and short drama shot.</p></div>
-        <div class="cc-seg" style="max-width:460px">
+        <div><h3>Studio Media Library</h3><p>Every generated video, cinema VFX, still frame, motion render, and short drama shot.</p></div>
+        <div class="cc-seg" style="max-width:540px">
           <span class="cc-seg-ind" aria-hidden="true"></span>
-          ${[["all", "All"], ["cineforge", "Video"], ["prism", "Images"], ["kinetic", "Motion"], ["storyboard", "Drama"]].map(([k, lbl]) =>
+          ${[["all", "All"], ["cineforge", "Video"], ["effects", "Effects"], ["prism", "Images"], ["kinetic", "Motion"], ["storyboard", "Drama"]].map(([k, lbl]) =>
             `<button type="button" class="${f === k ? "on" : ""}" data-st-act="lib-filter" data-val="${k}">${lbl}</button>`
           ).join("")}
         </div>
@@ -1112,18 +1621,91 @@
   }
 
   // ================================================================ Dedicated Full-Page Pricing & Credits View
+  function recommendPlanId(plans) {
+    const c = ST.calc;
+    const ids = (plans || []).map(p => p.id);
+    const pick = (preferred, fallbackIdx) => ids.includes(preferred) ? preferred : (ids[fallbackIdx] || ids[0] || "studio");
+    if (ST.planAudience === "business" || c.team === "team" || c.workflow === "agency") return pick("agency", Math.max(0, ids.length - 1));
+    if (c.volume === "heavy") return pick("agency", Math.max(0, ids.length - 1));
+    if (c.workflow === "cinema" || c.volume === "pro") return pick("studio", Math.min(2, Math.max(0, ids.length - 1)));
+    if (c.workflow === "clipping" && c.volume === "light") return pick("creator", Math.min(1, Math.max(0, ids.length - 1)));
+    return pick("studio", Math.min(2, Math.max(0, ids.length - 1)));
+  }
+
   function pricingPageHtml() {
     const w = ST.wallet || { balance: 150, plan: "starter", plans: [], packs: [], ledger: [] };
     const provs = Object.values(ST.catalog?.providers || {});
     const annual = ST.billing === "annual";
+    const isBiz = ST.planAudience === "business";
+    const allPlans = w.plans || [];
+    const plans = isBiz
+      ? allPlans.filter(p => p.id !== "starter").slice(0, 4)
+      : allPlans.filter(p => p.id !== "business").slice(0, 4);
+    const recId = recommendPlanId(plans);
+    const recPlan = plans.find(p => p.id === recId) || plans[0];
     const chk = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    const planCredits = p => (isBiz && p.price_mo > 0 && p.id !== "business") ? p.credits_mo * 2 : p.credits_mo;
+    const planBaseMo = p => (isBiz && p.price_mo > 0 && p.id !== "business") ? Math.round(p.price_mo * 1.8) : p.price_mo;
+    const planLabel = p => (isBiz && p.price_mo > 0 && p.id !== "business") ? `${p.name} Team` : p.name;
+    const planSeats = p => {
+      if (p.id === "business") return "Unlimited seats";
+      if (isBiz) return p.id === "agency" ? "10 seats" : p.id === "studio" ? "5 seats" : "3 seats";
+      return p.id === "agency" ? "5 seats" : "1 seat";
+    };
+    const planPerks = p => {
+      const cr = planCredits(p);
+      const raw = (p.perks || []).slice(0, 5);
+      if (!isBiz || p.id === "business") return raw;
+      const shots = Math.max(10, Math.round(cr / 20));
+      return [
+        `${cr.toLocaleString()} monthly team rollover credits (~${shots} cinema shots)`,
+        `${planSeats(p)} + shared Cast Vault & brand kits`,
+        ...raw.slice(1, 4).map(x => String(x).replace(/1080p watermark-free exports/i, "4K watermark-free team exports")),
+      ];
+    };
+
+    const matrixRows = [
+      ["Monthly Rollover Credits", p => `${Number(planCredits(p)).toLocaleString()} cr`],
+      ["100% Auto-Refund on Failures", () => "Included"],
+      ["Unused Credits Rollover", () => "Forever"],
+      ["CineForge 4.0 + 12 VFX Suite", p => p.price_mo === 0 ? "Preview" : "Full Access"],
+      ["4K Upscale & Native Audio", p => (isBiz || p.id === "studio" || p.id === "agency" || p.id === "business") ? "Included" : "1080p"],
+      ["ClipStrike + GhostErase GPU", () => "Unlimited"],
+      ["Team Seats & Shared Vault", p => planSeats(p)],
+      ["Commercial Rights", () => "100% Yours"],
+    ];
+
+    const faqs = [
+      {
+        q: "Do my unused monthly credits really roll over forever?",
+        a: "Yes. Every unused credit from your monthly plan or one-time pack stays in your balance with zero monthly wipeouts. Cancel anytime and keep what you paid for."
+      },
+      {
+        q: "How does the 100% Auto-Refund guarantee work?",
+        a: "If a video, VFX, or image render fails on a provider or if you hit Cancel while it is still queued or running, our ledger reverses the reservation automatically in seconds."
+      },
+      {
+        q: "Do I own full commercial rights to every render and clip?",
+        a: "Yes. All outputs created in CineForge, Video Effects, Prism, Kinetic, Storyboard, ClipStrike, and GhostErase are 100% yours for client ads, YouTube, TikTok, and commercial releases."
+      },
+      {
+        q: "Can I bring my own fal.ai, Replicate, or Runway API keys (BYOK)?",
+        a: "Yes. Expand the optional BYOK vault below to store encrypted keys with HMAC-authenticated AES keystream. Keys stay server-side and are never returned to the browser."
+      }
+    ];
 
     return `<div class="pr-page">
       <div class="pr-hero">
         <h2>Simple, honest credits.</h2>
         <p>Unused credits roll over forever. 100% automatic refund if any generation is cancelled or fails.</p>
         <div class="pr-controls">
-          <div class="cc-seg">
+          <div class="cc-seg" role="tablist">
+            <span class="cc-seg-ind" aria-hidden="true"></span>
+            <button type="button" class="${!isBiz ? "on" : ""}" data-st-act="plan-aud" data-val="individual">Individual</button>
+            <button type="button" class="${isBiz ? "on" : ""}" data-st-act="plan-aud" data-val="business">Business</button>
+          </div>
+          <div class="cc-seg" role="tablist">
             <span class="cc-seg-ind" aria-hidden="true"></span>
             <button type="button" class="${!annual ? "on" : ""}" data-st-act="bill-cycle" data-val="monthly">Monthly</button>
             <button type="button" class="${annual ? "on" : ""}" data-st-act="bill-cycle" data-val="annual">Annual · Save 25%</button>
@@ -1136,27 +1718,70 @@
         </div>
       </div>
 
-      <div class="pr-grid">
-        ${(w.plans || []).map(p => {
-          const price = p.price_mo === 0 ? 0 : (annual ? Math.round(p.price_mo * 0.75) : p.price_mo);
-          const featured = p.id === "studio";
+      <section class="kx-calc-box">
+        <div class="kx-calc-head">
+          <div>
+            <h3>Pick Your Plan in 30 Seconds</h3>
+            <p>Dial in your workflow and volume to highlight your best rollover tier.</p>
+          </div>
+          ${recPlan ? `<div class="kx-calc-rec">
+            <span>Recommended: <b>${esc(recPlan.name)}</b></span>
+            <button type="button" class="cc-mag-btn sm on" data-st-act="buy-plan" data-id="${esc(recPlan.id)}">Select ${esc(recPlan.name)}</button>
+          </div>` : ""}
+        </div>
+        <div class="kx-calc-steps">
+          <div class="kx-calc-step">
+            <label>1. Primary Workflow</label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
+              <button type="button" class="${ST.calc.workflow === "clipping" ? "on" : ""}" data-st-set="calc.workflow" data-val="clipping">Viral Clipping</button>
+              <button type="button" class="${ST.calc.workflow === "cinema" ? "on" : ""}" data-st-set="calc.workflow" data-val="cinema">Cinema Video</button>
+              <button type="button" class="${ST.calc.workflow === "agency" ? "on" : ""}" data-st-set="calc.workflow" data-val="agency">Full Agency</button>
+            </div>
+          </div>
+          <div class="kx-calc-step">
+            <label>2. Monthly Volume</label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
+              <button type="button" class="${ST.calc.volume === "light" ? "on" : ""}" data-st-set="calc.volume" data-val="light">Light</button>
+              <button type="button" class="${ST.calc.volume === "pro" ? "on" : ""}" data-st-set="calc.volume" data-val="pro">Pro</button>
+              <button type="button" class="${ST.calc.volume === "heavy" ? "on" : ""}" data-st-set="calc.volume" data-val="heavy">Heavy</button>
+            </div>
+          </div>
+          <div class="kx-calc-step">
+            <label>3. 4K &amp; Team Seats</label>
+            <div class="cc-seg full">
+              <span class="cc-seg-ind" aria-hidden="true"></span>
+              <button type="button" class="${ST.calc.team === "solo" ? "on" : ""}" data-st-set="calc.team" data-val="solo">Solo</button>
+              <button type="button" class="${ST.calc.team === "team" ? "on" : ""}" data-st-set="calc.team" data-val="team">Team</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="pr-grid kx-pr-subgrid">
+        ${plans.map(p => {
+          const baseMo = planBaseMo(p);
+          const price = baseMo === 0 ? 0 : (annual ? Math.round(baseMo * 0.75) : baseMo);
+          const creditsMo = planCredits(p);
+          const featured = p.id === recId;
           const current = w.plan === p.id;
           return `<div class="pr-card ${featured ? "featured" : ""}">
             <div class="pr-card-top">
-              <h3>${esc(p.name)}</h3>
-              <span class="pr-badge">${esc(p.badge)}</span>
+              <h3>${esc(planLabel(p))}</h3>
+              <span class="pr-badge">${featured ? "Best Match" : esc(p.badge)}</span>
             </div>
             <div class="pr-price-row">
               <span class="pr-price">$${price}</span>
               <span class="pr-per">/mo${annual && price > 0 ? " billed yearly" : ""}</span>
             </div>
-            <div class="pr-cred-line">${ccCreditIconHtml(14)}<span>${p.credits_mo.toLocaleString()} / mo rollover</span></div>
+            <div class="pr-cred-line">${ccCreditIconHtml(14)}<span>${creditsMo.toLocaleString()} / mo rollover</span></div>
             <button type="button" class="pr-cta" data-st-act="buy-plan" data-id="${esc(p.id)}">
-              <span>${current ? "Current Plan" : `Choose ${esc(p.name)}`}</span>
-              ${featured && annual && !current ? `<span class="pr-cta-save">-25%</span>` : ""}
+              <span>${current ? "Current Plan" : `Choose ${esc(planLabel(p))}`}</span>
+              ${annual && price > 0 && !current ? `<span class="pr-cta-save">-25%</span>` : ""}
             </button>
             <ul class="pr-feats">
-              ${(p.perks || []).slice(0, 5).map(x => `<li>${chk}<span>${esc(x)}</span></li>`).join("")}
+              ${planPerks(p).map(x => `<li>${chk}<span>${esc(x)}</span></li>`).join("")}
             </ul>
           </div>`;
         }).join("")}
@@ -1168,6 +1793,30 @@
         <div class="pr-trust-item"><b>Commercial Rights</b><span>Full ownership of every video, clip, and still.</span></div>
         <div class="pr-trust-item"><b>1-Click Cancel</b><span>No lock-in, no hidden retention hoops.</span></div>
       </div>
+
+      <details class="pr-byok">
+        <summary>
+          <span>Compare All Features Across Plans</span>
+          <span style="font-size:12px;color:#8E978D">${plans.length} tiers · Expand matrix</span>
+        </summary>
+        <div class="kx-matrix-wrap">
+          <table class="kx-matrix">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                ${plans.map(p => `<th class="${p.id === recId ? "hi" : ""}">${esc(planLabel(p))}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${matrixRows.map(([label, fn]) => `
+                <tr>
+                  <td>${esc(label)}</td>
+                  ${plans.map(p => `<td class="${p.id === recId ? "hi" : ""}">${esc(fn(p))}</td>`).join("")}
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </details>
 
       <section>
         <div class="st-sec-head" style="margin-bottom:14px">
@@ -1181,6 +1830,19 @@
             </div>
             <span style="font-family:'Archivo',sans-serif;font-size:18px;font-weight:700;color:#E2FF70">$${pk.price}</span>
           </button>`).join("")}
+        </div>
+      </section>
+
+      <section>
+        <div class="st-sec-head" style="margin-bottom:12px">
+          <div><h3>Honest Billing FAQ</h3><p>Straight answers on rollover credits, refunds, commercial rights, and API keys.</p></div>
+        </div>
+        <div class="kx-faq-list">
+          ${faqs.map((f, i) => `
+            <details class="kx-faq-item" ${i === 0 ? "open" : ""}>
+              <summary><span>${esc(f.q)}</span><span class="kx-faq-plus">+</span></summary>
+              <p>${esc(f.a)}</p>
+            </details>`).join("")}
         </div>
       </section>
 
@@ -1217,7 +1879,7 @@
       </details>` : ""}
 
       <footer class="st-legal-foot">
-        <span>By purchasing, you agree to ClipawClip's honest billing policies.</span>
+        <span>By purchasing, you agree to Kinopyx's honest billing policies.</span>
         <div>
           <a href="/terms" target="_blank" rel="noopener">Terms</a>
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
@@ -1238,7 +1900,7 @@
     const steps = [
       {
         badge: "Step 1 of 5 · Studio Hub",
-        title: "Welcome to ClipawClip Studio",
+        title: "Welcome to Kinopyx Studio",
         body: "Everything you need to create, direct, clean, and clip viral content lives in one dark cinema workspace. Browse featured presets here and click Remix Look to load any camera setup in one click.",
         view: "hub",
       },
@@ -1263,7 +1925,7 @@
       {
         badge: "Step 5 of 5 · Honest Rollover Credits",
         title: "Zero Billing Traps, 100% Auto-Refund",
-        body: "Unlike competitors that wipe credits or charge for failed renders, ClipawClip rolls over unused credits and automatically refunds 100% of credits if a render fails or you hit Cancel.",
+        body: "Unlike competitors that wipe credits or charge for failed renders, Kinopyx rolls over unused credits and automatically refunds 100% of credits if a render fails or you hit Cancel.",
         view: "hub",
       },
     ];
@@ -1301,7 +1963,7 @@
       if (!b) return;
       const a = b.dataset.tr;
       if (a === "skip" || (a === "next" && idx === steps.length - 1)) {
-        try { localStorage.setItem("clipawclip_studio_tour_done", "1"); } catch {}
+        try { localStorage.setItem("kinopyx_studio_tour_done", "1"); } catch {}
         overlay.remove();
         return;
       }
@@ -1319,13 +1981,14 @@
     if (!slot) return;
     if (!ST.catalog) {
       slot.innerHTML = `<div class="st-wrap">
-        <div style="display:flex;align-items:center;justify-content:space-between">${ccThinkPillHtml("Loading ClipawClip Studio...", "sm")}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between">${ccThinkPillHtml("Loading Kinopyx Studio...", "sm")}</div>
         <div class="st-tpl-grid">${ccSkeletonCardHtml(3)}</div>
       </div>`;
     }
     await ensureLoaded(false);
     if (v === "hub") slot.innerHTML = hubHtml();
     else if (v === "cineforge") slot.innerHTML = cineforgeHtml();
+    else if (v === "effects") slot.innerHTML = effectsHtml();
     else if (v === "prism") slot.innerHTML = prismHtml();
     else if (v === "kinetic") slot.innerHTML = kineticHtml();
     else if (v === "storyboard") slot.innerHTML = storyboardHtml();
@@ -1401,6 +2064,10 @@
           Object.assign(ST.prism, { model: ST.omni.model, aspect: ST.omni.aspect, prompt: text || ST.prism.prompt });
           return window.go?.("prism");
         }
+        if (m === "effects") {
+          Object.assign(ST.effects, { aspect: ST.omni.aspect, prompt: text || ST.effects.prompt });
+          return window.go?.("effects");
+        }
         if (m === "motion") {
           Object.assign(ST.kinetic, { model: ST.omni.model, aspect: ST.omni.aspect, prompt: text || ST.kinetic.prompt });
           return window.go?.("kinetic");
@@ -1420,11 +2087,20 @@
       return;
     }
 
+    const pickSlot = e.target.closest("[data-st-pick]");
+    if (pickSlot && !e.target.closest("[data-st-act='clear-file']") && !e.target.matches("input[type='file']")) {
+      const inp = pickSlot.querySelector("input[type='file']");
+      if (inp) inp.click();
+      return;
+    }
+
     const setEl = e.target.closest("[data-st-set]");
     if (setEl) {
       const [ns, key] = setEl.dataset.stSet.split(".");
       if (ST[ns]) {
-        ST[ns][key] = key === "duration" ? Number(setEl.dataset.val) : setEl.dataset.val;
+        const val = (key === "duration" || key === "batch") ? Number(setEl.dataset.val) : setEl.dataset.val;
+        ST[ns][key] = val;
+        if (ns === "prism" && key === "mode" && val === "upscale") ST.prism.resolution = "4K";
         renderStudioView(window.S.view);
       }
       return;
@@ -1437,8 +2113,115 @@
     try {
       if (act === "open-credits") return openCreditsModal();
       if (act === "bill-cycle") { ST.billing = actEl.dataset.val; return renderStudioView("pricing"); }
+      if (act === "plan-aud") { ST.planAudience = actEl.dataset.val; return renderStudioView("pricing"); }
       if (act === "close-dlg") { document.getElementById("formdlg")?.close(); return; }
       if (act === "tour") return startStudioTour();
+
+      if (act === "dismiss-promo") {
+        ST.promoDismissed = true;
+        try { localStorage.setItem("kinopyx_promo_dismissed", "1"); } catch {}
+        return renderStudioView("hub");
+      }
+
+      if (act === "hub-cat") {
+        ST.hubCat = actEl.dataset.val || "All";
+        return renderStudioView("hub");
+      }
+
+      if (act === "open-launch") {
+        const target = actEl.dataset.target || "cineforge";
+        const mid = actEl.dataset.model || "";
+        if (mid && target === "cineforge") ST.cine.model = mid;
+        if (mid && target === "prism") ST.prism.model = mid;
+        if (mid && target === "kinetic") ST.kinetic.model = mid;
+        return window.go?.(target);
+      }
+
+      if (act === "arena-vote") {
+        const mid = actEl.dataset.id;
+        if (!mid) return;
+        ST.arenaVotes[mid] = true;
+        try {
+          await stApi("/api/studio/arena/vote", { method: "POST", body: JSON.stringify({ model_id: mid }) });
+        } catch {}
+        notify(`Voted for ${modelById(mid).name} in Model Arena`, "ok");
+        return renderStudioView("hub");
+      }
+
+      if (act === "arena-try") {
+        const mid = actEl.dataset.id;
+        const studio = actEl.dataset.studio || "cineforge";
+        if (studio === "prism") ST.prism.model = mid;
+        else if (studio === "kinetic") ST.kinetic.model = mid;
+        else ST.cine.model = mid;
+        return window.go?.(studio);
+      }
+
+      if (act === "open-cam-modal") {
+        ST.cine.camModalOpen = true;
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "close-cam-modal") {
+        if (actEl.classList.contains("kx-modal-bg") && e.target !== actEl) return;
+        ST.cine.camModalOpen = false;
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "toggle-cam-move") {
+        const mv = actEl.dataset.val;
+        if (!mv) return;
+        let list = Array.isArray(ST.cine.camMoves) ? [...ST.cine.camMoves] : [ST.cine.camera];
+        if (list.includes(mv)) {
+          if (list.length > 1) list = list.filter(x => x !== mv);
+        } else {
+          if (list.length >= 3) list.shift();
+          list.push(mv);
+        }
+        ST.cine.camMoves = list;
+        ST.cine.camera = list[0];
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "apply-cam-rig") {
+        const movesTxt = (ST.cine.camMoves || [ST.cine.camera]).map(m => m.replace("_", " ")).join(" + ");
+        const rigTag = `[${ST.cine.camBody}, ${ST.cine.camLens}, ${ST.cine.camAperture}, ${movesTxt}]`;
+        const clean = (ST.cine.prompt || "").replace(/\s*\[[^\]]*f\/[0-9.]+[^\]]*\]\s*/g, " ").trim();
+        ST.cine.prompt = clean ? `${clean} ${rigTag}` : rigTag;
+        ST.cine.camModalOpen = false;
+        notify("Applied camera rig & movements to prompt", "ok");
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "toggle-cine-audio") {
+        ST.cine.audio = !ST.cine.audio;
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "clear-file") {
+        e.stopPropagation();
+        const t = actEl.dataset.target || "";
+        if (t === "cine.startFrame") { ST.cine.startFrameUrl = ""; ST.cine.startFrameName = ""; }
+        if (t === "cine.endFrame") { ST.cine.endFrameUrl = ""; ST.cine.endFrameName = ""; }
+        if (t === "effects.startFrame") { ST.effects.startFrameUrl = ""; ST.effects.startFrameName = ""; }
+        if (t === "prism.sourceImg") { ST.prism.sourceImgUrl = ""; ST.prism.sourceImgName = ""; }
+        if (t === "kinetic.ref") { ST.kinetic.refUrl = ""; ST.kinetic.refName = ""; ST.kinetic.selectedMotion = ""; }
+        if (t === "kinetic.char") { ST.kinetic.charUrl = ""; ST.kinetic.charName = ""; }
+        return renderStudioView(window.S.view);
+      }
+
+      if (act === "pick-motion") {
+        const ml = getMotionLibrary().find(x => x.id === actEl.dataset.id);
+        if (!ml) return;
+        ST.kinetic.selectedMotion = ml.id;
+        ST.kinetic.refName = ml.title;
+        ST.kinetic.refUrl = ml.thumb || "";
+        ST.kinetic.aspect = ml.aspect || "9:16";
+        ST.kinetic.duration = Number(ml.duration || 5);
+        ST.kinetic.prompt = ml.prompt || ST.kinetic.prompt;
+        notify(`Loaded "${ml.title}" motion preset`, "ok");
+        return renderStudioView("kinetic");
+      }
 
       if (act === "remix") {
         const tpl = (ST.catalog?.templates || []).find(t => t.id === actEl.dataset.tpl);
@@ -1478,20 +2261,59 @@
         return;
       }
 
-      if (act === "gen-cine" || act === "gen-prism" || act === "gen-kinetic" || act === "gen-vox") {
-        const map = { "gen-cine": ["cineforge", "cine", "#stCinePrompt", "#stCineStyle"], "gen-prism": ["prism", "prism", "#stPrismPrompt", "#stPrismStyle"], "gen-kinetic": ["kinetic", "kinetic", "#stKineticPrompt", null], "gen-vox": ["voxsync", "vox", "#stVoxPrompt", null] };
-        const [studio, ns, pSel, sSel] = map[act];
-        const pInp = document.querySelector(pSel);
-        if (pInp) ST[ns].prompt = pInp.value;
-        if (sSel && document.querySelector(sSel)) ST[ns].style = document.querySelector(sSel).value;
-        const payload = { studio, ...ST[ns], idempotency_key: `${studio}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
-        const res = await stApi("/api/studio/generate", { method: "POST", body: JSON.stringify(payload) });
+      if (act === "gen-effects") {
+        const pInp = document.querySelector("#stFxPrompt");
+        if (pInp) ST.effects.prompt = pInp.value;
+        const allFx = getEffects();
+        const fx = allFx.find(x => x.id === ST.effects.selected) || allFx[0];
+        const combined = `[VFX: ${fx.name}] ${(ST.effects.prompt || fx.prompt || fx.desc || fx.name).trim()}`;
+        const basePayload = {
+          model: "kling-2.6-pro",
+          prompt: combined,
+          camera: "bullet_time",
+          style: "anamorphic_35",
+          aspect: ST.effects.aspect,
+          duration: 5,
+          resolution: "1080p",
+          effect_id: fx.id,
+          idempotency_key: `fx_${fx.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        };
+        let res;
+        try {
+          res = await stApi("/api/studio/generate", { method: "POST", body: JSON.stringify({ studio: "effects", ...basePayload }) });
+        } catch {
+          res = await stApi("/api/studio/generate", { method: "POST", body: JSON.stringify({ studio: "cineforge", ...basePayload }) });
+        }
         ST.gens.unshift(res.item);
         ST.wallet = res.wallet;
         updateCreditPills();
         syncPoll();
         renderStudioView(window.S.view);
-        notify(`Started ${res.item.model_name} (-${res.item.credits} credits)`, "ok");
+        notify(`Applied "${fx.name}" VFX (-${res.item.credits} credits)`, "ok");
+        return;
+      }
+
+      if (act === "gen-cine" || act === "gen-prism" || act === "gen-kinetic" || act === "gen-vox") {
+        const map = { "gen-cine": ["cineforge", "cine", "#stCinePrompt", "#stCineStyle"], "gen-prism": ["prism", "prism", "#stPrismPrompt", null], "gen-kinetic": ["kinetic", "kinetic", "#stKineticPrompt", null], "gen-vox": ["voxsync", "vox", "#stVoxPrompt", null] };
+        const [studio, ns, pSel, sSel] = map[act];
+        const pInp = document.querySelector(pSel);
+        if (pInp) ST[ns].prompt = pInp.value;
+        if (sSel && document.querySelector(sSel)) ST[ns].style = document.querySelector(sSel).value;
+        const count = act === "gen-prism" ? Math.max(1, Math.min(4, Number(ST.prism.batch) || 1)) : 1;
+        let totalCost = 0;
+        let lastItem = null;
+        for (let i = 0; i < count; i++) {
+          const payload = { studio, ...ST[ns], idempotency_key: `${studio}_${i}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` };
+          const res = await stApi("/api/studio/generate", { method: "POST", body: JSON.stringify(payload) });
+          ST.gens.unshift(res.item);
+          ST.wallet = res.wallet;
+          totalCost += Number(res.item.credits || 0);
+          lastItem = res.item;
+        }
+        updateCreditPills();
+        syncPoll();
+        renderStudioView(window.S.view);
+        notify(`Started ${count > 1 ? `${count}x ` : ""}${lastItem?.model_name || studio} (-${totalCost} credits)`, "ok");
         return;
       }
 
@@ -1639,19 +2461,54 @@
   document.addEventListener("input", e => {
     if (e.target.matches?.("[data-omni-search]")) {
       ST.omni.search = e.target.value;
+      const listEl = e.target.closest("[data-omni-pop]")?.querySelector(".omni-pop-list");
+      if (listEl) {
+        const cfg = OMNI_MODES[ST.omni.mode] || OMNI_MODES.video;
+        const activeMod = cfg.models.find(m => m.id === ST.omni.model) || cfg.models[0];
+        const q = (ST.omni.search || "").trim().toLowerCase();
+        const filteredMods = q ? cfg.models.filter(m => (m.name + " " + m.sub).toLowerCase().includes(q)) : cfg.models;
+        listEl.innerHTML = filteredMods.length ? filteredMods.map(m => `
+          <button type="button" class="omni-pop-item ${m.id === activeMod.id ? "on" : ""}" data-omni-act="set-model" data-val="${esc(m.id)}">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <b>${esc(m.name)}</b>
+                <span class="cc-tag-${m.btype}">${esc(m.badge)}</span>
+              </div>
+              <small>${esc(m.sub)}</small>
+            </div>
+            <span style="display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:12px;color:${m.credits > 0 ? "#E2FF70" : "#7DD3FC"}">
+              ${m.credits > 0 ? `${ccCreditIconHtml(12)}${m.credits}` : "Free"}
+            </span>
+          </button>`).join("") : `<div style="padding:12px;text-align:center;font-size:12px;color:#7C848E">No models match "${esc(ST.omni.search)}"</div>`;
+        return;
+      }
       renderStudioView("hub");
-      setTimeout(() => {
-        const inp = document.querySelector("[data-omni-search]");
-        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-      }, 0);
       return;
     }
     if (e.target.id === "omniPrompt") ST.omni.prompt = e.target.value;
     if (e.target.id === "stCinePrompt") ST.cine.prompt = e.target.value;
+    if (e.target.id === "stFxPrompt") ST.effects.prompt = e.target.value;
     if (e.target.id === "stPrismPrompt") ST.prism.prompt = e.target.value;
     if (e.target.id === "stKineticPrompt") ST.kinetic.prompt = e.target.value;
     if (e.target.id === "stVoxPrompt") ST.vox.prompt = e.target.value;
     if (e.target.id === "stSbConcept") ST.sb.concept = e.target.value;
+  });
+
+  document.addEventListener("change", e => {
+    const inp = e.target.closest?.("[data-st-file]");
+    if (!inp || !inp.files || !inp.files[0]) return;
+    const f = inp.files[0];
+    const target = inp.dataset.stFile;
+    const isImg = f.type.startsWith("image/");
+    const url = isImg ? URL.createObjectURL(f) : "";
+    if (target === "cine.startFrame") { ST.cine.startFrameUrl = url; ST.cine.startFrameName = f.name; }
+    else if (target === "cine.endFrame") { ST.cine.endFrameUrl = url; ST.cine.endFrameName = f.name; }
+    else if (target === "effects.startFrame") { ST.effects.startFrameUrl = url; ST.effects.startFrameName = f.name; }
+    else if (target === "prism.sourceImg") { ST.prism.sourceImgUrl = url; ST.prism.sourceImgName = f.name; }
+    else if (target === "kinetic.ref") { ST.kinetic.refUrl = url; ST.kinetic.refName = f.name; ST.kinetic.selectedMotion = ""; }
+    else if (target === "kinetic.char") { ST.kinetic.charUrl = url; ST.kinetic.charName = f.name; }
+    notify(`Loaded ${f.name}`, "ok");
+    if (window.S?.view && STUDIO_VIEWS.has(window.S.view)) renderStudioView(window.S.view);
   });
 
   // ================================================================ F7 Spatial Rail & Flyout Engine
@@ -1678,15 +2535,16 @@
 
     if (group === "studio") {
       return {
-        title: "AI Studio", badge: "5 tools",
+        title: "AI Studio", badge: "6 tools",
         items: [
           { v: "hub", label: "Studio Hub", desc: "Overview & cinema presets" },
-          { v: "cineforge", label: "CineForge", desc: "AI Cinema Video Studio" },
+          { v: "cineforge", label: "CineForge", desc: "Cinema Studio 4.0 Video" },
+          { v: "effects", label: "Effects", desc: "12 Cinema VFX & Transitions" },
           { v: "prism", label: "Prism", desc: "35mm Photoreal Image Studio" },
           { v: "kinetic", label: "Kinetic", desc: "Motion & camera control" },
           { v: "storyboard", label: "Storyboard", desc: "6-Shot Short Drama" }
         ],
-        cta: { v: "cineforge", label: "+ New Cinema Video", right: `${cr}30` }
+        cta: { v: "cineforge", label: "+ New Cinema Video", right: `${cr}20` }
       };
     }
     if (group === "clipstrike") {
@@ -1844,7 +2702,7 @@
 
   initF7Rail();
 
-  window.ClipawStudio = {
+  window.KinopyxStudio = {
     VIEWS: STUDIO_VIEWS,
     render: renderStudioView,
     ensureLoaded,

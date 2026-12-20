@@ -33,7 +33,7 @@ def rejects_caption_value(call):
 
 
 def main(data):
-    os.environ.update(CLIPAWCLIP_DATA=data, DATABASE_URL="", CLIPAWCLIP_ACCOUNTS="0")
+    os.environ.update(KINOPYX_DATA=data, DATABASE_URL="", KINOPYX_ACCOUNTS="0")
     from studio import auth, brain, creators, ctx, db, jobs, render, roman, server
 
     db.init()

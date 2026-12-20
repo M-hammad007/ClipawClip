@@ -1,4 +1,4 @@
-"""ClipawClip Unified Creative Studio Engine.
+"""Kinopyx Unified Creative Studio Engine.
 
 Powers:
 - CineForge (AI Cinema & Video Studio)
@@ -322,6 +322,325 @@ FEATURED_TEMPLATES = [
 ]
 
 
+FEATURED_LAUNCHES = [
+    {
+        "id": "launch_cinema_4",
+        "title": "Kinopyx Cinema 4.0",
+        "badge": "New Release",
+        "tag": "Cinema Suite",
+        "desc": "Directed camera setups, 35mm film optics, and multi-model shot continuity in one timeline.",
+        "studio": "cineforge",
+        "model": "kling-2.6-pro",
+        "thumb": "/assets/demos/hero_cinema.png",
+        "cta": "Launch Cinema",
+    },
+    {
+        "id": "launch_veo_31",
+        "title": "Google Veo 3.1 + Audio",
+        "badge": "Native Audio",
+        "tag": "Video + SFX",
+        "desc": "Generate synced cinema soundscapes, ambient foley, and crisp dialogue alongside 1080p shots.",
+        "studio": "cineforge",
+        "model": "veo-3.1",
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
+        "cta": "Try Veo 3.1",
+    },
+    {
+        "id": "launch_kling_26",
+        "title": "Kling 2.6 Pro",
+        "badge": "Flagship",
+        "tag": "Action & Physics",
+        "desc": "Industry-leading physics, expressive actors, and studio-grade camera paths for commercials.",
+        "studio": "cineforge",
+        "model": "kling-2.6-pro",
+        "thumb": "/assets/demos/tpl_luxury_perfume.png",
+        "cta": "Open CineForge",
+    },
+    {
+        "id": "launch_ghosterase",
+        "title": "GhostErase GPU NLE",
+        "badge": "GPU Engine",
+        "tag": "Video Cleanup",
+        "desc": "Paint over watermarks, captions, or unwanted objects with ProPainter GPU inpainting.",
+        "studio": "effects",
+        "model": "kling-2.6-pro",
+        "thumb": "/assets/demos/tpl_bullet_car.png",
+        "cta": "Open GhostErase",
+    },
+    {
+        "id": "launch_clipstrike",
+        "title": "ClipStrike AI Clipper",
+        "badge": "Viral Clips",
+        "tag": "Auto Reframe",
+        "desc": "Turn long streams and VODs into ranked vertical highlights with speaker tracking and captions.",
+        "studio": "kinetic",
+        "model": "kling-motion",
+        "thumb": "/assets/demos/tpl_dance_transfer.png",
+        "cta": "Open ClipStrike",
+    },
+    {
+        "id": "launch_flux_pro",
+        "title": "FLUX Pro 1.1 Stills",
+        "badge": "2K Film",
+        "tag": "Image Studio",
+        "desc": "Photoreal 35mm cinema stills, locked cast portraits, and high-fashion editorial keyframes.",
+        "studio": "prism",
+        "model": "flux-pro-1.1",
+        "thumb": "/assets/demos/tpl_portrait_still.png",
+        "cta": "Open Prism",
+    },
+]
+
+VIDEO_EFFECTS = [
+    {
+        "id": "crash_zoom",
+        "title": "Crash Zoom",
+        "tag": "Action",
+        "credits": 14,
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
+        "prompt": "Sudden high-velocity crash zoom punching straight into the subject's eyes with dramatic shutter blur and lens tension.",
+    },
+    {
+        "id": "bullet_time",
+        "title": "Bullet Time",
+        "tag": "Action",
+        "credits": 22,
+        "thumb": "/assets/demos/tpl_bullet_car.png",
+        "prompt": "Mid-air frozen action moment with suspended sparks and debris while the cinema camera sweeps 180 degrees around the subject.",
+    },
+    {
+        "id": "earth_zoom",
+        "title": "Earth Zoom",
+        "tag": "VFX",
+        "credits": 24,
+        "thumb": "/assets/demos/hero_cinema.png",
+        "prompt": "Seamless hyper-speed zoom pulling from close-up street level through clouds and stratosphere into orbital view.",
+    },
+    {
+        "id": "disintegration",
+        "title": "Disintegration",
+        "tag": "VFX",
+        "credits": 20,
+        "thumb": "/assets/demos/tpl_drama_betrayal.png",
+        "prompt": "Subject dissolving into glowing ash and luminous ember particles drifting away in cinematic wind.",
+    },
+    {
+        "id": "liquid_metal",
+        "title": "Liquid Metal",
+        "tag": "VFX",
+        "credits": 20,
+        "thumb": "/assets/demos/tpl_luxury_perfume.png",
+        "prompt": "Mirror-polished liquid chrome flowing and morphing seamlessly across the silhouette with crisp studio specular reflections.",
+    },
+    {
+        "id": "fire_trail",
+        "title": "Fire Trail",
+        "tag": "Action",
+        "credits": 18,
+        "thumb": "/assets/demos/tpl_bullet_car.png",
+        "prompt": "Blazing volumetric fire streaks and glowing embers trailing behind high-speed movement against a dark cinema backdrop.",
+    },
+    {
+        "id": "vhs_glitch",
+        "title": "VHS Glitch",
+        "tag": "Stylized",
+        "credits": 12,
+        "thumb": "/assets/demos/tpl_dance_transfer.png",
+        "prompt": "Authentic analog VHS tracking distortion, chromatic RGB split, scanline texture, and retro camcorder nostalgia.",
+    },
+    {
+        "id": "time_freeze",
+        "title": "Time Freeze",
+        "tag": "Cinema",
+        "credits": 18,
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
+        "prompt": "Entire crowd and rain droplets frozen mid-air while the hero walks calmly through the locked moment.",
+    },
+    {
+        "id": "neon_cyber",
+        "title": "Neon Cyber",
+        "tag": "Stylized",
+        "credits": 16,
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
+        "prompt": "Electric emerald and magenta holographic overlays reflecting across wet surfaces with cyberpunk volumetric haze.",
+    },
+    {
+        "id": "anamorphic_flare",
+        "title": "Anamorphic Flare",
+        "tag": "Cinema",
+        "credits": 14,
+        "thumb": "/assets/demos/tpl_portrait_still.png",
+        "prompt": "Wide horizontal blue-emerald anamorphic lens flares sweeping across golden backlight with vintage film halation.",
+    },
+    {
+        "id": "slowmo_rain",
+        "title": "Slowmo Rain",
+        "tag": "Cinema",
+        "credits": 16,
+        "thumb": "/assets/demos/tpl_drama_betrayal.png",
+        "prompt": "Ultra slow-motion 120fps backlit rain droplets splashing in sharp silver detail around the foreground subject.",
+    },
+    {
+        "id": "orbit_reveal",
+        "title": "Orbit Reveal",
+        "tag": "Cinema",
+        "credits": 18,
+        "thumb": "/assets/demos/tpl_luxury_perfume.png",
+        "prompt": "Smooth 360-degree motorized cinema orbit revealing the hero subject from shadow into razor-sharp rim light.",
+    },
+]
+
+CAMERA_SETUPS = {
+    "cameras": ["35mm Film", "IMAX 70mm", "Anamorphic Digital", "8mm Vintage"],
+    "lenses": ["Vintage Anamorphic", "Halation 50mm", "85mm Portrait", "24mm Wide"],
+    "apertures": ["f/1.4 Wide Open", "f/2.8 Cinema", "f/11 Deep Focus"],
+}
+
+MOTION_LIBRARY = [
+    {
+        "id": "viral_dance",
+        "title": "Viral Dance",
+        "mode": "motion_transfer",
+        "credits": 24,
+        "thumb": "/assets/demos/tpl_dance_transfer.png",
+        "prompt": "Transfer crisp high-energy street dance choreography onto the target character with locked rhythm and clean cloth physics.",
+    },
+    {
+        "id": "stunt_swap",
+        "title": "Stunt Swap",
+        "mode": "object_swap",
+        "credits": 24,
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
+        "prompt": "Swap the stunt performer with the locked hero character while preserving rooftop parkour timing and night lighting.",
+    },
+    {
+        "id": "product_orbit",
+        "title": "Product Orbit",
+        "mode": "object_swap",
+        "credits": 20,
+        "thumb": "/assets/demos/tpl_luxury_perfume.png",
+        "prompt": "Replace the hero product inside a smooth studio turntable orbit with matching water reflections and rim lighting.",
+    },
+    {
+        "id": "runway_walk",
+        "title": "Runway Walk",
+        "mode": "motion_transfer",
+        "credits": 20,
+        "thumb": "/assets/demos/tpl_portrait_still.png",
+        "prompt": "Transfer poised high-fashion runway stride and subtle camera dolly pull-back onto the target editorial model.",
+    },
+    {
+        "id": "fpv_chase",
+        "title": "FPV Chase",
+        "mode": "motion_transfer",
+        "credits": 22,
+        "thumb": "/assets/demos/tpl_bullet_car.png",
+        "prompt": "Lock aggressive FPV drone bank angles and speed ramps onto a fresh high-speed chase subject.",
+    },
+    {
+        "id": "combat_flow",
+        "title": "Combat Flow",
+        "mode": "motion_transfer",
+        "credits": 24,
+        "thumb": "/assets/demos/tpl_neon_sprint.png",
+        "prompt": "Transfer martial arts choreography with sharp impact timing, low-angle tracking, and dramatic dust particles.",
+    },
+    {
+        "id": "portrait_lock",
+        "title": "Portrait Lock",
+        "mode": "pose_lock",
+        "credits": 16,
+        "thumb": "/assets/demos/tpl_portrait_still.png",
+        "prompt": "Hold exact facial expression, head tilt, and eye-line framing while updating wardrobe, lens, and golden-hour lighting.",
+    },
+    {
+        "id": "street_stride",
+        "title": "Street Stride",
+        "mode": "pose_lock",
+        "credits": 18,
+        "thumb": "/assets/demos/tpl_dance_transfer.png",
+        "prompt": "Lock confident mid-stride urban pose and shoulder silhouette across cinematic handheld tracking shots.",
+    },
+]
+
+ARENA_LEADERBOARD = [
+    {
+        "id": "kling-2.6-pro",
+        "name": "Kling 2.6 Pro",
+        "category": "Video",
+        "elo": 1348,
+        "speed": "~45s",
+        "badge": "Flagship #1",
+        "votes": 1842,
+    },
+    {
+        "id": "veo-3.1",
+        "name": "Google Veo 3.1",
+        "category": "Video",
+        "elo": 1332,
+        "speed": "~60s",
+        "badge": "Audio + Film",
+        "votes": 1615,
+    },
+    {
+        "id": "flux-pro-1.1",
+        "name": "FLUX Pro 1.1",
+        "category": "Image",
+        "elo": 1314,
+        "speed": "~6s",
+        "badge": "Top Stills",
+        "votes": 1520,
+    },
+    {
+        "id": "seedance-2.5",
+        "name": "Seedance 2.5",
+        "category": "Video",
+        "elo": 1296,
+        "speed": "~32s",
+        "badge": "Action",
+        "votes": 1284,
+    },
+    {
+        "id": "wan-2.5",
+        "name": "Wan 2.5",
+        "category": "Video",
+        "elo": 1272,
+        "speed": "~25s",
+        "badge": "Fast",
+        "votes": 1090,
+    },
+    {
+        "id": "nano-banana-pro",
+        "name": "Nano Banana",
+        "category": "Image",
+        "elo": 1245,
+        "speed": "~5s",
+        "badge": "Consistent",
+        "votes": 974,
+    },
+]
+
+
+def _arena_snapshot() -> list[dict]:
+    ranked = sorted(ARENA_LEADERBOARD, key=lambda x: (-int(x["elo"]), -int(x["votes"])))
+    return [dict(item) for item in ranked]
+
+
+def vote_arena(model_id: str) -> list[dict]:
+    mid = str(model_id or "").strip()
+    if not mid:
+        raise ValueError("Model ID is required.")
+    with _lock:
+        target = next((m for m in ARENA_LEADERBOARD if m["id"] == mid), None)
+        if not target:
+            raise ValueError("Unknown arena model.")
+        target["votes"] = int(target.get("votes") or 0) + 1
+        target["elo"] = int(target.get("elo") or 1200) + 2
+        snap = _arena_snapshot()
+    ctx.bump()
+    return snap
+
+
 def _model_by_id(mid: str) -> dict:
     for m in MODELS:
         if m["id"] == mid:
@@ -343,11 +662,18 @@ def calculate_cost(model_id: str, duration: int = 5, resolution: str = "720p", c
 def catalog() -> dict:
     providers = security_vault.provider_status()
     live_ready = any(p["connected"] for p in providers.values())
+    with _lock:
+        arena = _arena_snapshot()
     return {
         "models": MODELS,
         "cameras": CAMERA_PRESETS,
         "styles": STYLE_PRESETS,
         "templates": FEATURED_TEMPLATES,
+        "launches": FEATURED_LAUNCHES,
+        "effects": VIDEO_EFFECTS,
+        "camera_setups": CAMERA_SETUPS,
+        "motion_library": MOTION_LIBRARY,
+        "arena": arena,
         "providers": providers,
         "mode": "live" if live_ready else "demo",
     }
@@ -536,6 +862,7 @@ def _pick_demo_backdrop(prompt: str, style: str, studio: str) -> Path | None:
         "kinetic": "tpl_dance_transfer.png",
         "storyboard": "tpl_drama_betrayal.png",
         "cineforge": "tpl_neon_sprint.png",
+        "effects": "tpl_bullet_car.png",
         "voxsync": "cast_aria.png",
     }
     p = _DEMOS_DIR / defaults.get(studio, "hero_cinema.png")
@@ -722,7 +1049,7 @@ def _update_gen(uid: str, gid: str, **patch):
 def start_generation(payload: dict) -> dict:
     """Validate inputs, reserve credits atomically, and launch generation worker."""
     studio = str(payload.get("studio") or "cineforge")
-    if studio not in ("cineforge", "prism", "kinetic", "storyboard", "voxsync"):
+    if studio not in ("cineforge", "prism", "kinetic", "storyboard", "voxsync", "effects"):
         raise ValueError("Invalid studio type.")
 
     prompt = str(payload.get("prompt") or "").strip()
@@ -732,9 +1059,18 @@ def start_generation(payload: dict) -> dict:
     model_id = str(payload.get("model") or ("flux-pro-1.1" if studio == "prism" else "kling-2.6-pro"))
     m_info = _model_by_id(model_id)
     aspect = str(payload.get("aspect") or ("9:16" if studio in ("kinetic", "storyboard") else "16:9"))
-    duration = int(payload.get("duration") or (5 if studio in ("cineforge", "kinetic", "storyboard") else 0))
+    duration = int(payload.get("duration") or (5 if studio in ("cineforge", "kinetic", "storyboard", "effects") else 0))
     resolution = str(payload.get("resolution") or ("1K" if studio == "prism" else "720p"))
-    camera = str(payload.get("camera") or "dolly_in")
+    mode = str(payload.get("mode") or "").strip()[:48]
+    effect = str(payload.get("effect") or "").strip()[:48]
+    raw_cam_setup = payload.get("camera_setup")
+    camera_setup = raw_cam_setup if isinstance(raw_cam_setup, dict) else (str(raw_cam_setup).strip()[:120] if raw_cam_setup else None)
+    try:
+        batch_count = max(1, min(4, int(payload.get("batch_count") or 1)))
+    except Exception:
+        batch_count = 1
+    default_camera = "orbit_360" if effect == "orbit_reveal" else (effect if effect in ("crash_zoom", "bullet_time") else "dolly_in")
+    camera = str(payload.get("camera") or default_camera)
     style = str(payload.get("style") or "anamorphic_35")
     idem = str(payload.get("idempotency_key") or "").strip()
 
@@ -743,7 +1079,7 @@ def start_generation(payload: dict) -> dict:
     if ref_url and not ref_url.startswith("/api/"):
         security_vault.validate_safe_url(ref_url)
 
-    cost = calculate_cost(model_id, duration=duration, resolution=resolution, count=1)
+    cost = calculate_cost(model_id, duration=duration, resolution=resolution, count=batch_count)
     gid = "gen_" + os.urandom(5).hex()
     uid = ctx.uid()
 
@@ -763,6 +1099,10 @@ def start_generation(payload: dict) -> dict:
         "resolution": resolution,
         "camera": camera,
         "style": style,
+        "mode": mode,
+        "effect": effect,
+        "camera_setup": camera_setup,
+        "batch_count": batch_count,
         "credits": cost,
         "status": "running",
         "progress": 6,

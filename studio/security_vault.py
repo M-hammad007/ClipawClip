@@ -1,4 +1,4 @@
-"""Security utilities for ClipawClip Studio:
+"""Security utilities for Kinopyx Studio:
 - Authenticated encryption (AES-256-GCM / PBKDF2-HMAC) for provider API keys at rest
 - SSRF protection for user-supplied media URLs (blocks loopback, private, link-local, metadata IPs)
 - Magic-byte media upload verification
@@ -25,7 +25,7 @@ PROVIDERS_PATH = config.DATA_DIR / "studio_providers.enc"
 
 def _master_key() -> bytes:
     """Return a 32-byte master key from env or a local 0600 key file."""
-    env_k = config.env("CLIPAWCLIP_VAULT_KEY") or config.env("CLIPAWCLIP_SECRET")
+    env_k = config.env("KINOPYX_VAULT_KEY") or config.env("KINOPYX_SECRET")
     if env_k:
         return hashlib.sha256(env_k.encode("utf-8")).digest()
     VAULT_KEY_PATH.parent.mkdir(parents=True, exist_ok=True)

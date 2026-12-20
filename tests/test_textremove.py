@@ -6,9 +6,9 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-if "CLIPAWCLIP_DATA" not in os.environ:
-    os.environ["CLIPAWCLIP_DATA"] = tempfile.mkdtemp(prefix="pc-tr-")
-os.environ.update(DATABASE_URL="", CLIPAWCLIP_ACCOUNTS="0", CLIPAWCLIP_PUBLIC_URL="http://127.0.0.1:8765")
+if "KINOPYX_DATA" not in os.environ:
+    os.environ["KINOPYX_DATA"] = tempfile.mkdtemp(prefix="pc-tr-")
+os.environ.update(DATABASE_URL="", KINOPYX_ACCOUNTS="0", KINOPYX_PUBLIC_URL="http://127.0.0.1:8765")
 sys.path.insert(0, str(ROOT))
 
 import cv2  # noqa: E402
@@ -48,7 +48,7 @@ def make_test_video(path: Path, frames: int = 12, w: int = 640, h: int = 360):
 
 
 def main():
-    # Use real models if already downloaded in CLIPAWCLIP_DATA, else stub for fast offline CI
+    # Use real models if already downloaded in KINOPYX_DATA, else stub for fast offline CI
     real_pp = propainter_engine.available() and propainter_engine.ready()
     real_lama = textremove.lama_ready()
     orig_pp_avail = propainter_engine.available

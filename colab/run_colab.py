@@ -1,12 +1,12 @@
-"""ClipawClip - Zero-config Google Colab GPU launcher.
+"""Kinopyx - Zero-config Google Colab GPU launcher.
 
 Installs dependencies (with NVIDIA CUDA 12 GPU acceleration when a Colab GPU is attached),
-opens a free Cloudflare HTTPS tunnel (no account or ngrok token needed), sets CLIPAWCLIP_PUBLIC_URL
-automatically, and starts the ClipawClip studio.
+opens a free Cloudflare HTTPS tunnel (no account or ngrok token needed), sets KINOPYX_PUBLIC_URL
+automatically, and starts the Kinopyx studio.
 
 Usage in a Google Colab cell:
-    !git clone https://github.com/M-hammad007/ClipawClip.git /content/ClipawClip
-    !python /content/ClipawClip/colab/run_colab.py
+    !git clone https://github.com/M-hammad007/ClipawClip.git /content/Kinopyx
+    !python /content/Kinopyx/colab/run_colab.py
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(os.environ.get("CLIPAWCLIP_PORT", "8765"))
+PORT = int(os.environ.get("KINOPYX_PORT", "8765"))
 CF_BIN = Path("/usr/local/bin/cloudflared")
 CF_URL = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
 
@@ -61,7 +61,7 @@ def install_deps():
     if marker.is_file() and marker.read_text(encoding="utf-8").strip() == ver and _ort_healthy():
         print(f"[+] Dependencies already up to date (v{ver}).", flush=True)
         return
-    print(f"\n[+] Installing ClipawClip v{ver} Python packages...", flush=True)
+    print(f"\n[+] Installing Kinopyx v{ver} Python packages...", flush=True)
     run([sys.executable, "-m", "pip", "install", "-q", "-r", str(ROOT / "requirements.txt")])
     has_gpu = shutil.which("nvidia-smi") is not None and subprocess.run(
         ["nvidia-smi"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
@@ -93,7 +93,7 @@ def install_deps():
 
 
 def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
-    print("\n[+] Opening public HTTPS tunnel to ClipawClip...", flush=True)
+    print("\n[+] Opening public HTTPS tunnel to Kinopyx...", flush=True)
     proc = subprocess.Popen(
         [cf_path, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{PORT}"],
         stdout=subprocess.PIPE,
@@ -124,32 +124,32 @@ def start_tunnel(cf_path: str) -> tuple[subprocess.Popen, str]:
 def main():
     os.chdir(str(ROOT))
     print("\n==============================================", flush=True)
-    print("  ClipawClip v0.1.8 - Google Colab Launcher", flush=True)
+    print("  Kinopyx v0.1.8 - Google Colab Launcher", flush=True)
     print("==============================================\n", flush=True)
 
     ensure_ffmpeg()
     cf_path = ensure_cloudflared()
     install_deps()
-    print("\n[+] Downloading & verifying all ClipawClip AI models...", flush=True)
+    print("\n[+] Downloading & verifying all Kinopyx AI models...", flush=True)
     run([sys.executable, "-m", "studio.setup_models"])
     tunnel_proc, public_url = start_tunnel(cf_path)
 
     env = os.environ.copy()
-    env.setdefault("CLIPAWCLIP_HOST", "0.0.0.0")
-    env.setdefault("CLIPAWCLIP_PORT", str(PORT))
-    env["CLIPAWCLIP_PUBLIC_URL"] = public_url
-    env.setdefault("CLIPAWCLIP_ACCOUNTS", "0")
-    env.setdefault("CLIPAWCLIP_AUTO_RELOAD", "0")
+    env.setdefault("KINOPYX_HOST", "0.0.0.0")
+    env.setdefault("KINOPYX_PORT", str(PORT))
+    env["KINOPYX_PUBLIC_URL"] = public_url
+    env.setdefault("KINOPYX_ACCOUNTS", "0")
+    env.setdefault("KINOPYX_AUTO_RELOAD", "0")
 
     print("\n" + "=" * 62, flush=True)
-    print("  CLIPAWCLIP IS READY! CLICK THE LINK BELOW TO OPEN STUDIO:", flush=True)
+    print("  KINOPYX IS READY! CLICK THE LINK BELOW TO OPEN STUDIO:", flush=True)
     print(f"  >>>  {public_url}/app  <<<", flush=True)
     print("=" * 62 + "\n", flush=True)
 
     try:
         subprocess.run([sys.executable, "-m", "studio.server"], cwd=str(ROOT), env=env)
     except KeyboardInterrupt:
-        print("\nStopping ClipawClip...", flush=True)
+        print("\nStopping Kinopyx...", flush=True)
     finally:
         tunnel_proc.terminate()
 

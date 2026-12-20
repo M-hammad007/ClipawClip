@@ -23,16 +23,9 @@ _load_dotenv()
 
 
 def env(name: str, default=None):
-    """Read a setting from the environment. If a CLIPAWCLIP_* variable is not set,
-    silently fall back to the legacy PEAKCUT_* name so existing .env files keep working."""
+    """Read a setting from the environment."""
     v = os.environ.get(name)
-    if v is not None:
-        return v
-    if name.startswith("CLIPAWCLIP_"):
-        legacy = os.environ.get("PEAKCUT_" + name[11:])
-        if legacy is not None:
-            return legacy
-    return default
+    return v if v is not None else default
 
 
 _kept: dict = {}
@@ -64,9 +57,9 @@ def _read_secret(var: str, file_var: str, pattern: str) -> str:
 
 
 # ---------------------------------------------------------------- where things live
-# Everything clipawclip keeps is in one folder. Which one: CLIPAWCLIP_DATA in .env if it is set; otherwise the folder the
-# owner chose in Settings, Storage (kept in storage.json); otherwise "data" inside clipawclip's own folder.
-STORAGE_FILE = Path(env("CLIPAWCLIP_STORAGE_FILE") or ROOT / "storage.json")
+# Everything kinopyx keeps is in one folder. Which one: KINOPYX_DATA in .env if it is set; otherwise the folder the
+# owner chose in Settings, Storage (kept in storage.json); otherwise "data" inside kinopyx's own folder.
+STORAGE_FILE = Path(env("KINOPYX_STORAGE_FILE") or ROOT / "storage.json")
 
 
 def _move_folder(old: Path, new: Path) -> bool:
@@ -77,7 +70,7 @@ def _move_folder(old: Path, new: Path) -> bool:
         return True
     items = list(old.iterdir())
     if items:
-        print(f"\n  Moving clipawclip's folder to {new} ({len(items)} things). This is done once and can take a while...", flush=True)
+        print(f"\n  Moving kinopyx's folder to {new} ({len(items)} things). This is done once and can take a while...", flush=True)
     done = True
     for item in items:
         target = new / item.name
@@ -107,8 +100,8 @@ def _move_folder(old: Path, new: Path) -> bool:
 
 
 def _data_folder():
-    if env("CLIPAWCLIP_DATA"):
-        return Path(env("CLIPAWCLIP_DATA")), "env"
+    if env("KINOPYX_DATA"):
+        return Path(env("KINOPYX_DATA")), "env"
     try:
         chosen = json.loads(STORAGE_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -119,9 +112,9 @@ def _data_folder():
     try:
         new.mkdir(parents=True, exist_ok=True)
     except OSError:
-        raise SystemExit(f"\n  clipawclip's folder is set to {new}, and that can't be reached right now.\n"
-                         f"  Connect that drive and start clipawclip again, or delete {STORAGE_FILE} to go back to the\n"
-                         f"  folder inside clipawclip (your videos and clips stay where they are).\n")
+        raise SystemExit(f"\n  kinopyx's folder is set to {new}, and that can't be reached right now.\n"
+                         f"  Connect that drive and start kinopyx again, or delete {STORAGE_FILE} to go back to the\n"
+                         f"  folder inside kinopyx (your videos and clips stay where they are).\n")
     if chosen.get("move_from"):
         if _move_folder(Path(chosen["move_from"]), new):
             STORAGE_FILE.write_text(json.dumps({"path": str(new)}, indent=1), encoding="utf-8")
@@ -130,39 +123,39 @@ def _data_folder():
 
 DATA_DIR, DATA_FROM = _data_folder()
 USERS_DIR = DATA_DIR / "users"          # users/<user id>/{creators,jobs,accounts}
-MODELS_DIR = Path(env("CLIPAWCLIP_MODELS") or DATA_DIR / "models")
+MODELS_DIR = Path(env("KINOPYX_MODELS") or DATA_DIR / "models")
 TMP_DIR = DATA_DIR / "tmp"
 FONTS_DIR = DATA_DIR / "fonts"          # caption fonts, copied from studio/fonts so every server renders the same
 # YouTube already has a word-by-word transcript of most videos. With this on, that is what the AI reads to find the
 # clips (seconds instead of transcribing hours), and our own model is run only on the clips themselves.
-YT_TRANSCRIPT = env("CLIPAWCLIP_YT_TRANSCRIPT", "1") != "0"
+YT_TRANSCRIPT = env("KINOPYX_YT_TRANSCRIPT", "1") != "0"
 # YouTube often refuses servers in data centres ("sign in to confirm you're not a bot"). Cookies from a signed-in
 # YouTube account get past that: an admin pastes them under Settings, Connected apps, and they are kept in this file.
-YT_COOKIES = Path(env("CLIPAWCLIP_YT_COOKIES") or DATA_DIR / "youtube-cookies.txt")
-# the compact model for processors; a machine with a graphics card sets CLIPAWCLIP_ASR_MODEL to the full-precision one
-ASR_MODEL_NAME = env("CLIPAWCLIP_ASR_MODEL", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8")
+YT_COOKIES = Path(env("KINOPYX_YT_COOKIES") or DATA_DIR / "youtube-cookies.txt")
+# the compact model for processors; a machine with a graphics card sets KINOPYX_ASR_MODEL to the full-precision one
+ASR_MODEL_NAME = env("KINOPYX_ASR_MODEL", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8")
 ASR_MODEL_DIR = MODELS_DIR / ASR_MODEL_NAME
-# Arabic: NVIDIA's FastConformer, converted for ClipawClip with tools/export_arabic_model.py. Downloaded only when asked for.
-ASR_MODEL_AR = env("CLIPAWCLIP_ASR_MODEL_AR", "sherpa-onnx-nemo-fastconformer-ar-int8")
+# Arabic: NVIDIA's FastConformer, converted for Kinopyx with tools/export_arabic_model.py. Downloaded only when asked for.
+ASR_MODEL_AR = env("KINOPYX_ASR_MODEL_AR", "sherpa-onnx-nemo-fastconformer-ar-int8")
 # The address names one fixed version of the file (a commit), not "the latest", and the file's fingerprint (SHA-256)
 # is checked before it is unpacked, so what is downloaded can't change unless this code changes. A mirror set with
-# CLIPAWCLIP_ASR_MODEL_AR_URL must hold the very same file; a different model needs its own CLIPAWCLIP_ASR_MODEL_AR_SHA256.
-ASR_MODEL_AR_URL = env("CLIPAWCLIP_ASR_MODEL_AR_URL") or (
+# KINOPYX_ASR_MODEL_AR_URL must hold the very same file; a different model needs its own KINOPYX_ASR_MODEL_AR_SHA256.
+ASR_MODEL_AR_URL = env("KINOPYX_ASR_MODEL_AR_URL") or (
     "https://huggingface.co/madwezza/peakcut-arabic-speech/resolve/"
     f"3ae1fba562d68ce5299ea32659e5973cf464e034/{ASR_MODEL_AR}.tar.bz2")
-ASR_MODEL_AR_SHA256 = (env("CLIPAWCLIP_ASR_MODEL_AR_SHA256")
+ASR_MODEL_AR_SHA256 = (env("KINOPYX_ASR_MODEL_AR_SHA256")
                        or "033ac7d886b3a4f04f66f3b8959456d7f4aa28ad4dae9da96a9cc716448efff9").strip().lower()
-DATABASE_URL = env("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'clipawclip.db').as_posix()}"
+DATABASE_URL = env("DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'kinopyx.db').as_posix()}"
 # Commercials and "be right back" screens are stitched into streams. A clip taken from one is worthless, so those
 # seconds can be found and left out. It is off by default: it reads the whole video once, which is not free, and
-# a video that is meant to be still must not lose its clips. CLIPAWCLIP_SKIP_STATIC=1 turns it on.
+# a video that is meant to be still must not lose its clips. KINOPYX_SKIP_STATIC=1 turns it on.
 # The threshold is the mean luma difference between frames: under it, nothing moved.
-SKIP_STATIC = env("CLIPAWCLIP_SKIP_STATIC", "0") == "1"
-STATIC_THRESHOLD = float(env("CLIPAWCLIP_STATIC_THRESHOLD", "0.4"))
-STATIC_MIN_SECONDS = float(env("CLIPAWCLIP_STATIC_MIN_SECONDS", "6"))
+SKIP_STATIC = env("KINOPYX_SKIP_STATIC", "0") == "1"
+STATIC_THRESHOLD = float(env("KINOPYX_STATIC_THRESHOLD", "0.4"))
+STATIC_MIN_SECONDS = float(env("KINOPYX_STATIC_MIN_SECONDS", "6"))
 # How long one AI answer may take on a live stream. It is short on purpose: while the AI thinks, the
 # recording carries on, so a slow answer costs a check, not the stream.
-LIVE_AI_TIMEOUT = float(env("CLIPAWCLIP_LIVE_AI_TIMEOUT", "45"))
+LIVE_AI_TIMEOUT = float(env("KINOPYX_LIVE_AI_TIMEOUT", "45"))
 
 for d in (USERS_DIR, MODELS_DIR, TMP_DIR, FONTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
@@ -175,21 +168,21 @@ def user_dir(uid: str) -> Path:
 
 
 # ---------------------------------------------------------------- the site
-HOST = env("CLIPAWCLIP_HOST", "127.0.0.1")
-PORT = int(env("CLIPAWCLIP_PORT") or "8765")
-PUBLIC_URL = (env("CLIPAWCLIP_PUBLIC_URL") or f"http://127.0.0.1:{PORT}").rstrip("/")   # e.g. https://clipawclip.com
+HOST = env("KINOPYX_HOST", "127.0.0.1")
+PORT = int(env("KINOPYX_PORT") or "8765")
+PUBLIC_URL = (env("KINOPYX_PUBLIC_URL") or f"http://127.0.0.1:{PORT}").rstrip("/")   # e.g. https://kinopyx.com
 HTTPS = PUBLIC_URL.startswith("https://")
-SESSION_DAYS = int(env("CLIPAWCLIP_SESSION_DAYS", "30"))
-# Accounts are off by default: clipawclip opens straight into the dashboard, with no sign-in, which is what you want
-# on your own computer. On a server that other people can reach, set CLIPAWCLIP_ACCOUNTS=1: everyone then signs up
+SESSION_DAYS = int(env("KINOPYX_SESSION_DAYS", "30"))
+# Accounts are off by default: kinopyx opens straight into the dashboard, with no sign-in, which is what you want
+# on your own computer. On a server that other people can reach, set KINOPYX_ACCOUNTS=1: everyone then signs up
 # and signs in, and each person only sees their own videos.
-ACCOUNTS = env("CLIPAWCLIP_ACCOUNTS", "0") == "1"
+ACCOUNTS = env("KINOPYX_ACCOUNTS", "0") == "1"
 # Optional external links (empty by default so this copy stays completely private to you).
-REPO_URL = env("CLIPAWCLIP_REPO_URL", "").strip()
-FOLLOW_URL = env("CLIPAWCLIP_FOLLOW_URL", "").strip()
+REPO_URL = env("KINOPYX_REPO_URL", "").strip()
+FOLLOW_URL = env("KINOPYX_FOLLOW_URL", "").strip()
 
 # ---------------------------------------------------------------- limits (per user, and for the whole server)
-# Your own clipawclip has no limits unless you set them: 0 (the default) means "none" for every limit below. The
+# Your own kinopyx has no limits unless you set them: 0 (the default) means "none" for every limit below. The
 # machine still protects itself: new work waits while the processor, memory or disk are nearly full (load.py).
 _NONE = 10 ** 7                      # what "no limit" becomes: far beyond anything real, and still a plain number
 
@@ -199,31 +192,31 @@ def _limit(name: str, default: str = "0"):
     return _NONE if v <= 0 else v
 
 
-MAX_UPLOAD_MB = int(_limit("CLIPAWCLIP_MAX_UPLOAD_MB"))              # the largest video file someone may upload
+MAX_UPLOAD_MB = int(_limit("KINOPYX_MAX_UPLOAD_MB"))              # the largest video file someone may upload
 # A big file is sent in pieces of this size and joined here, because web servers and CDNs in front of the app
 # refuse very large single requests (Cloudflare stops at 100 MB).
-UPLOAD_PART_MB = max(5, int(env("CLIPAWCLIP_UPLOAD_PART_MB", "40")))
+UPLOAD_PART_MB = max(5, int(env("KINOPYX_UPLOAD_PART_MB", "40")))
 # The most videos that may ever run at once. How many actually run is decided by how busy the machine is (load.py).
-JOB_WORKERS = int(env("CLIPAWCLIP_JOB_WORKERS") or max(2, os.cpu_count() or 4))
-MAX_ACTIVE_JOBS_PER_USER = int(_limit("CLIPAWCLIP_MAX_JOBS_PER_USER", "5"))    # videos sent and worked on at once
-MAX_LIVE_TOTAL = int(env("CLIPAWCLIP_MAX_LIVE") or max(4, 2 * (os.cpu_count() or 4)))   # ceiling; real load decides below it
-MAX_LIVE_PER_USER = int(_limit("CLIPAWCLIP_MAX_LIVE_PER_USER"))     # streams one person records at once
-MAX_VIDEO_HOURS = _limit("CLIPAWCLIP_MAX_VIDEO_HOURS")              # longest video (or chosen part of one) that is processed
-MAX_LIVE_HOURS = _limit("CLIPAWCLIP_MAX_LIVE_HOURS")                # a recording stops by itself after this long
-MAX_USER_GB = _limit("CLIPAWCLIP_MAX_USER_GB")                      # disk space one account may fill
-MAX_CREATORS = int(_limit("CLIPAWCLIP_MAX_CREATORS"))               # creators one account may add
+JOB_WORKERS = int(env("KINOPYX_JOB_WORKERS") or max(2, os.cpu_count() or 4))
+MAX_ACTIVE_JOBS_PER_USER = int(_limit("KINOPYX_MAX_JOBS_PER_USER", "5"))    # videos sent and worked on at once
+MAX_LIVE_TOTAL = int(env("KINOPYX_MAX_LIVE") or max(4, 2 * (os.cpu_count() or 4)))   # ceiling; real load decides below it
+MAX_LIVE_PER_USER = int(_limit("KINOPYX_MAX_LIVE_PER_USER"))     # streams one person records at once
+MAX_VIDEO_HOURS = _limit("KINOPYX_MAX_VIDEO_HOURS")              # longest video (or chosen part of one) that is processed
+MAX_LIVE_HOURS = _limit("KINOPYX_MAX_LIVE_HOURS")                # a recording stops by itself after this long
+MAX_USER_GB = _limit("KINOPYX_MAX_USER_GB")                      # disk space one account may fill
+MAX_CREATORS = int(_limit("KINOPYX_MAX_CREATORS"))               # creators one account may add
 ALLOWED_SITES = tuple(s.strip().lower() for s in env(
-    "CLIPAWCLIP_ALLOWED_SITES", "youtube.com,youtu.be,twitch.tv,kick.com").split(",") if s.strip())
+    "KINOPYX_ALLOWED_SITES", "youtube.com,youtu.be,twitch.tv,kick.com").split(",") if s.strip())
 
 # ---------------------------------------------------------------- AI (bring your own key: see studio/ai.py)
 # These are the starting values. Whatever is saved from the dashboard (Settings, AI) is used instead.
-AI_PROVIDER = env("CLIPAWCLIP_AI_PROVIDER", "gemini").strip().lower()            # gemini, openai, xai, groq, openrouter, anthropic, ollama, custom
-AI_MODELS = [m.strip() for m in env("CLIPAWCLIP_AI_MODELS", "").split(",") if m.strip()]   # tried in this order
-AI_BASE_URL = env("CLIPAWCLIP_AI_BASE_URL", "").rstrip("/")                      # only for "custom", or to override a provider's address
+AI_PROVIDER = env("KINOPYX_AI_PROVIDER", "gemini").strip().lower()            # gemini, openai, xai, groq, openrouter, anthropic, ollama, custom
+AI_MODELS = [m.strip() for m in env("KINOPYX_AI_MODELS", "").split(",") if m.strip()]   # tried in this order
+AI_BASE_URL = env("KINOPYX_AI_BASE_URL", "").rstrip("/")                      # only for "custom", or to override a provider's address
 
 
 def ai_key() -> str:
-    return _secret("CLIPAWCLIP_AI_KEY", "CLIPAWCLIP_AI_KEY_FILE", r"\S{8,}")
+    return _secret("KINOPYX_AI_KEY", "KINOPYX_AI_KEY_FILE", r"\S{8,}")
 
 
 def ai_ready() -> bool:
@@ -232,19 +225,19 @@ def ai_ready() -> bool:
 
 
 # ---------------------------------------------------------------- account emails (see mailer.py)
-SMTP_HOST = env("CLIPAWCLIP_SMTP_HOST", "")
-SMTP_PORT = int(env("CLIPAWCLIP_SMTP_PORT", "587"))
-SMTP_USER = env("CLIPAWCLIP_SMTP_USER", "")
-MAIL_FROM = env("CLIPAWCLIP_MAIL_FROM", "")
-CONTACT_EMAIL = env("CLIPAWCLIP_CONTACT_EMAIL", "")
-LEGAL_NAME = env("CLIPAWCLIP_LEGAL_NAME", "")            # the business that runs clipawclip, for the legal pages
-LEGAL_COUNTRY = env("CLIPAWCLIP_LEGAL_COUNTRY", "")      # whose law applies, for the terms
+SMTP_HOST = env("KINOPYX_SMTP_HOST", "")
+SMTP_PORT = int(env("KINOPYX_SMTP_PORT", "587"))
+SMTP_USER = env("KINOPYX_SMTP_USER", "")
+MAIL_FROM = env("KINOPYX_MAIL_FROM", "")
+CONTACT_EMAIL = env("KINOPYX_CONTACT_EMAIL", "")
+LEGAL_NAME = env("KINOPYX_LEGAL_NAME", "")            # the business that runs kinopyx, for the legal pages
+LEGAL_COUNTRY = env("KINOPYX_LEGAL_COUNTRY", "")      # whose law applies, for the terms
 # Set to 1 on a public site with email set up: password sign-ups must then confirm their address before clipping.
-VERIFY_EMAIL = env("CLIPAWCLIP_VERIFY_EMAIL", "0") == "1"
+VERIFY_EMAIL = env("KINOPYX_VERIFY_EMAIL", "0") == "1"
 
 
 def smtp_password() -> str:
-    return _secret("CLIPAWCLIP_SMTP_PASSWORD", "CLIPAWCLIP_SMTP_PASSWORD_FILE", r"\S{4,}")
+    return _secret("KINOPYX_SMTP_PASSWORD", "KINOPYX_SMTP_PASSWORD_FILE", r"\S{4,}")
 
 
 # ---------------------------------------------------------------- Google (sign in with Google, and connecting YouTube)

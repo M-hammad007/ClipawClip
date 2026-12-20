@@ -1,4 +1,4 @@
-# clipawclip: one image with the web server, the clip pipeline and ffmpeg.
+# kinopyx: one image with the web server, the clip pipeline and ffmpeg.
 FROM python:3.11-slim
 
 RUN apt-get update \
@@ -13,10 +13,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY studio studio
 COPY web web
 
-ENV CLIPAWCLIP_DATA=/data \
-    CLIPAWCLIP_HOST=0.0.0.0 \
-    CLIPAWCLIP_PORT=8765 \
-    CLIPAWCLIP_TRUST_PROXY=1 \
+ENV KINOPYX_DATA=/data \
+    KINOPYX_HOST=0.0.0.0 \
+    KINOPYX_PORT=8765 \
+    KINOPYX_TRUST_PROXY=1 \
     PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8765

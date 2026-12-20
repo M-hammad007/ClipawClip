@@ -33,7 +33,7 @@ def fails_with(call, status, word=""):
 
 
 def main(data):
-    os.environ.update(CLIPAWCLIP_DATA=data, DATABASE_URL="", CLIPAWCLIP_ACCOUNTS="0")
+    os.environ.update(KINOPYX_DATA=data, DATABASE_URL="", KINOPYX_ACCOUNTS="0")
     from studio import auth, brain, ctx, db, jobs, posting, server
 
     db.init()

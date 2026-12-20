@@ -2,10 +2,10 @@
 stand-ins answering the way their documentation says, so nothing leaves this machine."""
 import json, os, sys, tempfile, time
 from urllib.parse import parse_qs, urlparse
-os.environ["CLIPAWCLIP_DATA"] = tempfile.mkdtemp(prefix="pc-connect-")
-os.environ.update(DATABASE_URL="", CLIPAWCLIP_ACCOUNTS="1", CLIPAWCLIP_PUBLIC_URL="https://clips.example.com", CLIPAWCLIP_VERIFY_EMAIL="0",
-                  GOOGLE_CLIENT_ID="", GOOGLE_CLIENT_SECRET="", GOOGLE_CLIENT_FILE="", CLIPAWCLIP_IG_APP_ID="", CLIPAWCLIP_IG_APP_SECRET="",
-                  CLIPAWCLIP_TIKTOK_CLIENT_KEY="", CLIPAWCLIP_TIKTOK_CLIENT_SECRET="")
+os.environ["KINOPYX_DATA"] = tempfile.mkdtemp(prefix="pc-connect-")
+os.environ.update(DATABASE_URL="", KINOPYX_ACCOUNTS="1", KINOPYX_PUBLIC_URL="https://clips.example.com", KINOPYX_VERIFY_EMAIL="0",
+                  GOOGLE_CLIENT_ID="", GOOGLE_CLIENT_SECRET="", GOOGLE_CLIENT_FILE="", KINOPYX_IG_APP_ID="", KINOPYX_IG_APP_SECRET="",
+                  KINOPYX_TIKTOK_CLIENT_KEY="", KINOPYX_TIKTOK_CLIENT_SECRET="")
 sys.path.insert(0, ".")
 from pathlib import Path
 import sqlalchemy as sa
@@ -200,5 +200,5 @@ with ctx.as_user(user.id):
     check("TikTok: an old sign-in is renewed, and the new refresh token kept", accounts.get(ttacc["id"])["refresh_token"], "tt-refresh-2")
 
 print("ALL PASSED" if not fails else f"{len(fails)} failed")
-import shutil; db.engine.dispose(); shutil.rmtree(os.environ["CLIPAWCLIP_DATA"], ignore_errors=True)
+import shutil; db.engine.dispose(); shutil.rmtree(os.environ["KINOPYX_DATA"], ignore_errors=True)
 sys.exit(1 if fails else 0)
