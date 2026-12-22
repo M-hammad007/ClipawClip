@@ -34,6 +34,8 @@
     gamepad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>`,
     layers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
     plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+    menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
+    close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
   };
 
   // State for new Higgsfield pages
@@ -43,6 +45,7 @@
     acctOpen: false,
     giftOpen: false,
     giftSeen: false,
+    mobNavOpen: false,
     searchOpen: false,
     searchQ: "",
     audioTab: "tts",
@@ -346,7 +349,7 @@
       <div class="hf-promo-top">
         <span class="hf-promo-badge">Limited time offer</span>
         <span class="hf-promo-timer">02d 14h 38m</span>
-        <span>Kinopyx v0.2.0 · Rollover credits + 100% auto-refund on failed renders</span>
+        <span>Kinopyx v0.2.1 · Rollover credits + 100% auto-refund on failed renders</span>
         <button type="button" class="hf-promo-cta" data-hf-go="pricing">Get up to 25% off</button>
         <button type="button" class="hf-promo-close" data-hf-act="close-promo" aria-label="Close">&times;</button>
       </div>` : "";
@@ -358,6 +361,7 @@
           <button type="button" class="hf-logo-btn" data-hf-go="hub" title="Kinopyx Home" aria-label="Kinopyx Home">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16"/><path d="M18 4 9 12l9 8"/></svg>
           </button>
+          <button type="button" class="hf-icon-btn hf-mob-menu-btn" data-hf-act="toggle-mob-nav" title="Menu" aria-label="Open navigation menu">${IC.menu}</button>
           <nav class="hf-nav-links" aria-label="Main">
             ${NAV_ITEMS.map(it => `
               <button type="button"
@@ -372,6 +376,7 @@
         </div>
 
         <div class="hf-nav-right">
+          <button type="button" class="hf-icon-btn hf-mob-search-btn" data-hf-act="open-search" title="Search" aria-label="Search">${IC.search}</button>
           <button type="button" class="hf-pill-dark hf-ent-btn" data-hf-go="pricing">Enterprise</button>
           <button type="button" class="hf-pill-dark" data-hf-go="pricing" style="margin-bottom:2px">
             ${IC.tag}<span>Pricing</span>
@@ -433,6 +438,44 @@
           <input type="search" id="hfSearchInp" placeholder="Search studios, models, tools, MCP skills..." value="${esc(HF.searchQ)}">
           <div class="hf-search-res" id="hfSearchRes">${searchResultsHtml(HF.searchQ)}</div>
         </div>
+      </div>
+      <div class="hf-mob-nav-bg ${HF.mobNavOpen ? "open" : ""}" id="hfMobNavBg" data-hf-act="close-mob-nav">
+        <nav class="hf-mob-nav" aria-label="Mobile navigation" data-hf-mob-inner>
+          <div class="hf-mob-nav-head">
+            <span style="display:inline-flex;align-items:center;gap:8px;font-family:'Archivo',sans-serif;font-weight:700;font-size:15px;color:#FFFFFF">
+              <span class="hf-logo-btn" style="width:26px;height:26px;margin:0;border-radius:7px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16"/><path d="M18 4 9 12l9 8"/></svg></span>
+              Kinopyx <small style="color:var(--hf-text-3);font-weight:500;font-size:11px">v0.2.1</small>
+            </span>
+            <button type="button" class="hf-icon-btn" data-hf-act="close-mob-nav" aria-label="Close menu">${IC.close}</button>
+          </div>
+          <div class="hf-mob-nav-scroll">
+            <div class="hf-mob-nav-grp">Create</div>
+            <button type="button" class="hf-mob-nav-link ${curView === "hub" ? "on" : ""}" data-hf-go="hub">${IC.home}<span>Home</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "prism" ? "on" : ""}" data-hf-go="prism">${IC.image}<span>Image Studio</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "cineforge" ? "on" : ""}" data-hf-go="cineforge">${IC.video}<span>Video Studio</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "effects" ? "on" : ""}" data-hf-go="effects">${IC.bolt}<span>Video Effects</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "voxsync" ? "on" : ""}" data-hf-go="voxsync">${IC.mic}<span>Audio Studio</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "kinetic" ? "on" : ""}" data-hf-go="kinetic">${IC.wave}<span>Motion (Genjutsu)</span></button>
+
+            <div class="hf-mob-nav-grp">Tools</div>
+            <button type="button" class="hf-mob-nav-link ${curView === "textremove" ? "on" : ""}" data-hf-go="textremove">${IC.eraser}<span>GhostErase (Text Remover)</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "overview" ? "on" : ""}" data-hf-go="overview">${IC.scissors}<span>ClipStrike (Viral Clipper)</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "storyboard" ? "on" : ""}" data-hf-go="storyboard">${IC.layers}<span>Short Drama</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "agentic" ? "on" : ""}" data-hf-go="agentic">${IC.cpu}<span>Supercomputer (Agentic)</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "mcp" ? "on" : ""}" data-hf-go="mcp">${IC.code}<span>MCP Connectors</span></button>
+
+            <div class="hf-mob-nav-grp">Workspace</div>
+            <button type="button" class="hf-mob-nav-link ${curView === "studiolib" ? "on" : ""}" data-hf-go="studiolib">${IC.folder}<span>Assets &amp; Vault</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "studios" ? "on" : ""}" data-hf-go="studios">${IC.grid}<span>Studios Directory</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "arena" ? "on" : ""}" data-hf-go="arena">${IC.trophy}<span>Arena</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "community" ? "on" : ""}" data-hf-go="community">${IC.grid}<span>Community</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "contests" ? "on" : ""}" data-hf-go="contests">${IC.trophy}<span>Contests</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "learn" ? "on" : ""}" data-hf-go="learn">${IC.video}<span>Learn</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "pricing" ? "on" : ""}" data-hf-go="pricing">${IC.tag}<span>Pricing</span><span class="hf-badge-top" style="margin-left:auto">25% OFF</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "settings" ? "on" : ""}" data-hf-go="settings">${IC.sliders}<span>Settings</span></button>
+            <button type="button" class="hf-mob-nav-link ${curView === "usage" ? "on" : ""}" data-hf-go="usage">${IC.wave}<span>AI Usage</span></button>
+          </div>
+        </nav>
       </div>
     `;
   }
@@ -511,7 +554,7 @@
           </div>
         </div>
         <div class="hf-footer-bot">
-          <span>Kinopyx Creative Suite v0.2.0 · Honest rollover credits &amp; 100% auto-refund</span>
+          <span>Kinopyx Creative Suite v0.2.1 · Honest rollover credits &amp; 100% auto-refund</span>
           <span>kinopyx.ai</span>
         </div>
       </div>
@@ -1327,6 +1370,11 @@
       renderHfHeader();
       return;
     }
+    if (e.target.id === "hfMobNavBg") {
+      HF.mobNavOpen = false;
+      renderHfHeader();
+      return;
+    }
 
     const copyBtn = e.target.closest?.("[data-hf-copy]");
     if (copyBtn) {
@@ -1349,6 +1397,8 @@
     if (actBtn) {
       const a = actBtn.dataset.hfAct;
       if (a === "close-promo") { HF.promoOpen = false; renderHfHeader(); return; }
+      if (a === "toggle-mob-nav") { HF.mobNavOpen = !HF.mobNavOpen; HF.openMega = null; HF.acctOpen = false; HF.giftOpen = false; renderHfHeader(); return; }
+      if (a === "close-mob-nav") { HF.mobNavOpen = false; renderHfHeader(); return; }
       if (a === "toggle-gift") {
         HF.giftOpen = !HF.giftOpen; HF.giftSeen = true; HF.acctOpen = false; HF.openMega = null;
         renderHfHeader();
@@ -1428,6 +1478,7 @@
       HF.openMega = null;
       HF.acctOpen = false;
       HF.giftOpen = false;
+      HF.mobNavOpen = false;
       HF.searchOpen = false;
       renderHfHeader();
       if (typeof window.go === "function") window.go(v);
@@ -1470,8 +1521,8 @@
       renderHfHeader();
       if (HF.searchOpen) setTimeout(() => document.getElementById("hfSearchInp")?.focus(), 20);
     } else if (e.key === "Escape") {
-      if (HF.openMega || HF.acctOpen || HF.giftOpen || HF.searchOpen) {
-        HF.openMega = null; HF.acctOpen = false; HF.giftOpen = false; HF.searchOpen = false;
+      if (HF.openMega || HF.acctOpen || HF.giftOpen || HF.mobNavOpen || HF.searchOpen) {
+        HF.openMega = null; HF.acctOpen = false; HF.giftOpen = false; HF.mobNavOpen = false; HF.searchOpen = false;
         renderHfHeader();
       }
     }

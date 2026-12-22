@@ -2529,3 +2529,346 @@ main {
 .hf-card-916,
 .hf-quick-tile,
 .hf-mcp-card { border-radius: 16px; }
+
+
+/* ============================================================================
+   9. MOBILE-APP-GRADE RESPONSIVE SYSTEM (v0.2.1, <= 860px)
+      Streamlined top bar, slide-over nav drawer, fixed-height tool UX,
+      zero horizontal overflow, generous touch targets.
+   ============================================================================ */
+
+.hf-mob-menu-btn,
+.hf-mob-search-btn {
+  display: none !important;
+}
+.hf-mob-nav-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(0, 0, 0, 0.72);
+  display: none;
+}
+.hf-mob-nav-bg.open {
+  display: flex;
+}
+.hf-mob-nav {
+  width: min(300px, 84vw);
+  height: 100%;
+  background: #111316;
+  border-right: 1px solid var(--hf-line);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 24px 0 64px rgba(0, 0, 0, 0.72);
+}
+.hf-mob-nav-head {
+  height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--hf-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.hf-mob-nav-scroll {
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 10px 10px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hf-mob-nav-grp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hf-text-3);
+  padding: 14px 10px 6px;
+}
+.hf-mob-nav-link {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #E5E7EB;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  flex-shrink: 0;
+}
+.hf-mob-nav-link svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  color: var(--hf-text-3);
+  flex-shrink: 0;
+}
+.hf-mob-nav-link:hover,
+.hf-mob-nav-link.on {
+  background: var(--hf-raised);
+  color: #FFFFFF;
+}
+.hf-mob-nav-link.on svg {
+  color: var(--hf-lime);
+}
+
+@media (max-width: 860px) {
+  :root {
+    --hf-header-h: 48px;
+  }
+  .hf-promo-top,
+  .hf-nav-links,
+  .hf-pill-dark.hf-ent-btn,
+  .hf-nav-right > .hf-pill-dark,
+  .hf-nav-right > [data-hf-act="toggle-gift"],
+  .hf-nav-right > [data-hf-go="studiolib"] {
+    display: none !important;
+  }
+  .hf-mob-menu-btn,
+  .hf-mob-search-btn {
+    display: grid !important;
+  }
+  .hf-header {
+    height: 48px !important;
+    padding: 0 10px !important;
+    gap: 8px !important;
+  }
+  .hf-logo-btn {
+    width: 28px !important;
+    height: 28px !important;
+    margin-right: 0 !important;
+  }
+  .hf-avatar-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .hf-nav-right {
+    gap: 4px !important;
+  }
+  .hf-gift-pop,
+  .hf-acct-pop,
+  .pop#bellpop {
+    top: 52px !important;
+    right: 8px !important;
+    left: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  /* Home mobile polish */
+  .hf-home {
+    padding: 14px 14px 0 !important;
+    gap: 28px !important;
+  }
+  .hf-launch-slide {
+    flex: 0 0 84vw !important;
+    height: 210px !important;
+  }
+  .hf-promo-card {
+    padding: 18px !important;
+    min-height: 0 !important;
+  }
+  .hf-promo-card h2 {
+    font-size: 22px !important;
+  }
+  .hf-shelf-916 {
+    display: flex !important;
+    overflow-x: auto !important;
+    gap: 10px !important;
+    padding-bottom: 4px !important;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .hf-shelf-916::-webkit-scrollbar { display: none; }
+  .hf-card-916 {
+    flex: 0 0 42vw !important;
+    scroll-snap-align: start;
+  }
+  .hf-bento {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
+  }
+  .hf-bento-card.span-2 {
+    grid-row: auto !important;
+    height: 220px !important;
+  }
+  .hf-bento-card {
+    height: 170px !important;
+  }
+  .hf-footer {
+    padding: 36px 16px 28px !important;
+  }
+  .hf-footer-top {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 20px !important;
+  }
+
+  /* Image Studio fixed-height mobile app layout */
+  .hf-img-stage {
+    height: calc(100dvh - 48px) !important;
+    min-height: 0 !important;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 12px !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+  .hf-img-stage .hf-sec-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    margin-bottom: 4px !important;
+  }
+  .hf-img-stage .hf-sec-head p {
+    display: none !important;
+  }
+  .hf-img-stage .hf-pills {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  .hf-img-stage .hf-pills::-webkit-scrollbar { display: none; }
+  .hf-img-hero {
+    padding: 16px 8px !important;
+  }
+  .hf-img-hero h1 {
+    font-size: 22px !important;
+  }
+  .hf-dock-composer {
+    position: sticky !important;
+    bottom: 0 !important;
+    padding: 12px !important;
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    border-radius: 16px !important;
+  }
+  .hf-dock-gen {
+    min-height: 42px !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  /* Video / Effects / Kinetic / Audio mobile app layout */
+  .st-studio,
+  .st-studio.kx-fx-layout {
+    grid-template-columns: 1fr !important;
+    padding: 10px !important;
+    gap: 10px !important;
+    min-height: 0 !important;
+  }
+  .st-studio > .st-panel {
+    position: static !important;
+    height: auto !important;
+    border-radius: 16px !important;
+    padding: 14px !important;
+    gap: 14px !important;
+  }
+  .st-studio > .st-panel > .hf-btn-lime,
+  .st-studio > .st-panel > .cc-laser-btn.block {
+    position: sticky !important;
+    bottom: 8px !important;
+  }
+  .st-studio > .st-stage {
+    min-height: 0 !important;
+    padding: 14px !important;
+    border-radius: 16px !important;
+  }
+  /* Skip bulky desktop-only 3-step explainer on small phones to maximize studio workspace */
+  .hf-3step-wrap,
+  .hf-academy-bar {
+    display: none !important;
+  }
+  .kx-fx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* Assets / Vault mobile horizontal pill rail */
+  .hf-assets-shell {
+    padding: 10px !important;
+    gap: 10px !important;
+  }
+  .hf-assets-side {
+    position: static !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    scrollbar-width: none;
+  }
+  .hf-assets-side::-webkit-scrollbar { display: none; }
+  .hf-assets-side .hf-mega-div,
+  .hf-assets-side .hf-mega-col-title {
+    display: none !important;
+  }
+  .hf-assets-link {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    height: 34px !important;
+    padding: 0 12px !important;
+    white-space: nowrap !important;
+  }
+  .hf-assets-main {
+    padding: 16px !important;
+    min-height: 0 !important;
+  }
+
+  /* Generic page padding & grids on mobile */
+  .hf-page,
+  .pr-page,
+  #sform,
+  #usage,
+  #view > #add,
+  #view > #jobs,
+  #view > #stream,
+  #view > #cbody {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+  .hf-page,
+  .pr-page {
+    padding-top: 16px !important;
+    padding-bottom: 48px !important;
+    gap: 20px !important;
+  }
+  .hf-agent-main > * {
+    width: calc(100% - 28px) !important;
+  }
+  .hf-agent-side {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--hf-line) !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  .hf-agent-side::-webkit-scrollbar { display: none; }
+  .hf-agent-side .hf-mega-link {
+    flex: 0 0 auto !important;
+    width: auto !important;
+  }
+  .hf-agent-side .hf-mega-div,
+  .hf-agent-side .hf-mega-col-title {
+    display: none !important;
+  }
+  .hf-audio-side {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--hf-line) !important;
+    padding: 14px !important;
+  }
+  .hf-audio-main {
+    padding: 14px !important;
+  }
+  .hf-utabs {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none;
+  }
+  .hf-utabs::-webkit-scrollbar { display: none; }
+}

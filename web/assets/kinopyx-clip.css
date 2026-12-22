@@ -1228,3 +1228,42 @@ body.cs-standalone #ov {
     display: none;
   }
 }
+
+
+/* ============================================================================
+   MOBILE-APP POLISH (v0.2.1, <= 860px)
+   Compact single-row workspace pills, clean full-width composer, zero overflow.
+   ============================================================================ */
+@media (max-width: 860px) {
+  body.cs-standalone .cs-workspace {
+    padding: 8px !important;
+    gap: 8px !important;
+    height: auto !important;
+    min-height: calc(100dvh - 48px) !important;
+  }
+  body.cs-standalone .cs-sidebar {
+    border-radius: 14px !important;
+    padding: 8px !important;
+  }
+  body.cs-standalone .cs-sidebar > .cs-pane-scroll {
+    padding: 4px !important;
+  }
+  body.cs-standalone .cs-stage {
+    border-radius: 16px !important;
+  }
+  body.cs-standalone .cs-topbar {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+  .cs-lib-page {
+    padding: 14px 12px 48px !important;
+  }
+  .composer-bar {
+    gap: 6px !important;
+    padding: 8px 10px 12px !important;
+  }
+  .composer-bar .btn.primary {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}

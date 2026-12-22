@@ -1141,68 +1141,464 @@ body.tr-standalone .tr-shell,
 }
 
 /* ============================================================================
-   C. MOBILE RESPONSIVE (<= 860px)
+   C. SLEEK SINGLE-ROW TRANSPORT BAR (Desktop + Mobile)
+   ============================================================================ */
+.tr-workspace .tr-transport {
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  padding: 0 12px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  border-top: 1px solid var(--ge-line) !important;
+  background: var(--ge-card) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+.tr-workspace .tr-transport.tr-tp-compare {
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+}
+.tr-workspace .tr-tp-cmp-txt {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ge-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr-workspace .tr-tp-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+.tr-workspace .tr-tc {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ge-ink) !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  letter-spacing: 0.01em !important;
+}
+.tr-workspace .tr-tc span {
+  color: var(--ge-ink-3) !important;
+  font-weight: 500 !important;
+}
+.tr-workspace .tr-tp-btn {
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 9px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ge-line) !important;
+  background: var(--ge-raised) !important;
+  color: var(--ge-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  transition: background-color 130ms var(--ge-ease), border-color 130ms var(--ge-ease), transform 110ms var(--ge-ease) !important;
+}
+.tr-workspace .tr-tp-btn:hover:not(:disabled) {
+  background: var(--ge-hover) !important;
+  border-color: var(--ge-line-hi) !important;
+}
+.tr-workspace .tr-tp-btn:active:not(:disabled) {
+  transform: scale(0.96) !important;
+}
+.tr-workspace .tr-tp-btn:disabled {
+  opacity: 0.36 !important;
+  cursor: default !important;
+}
+.tr-workspace .tr-tp-btn.tr-tp-step {
+  width: 28px !important;
+  padding: 0 !important;
+  font-size: 17px !important;
+  line-height: 1 !important;
+}
+.tr-workspace .tr-tp-btn.play {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: var(--ge-lime) !important;
+  border: 0 !important;
+  color: var(--ge-lime-ink) !important;
+}
+.tr-workspace .tr-tp-btn.play svg {
+  width: 14px !important;
+  height: 14px !important;
+  fill: currentColor !important;
+}
+.tr-workspace .tr-tp-btn.play:hover {
+  filter: brightness(0.92) !important;
+  background: var(--ge-lime) !important;
+}
+.tr-workspace .tr-tp-btn.marker {
+  background: rgba(245, 158, 11, 0.10) !important;
+  border-color: rgba(245, 158, 11, 0.34) !important;
+  color: #FBBF24 !important;
+}
+.tr-workspace .tr-tp-btn.marker:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+
+/* ============================================================================
+   D. MOBILE APP WORKSPACE (<= 860px) — Fixed-Height CapCut-Grade Editor
    ============================================================================ */
 @media (max-width: 860px) {
   .tr-shell.tr-workspace {
+    display: flex !important;
     flex-direction: column !important;
     padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
   }
-  .tr-workspace .tr-dock-center,
-  .tr-workspace .tr-dock-bottom {
+  .tr-workspace .tr-center-col {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: calc(100dvh - var(--hf-header-h, 48px) - 58px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow: hidden !important;
+  }
+  .tr-workspace .tr-dock-center {
+    flex: 1 1 58% !important;
+    min-height: 0 !important;
     border-radius: 0 !important;
     border-left: 0 !important;
     border-right: 0 !important;
+    border-top: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .tr-workspace .tr-dock-bottom {
+    flex: 0 0 40% !important;
+    min-height: 172px !important;
+    max-height: 44dvh !important;
+    height: auto !important;
+    border-radius: 16px 16px 0 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-top: 1px solid var(--ge-line-hi) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
   }
   .tr-workspace .tr-split-v,
-  .tr-workspace .tr-split-h {
+  .tr-workspace .tr-split-h,
+  .tr-workspace .tr-mob-tabs {
     display: none !important;
   }
+
+  /* Clean mobile stage top bar: ONLY Original/Compare/Cleaned + Remove Text */
   .tr-workspace .tr-topbar {
-    min-height: 46px !important;
-    padding: 6px 10px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 10px !important;
+    gap: 8px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
   }
-  .tr-workspace .tr-tb-file {
+  .tr-workspace .tr-tb-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  .tr-workspace .tr-tb-left::-webkit-scrollbar { display: none; }
+  .tr-workspace .tr-tb-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .tr-workspace .tr-topbar .tr-tb-right > [data-act="tr-shortcuts"],
+  .tr-workspace .tr-topbar .tr-tb-right > [data-act="tr-preview"],
+  .tr-workspace .tr-topbar .tr-tb-right > [data-act="tr-detect"],
+  body.tr-standalone .tr-topbar [data-act="tr-shortcuts"],
+  body.tr-standalone .tr-topbar [data-act="tr-preview"],
+  body.tr-standalone .tr-topbar [data-act="tr-detect"] {
     display: none !important;
   }
+  body.tr-standalone .tr-topbar .tr-tb-left {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+  body.tr-standalone .tr-topbar .cc-seg {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+  }
+  body.tr-standalone .tr-topbar .cc-seg > button {
+    height: 28px !important;
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+    min-width: 0 !important;
+  }
+  body.tr-standalone .tr-topbar .tr-tb-file,
+  body.tr-standalone .tr-topbar .tr-tb-right > button.btn[data-act="tr-shortcuts"],
+  body.tr-standalone .tr-topbar .tr-tb-right > button.btn[data-act="tr-preview"],
+  body.tr-standalone .tr-topbar .tr-tb-right > button.btn[data-act="tr-detect"] {
+    display: none !important;
+  }
+  .tr-workspace .tr-tb-left {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+  }
+  .tr-workspace .tr-tb-right {
+    flex: 0 0 auto !important;
+  }
+  .tr-workspace .tr-topbar .btn.primary,
+  .tr-workspace .tr-topbar .btn.danger,
+  .tr-workspace .tr-topbar a.btn {
+    height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .tr-workspace .tr-topbar a.btn {
+    width: 32px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  .tr-workspace .tr-topbar a.btn .t {
+    display: none !important;
+  }
+  .tr-workspace .tr-topbar #trProgBox:empty {
+    display: none !important;
+  }
+  .tr-workspace .tr-topbar #trProgBox {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Video canvas fills available space cleanly */
+  .tr-workspace .tr-stage-wrap {
+    flex: 1 1 0 !important;
+    min-height: 120px !important;
+    padding: 6px !important;
+  }
+
+  /* Mobile transport bar: ultra clean single row */
+  .tr-workspace .tr-transport {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 10px !important;
+  }
+  .tr-workspace .tr-tp-mk {
+    display: none !important;
+  }
+  .tr-workspace .tr-tp-split.is-off {
+    display: none !important;
+  }
+  .tr-workspace .tr-tc {
+    font-size: 11.5px !important;
+  }
+
+  /* Single-row slim mobile Timeline Header (36px) */
+  .tr-workspace .tr-tl-card {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+  }
+  .tr-workspace .tr-tl-bar {
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 10px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+  }
+  .tr-workspace .tr-tl-title {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+  }
+  /* Hide verbose TIMELINE word, search input, and 0 markers chip on phone */
+  .tr-workspace .tr-tl-title > span:first-child,
+  .tr-workspace .tr-tl-search,
+  .tr-workspace .tr-tl-title > .st-chip:not(.green) {
+    display: none !important;
+  }
+  .tr-workspace .tr-tl-bar .tr-tp-group {
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+  .tr-workspace .tr-tl-bar .tr-tp-btn {
+    height: 26px !important;
+    min-width: 26px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+  }
+
+  /* Compact 52px Track Gutter -> 85%+ screen width for horizontal timeline */
+  .tr-workspace .tr-tl-body {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow: hidden !important;
+  }
+  .tr-workspace .tr-tl-gutter {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    overflow-y: auto !important;
+  }
+  .tr-workspace .tr-tl-gh {
+    padding: 0 6px !important;
+    justify-content: center !important;
+  }
+  .tr-workspace .tr-tl-gh > span:last-child,
+  .tr-workspace .tr-tl-grow .tname {
+    display: none !important;
+  }
+  .tr-workspace .tr-tl-grow {
+    padding: 0 4px !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+  .tr-workspace .tr-tl-scroll {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
+  .tr-workspace .tr-tl-canvas {
+    min-width: 150% !important;
+  }
+  .tr-workspace .tr-tl-empty {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    white-space: nowrap !important;
+  }
+  .tr-workspace .tr-markers-strip {
+    padding: 4px 10px !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none !important;
+  }
+  .tr-workspace .tr-markers-strip::-webkit-scrollbar { display: none; }
+
+  /* Mobile Inspector & Projects Bottom Sheets */
   .tr-workspace .tr-dock-left,
   .tr-workspace .tr-dock-right {
     display: none !important;
     position: fixed !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: 64px !important;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
     width: 100% !important;
     max-width: none !important;
     min-width: 0 !important;
-    max-height: 54dvh !important;
+    max-height: 56dvh !important;
     z-index: 980 !important;
     border-radius: 20px 20px 0 0 !important;
     border-bottom: 0 !important;
+    box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72) !important;
   }
   .tr-shell.tr-workspace[data-mob="inspector"] .tr-dock-right,
   .tr-shell.tr-workspace[data-mob="projects"] .tr-dock-left {
     display: flex !important;
   }
+
+  /* Clean 58px Mobile Bottom Dock */
   .tr-workspace .tr-mob-dock {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 4px 6px env(safe-area-inset-bottom, 0px) !important;
     display: flex !important;
-    background: var(--ge-card) !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    background: #111316 !important;
     border-top: 1px solid var(--ge-line) !important;
+    z-index: 990 !important;
+    box-sizing: border-box !important;
   }
   .tr-workspace .tr-mob-ic {
+    flex: 1 1 0 !important;
+    height: 46px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    background: transparent !important;
+    border: 0 !important;
     color: var(--ge-ink-2) !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
   }
   .tr-workspace .tr-mob-ic i {
-    background: var(--ge-raised) !important;
-    border-color: var(--ge-line) !important;
-    color: var(--ge-ink) !important;
+    width: 28px !important;
+    height: 24px !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    border: 0 !important;
+    color: inherit !important;
+    display: grid !important;
+    place-items: center !important;
+    box-shadow: none !important;
+  }
+  .tr-workspace .tr-mob-ic i svg {
+    width: 18px !important;
+    height: 18px !important;
   }
   .tr-workspace .tr-mob-ic.on {
     color: var(--ge-lime) !important;
   }
   .tr-workspace .tr-mob-ic.on i {
     background: rgba(212, 255, 0, 0.14) !important;
-    border-color: var(--ge-lime) !important;
     color: var(--ge-lime) !important;
   }
 }

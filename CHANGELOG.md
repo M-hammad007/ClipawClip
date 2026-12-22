@@ -5,6 +5,13 @@ Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATC
 
 ---
 
+## [0.2.1] - 2026-12-22
+
+### Improved
+- **Mobile-First App Experience Across GhostErase & Whole Suite:** Streamlined mobile header with slide-over navigation drawer, fixed-height GhostErase mobile editor (clean top bar with only `Original/Cleaned` and `Remove Text`, single-row `44px` transport bar, single-row `36px` timeline header, compact `52px` track gutter, smooth horizontally scrollable timeline), and responsive mobile layouts across Image, Video, Effects, Audio, ClipStrike, Home, Assets, and Pricing.
+
+---
+
 ## [0.1.8] - 2026-12-19
 
 ### Improved
