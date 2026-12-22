@@ -24,6 +24,8 @@
       camAperture: "f/1.4",
       camModalOpen: false,
       camModalTab: "setup",
+      modelPickerOpen: false,
+      stageTab: "guide",
       audio: true,
       style: "anamorphic_35",
       aspect: "16:9",
@@ -1004,118 +1006,171 @@
     const cost = calcCost(st.model, st.duration, st.resolution);
     const gens = ST.gens.filter(g => g.studio === "cineforge");
     const movesLabel = (st.camMoves && st.camMoves.length ? st.camMoves : [st.camera]).map(m => m.replace("_", " ")).join(" + ");
+    const curModel = models.find(m => m.id === st.model) || models[0] || { id: st.model, name: st.model, badge: "Flagship", desc: "Cinema video model", credits_base: 20, eta: "~40s" };
+    const modelThumbMap = {
+      "kling-2.6-pro": "/assets/demos/hero_cinema.png",
+      "veo-3.1": "/assets/demos/tpl_neon_sprint.png",
+      "wan-2.5": "/assets/demos/studio_anime.jpg",
+      "seedance-2": "/assets/demos/tpl_bullet_car.png",
+      "hailuo-02": "/assets/demos/tpl_drama_betrayal.png",
+    };
+    const showGuide = st.stageTab === "guide" || gens.length === 0;
 
     return `<div class="st-wrap">
       <div class="st-studio">
         <div class="st-panel">
           <div class="cc-seg full" role="tablist">
-            <span class="cc-seg-ind" aria-hidden="true"></span>
-            <button type="button" class="${st.mode === "create" ? "on" : ""}" data-st-set="cine.mode" data-val="create">Create Video</button>
-            <button type="button" class="${st.mode === "edit" ? "on" : ""}" data-st-set="cine.mode" data-val="edit">Edit Video</button>
+            <button type="button" class="${st.mode === "create" ? "on" : ""}" data-st-set="cine.mode" data-val="create">Create video</button>
+            <button type="button" class="${st.mode === "edit" ? "on" : ""}" data-st-set="cine.mode" data-val="edit">Edit video</button>
             <button type="button" data-act="go" data-v="effects">Effects</button>
           </div>
 
+          <div class="hf-vid-model-card">
+            <div class="hf-vid-model-banner">
+              <img src="${esc(modelThumbMap[curModel.id] || "/assets/demos/hero_cinema.png")}" alt="${esc(curModel.name)}">
+              <div class="hf-vid-model-ov">
+                <b>${esc(curModel.name)}</b>
+                <small>${esc(curModel.desc || "Create cinematic videos with locked camera physics")}</small>
+              </div>
+            </div>
+            <button type="button" class="hf-vid-model-row" data-st-act="toggle-cine-models">
+              <div>
+                <small>Model · ${esc(curModel.eta || "~40s")}</small>
+                <b>${esc(curModel.name)}</b>
+              </div>
+              <span style="color:#A1A6AE;font-size:18px;line-height:1">${st.modelPickerOpen ? "⌄" : "›"}</span>
+            </button>
+            ${st.modelPickerOpen ? `<div class="hf-vid-model-list">
+              ${models.map(m => `
+                <button type="button" class="hf-vid-model-opt ${st.model === m.id ? "on" : ""}" data-st-act="pick-cine-model" data-val="${esc(m.id)}">
+                  <div><b style="font-size:12.5px;display:block">${esc(m.name)}</b><small style="font-size:11px;color:#8B929A">${esc(m.badge)}</small></div>
+                  <span style="font-size:11.5px;font-weight:600;color:#D4FF00;white-space:nowrap">${m.credits_base} cr</span>
+                </button>`).join("")}
+            </div>` : ""}
+          </div>
+
           <div class="st-field">
-            <label><span>Start Frame &amp; End Frame</span><span style="font-size:11px;color:#768076">Optional keyframes</span></label>
+            <label><span>References (Start &amp; End)</span><span style="font-size:11px;color:#6E737B">Optional</span></label>
             <div class="kx-frame-slots">
               <div class="kx-drop-slot ${st.startFrameUrl ? "filled" : ""}" data-st-pick="cine-start">
                 <input type="file" accept="image/*" hidden data-st-file="cine.startFrame">
                 ${st.startFrameUrl
                   ? `<img src="${esc(st.startFrameUrl)}" alt="Start frame"><span class="kx-drop-tag">Start</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="cine.startFrame" aria-label="Remove start frame">&times;</button>`
-                  : `<span class="kx-drop-plus">+</span><b>Start Frame</b><small>Click to select</small>`}
+                  : `<span class="kx-drop-plus">+</span><b>Start frame</b><small>Click to add</small>`}
               </div>
               <div class="kx-drop-slot ${st.endFrameUrl ? "filled" : ""}" data-st-pick="cine-end">
                 <input type="file" accept="image/*" hidden data-st-file="cine.endFrame">
                 ${st.endFrameUrl
                   ? `<img src="${esc(st.endFrameUrl)}" alt="End frame"><span class="kx-drop-tag">End</span><button type="button" class="kx-drop-clr" data-st-act="clear-file" data-target="cine.endFrame" aria-label="Remove end frame">&times;</button>`
-                  : `<span class="kx-drop-plus">+</span><b>End Frame</b><small>Click to select</small>`}
+                  : `<span class="kx-drop-plus">+</span><b>End frame</b><small>Click to add</small>`}
               </div>
             </div>
           </div>
 
           <div class="st-field">
-            <label><span>Video Model</span><span style="color:#E2FF70">${esc(modelById(st.model).eta || "~35s")}</span></label>
-            <div class="st-models">
-              ${models.map(m => `
-                <button type="button" class="st-model-card ${st.model === m.id ? "on" : ""}" data-st-set="cine.model" data-val="${esc(m.id)}">
-                  <div class="m-row"><b>${esc(m.name)}</b><span class="m-cr">${m.credits_base} cr</span></div>
-                  <small>${esc(m.badge)}</small>
-                </button>`).join("")}
-            </div>
-          </div>
-
-          <div class="st-field">
-            <label><span>${st.mode === "edit" ? "Edit Direction" : "Shot Prompt"}</span><span style="font-size:11px;color:#768076">Insert @Cast below</span></label>
+            <label><span>${st.mode === "edit" ? "Edit direction" : "Prompt"}</span><span style="font-size:11px;color:#6E737B">@Cast tags</span></label>
             <textarea class="st-textarea" id="stCinePrompt" placeholder="${st.mode === "edit" ? "Describe the lighting change, wardrobe swap, or camera restyle..." : "Describe your scene, subject, lighting, and movement..."}">${esc(st.prompt)}</textarea>
             <div style="margin-top:6px">${castChipsHtml("cine")}</div>
           </div>
 
           <div class="st-field">
-            <label><span>Camera Setup &amp; Movement</span><button type="button" class="kx-inline-link" data-st-act="open-cam-modal">Configure Rig</button></label>
+            <label><span>Camera setup &amp; movement</span><button type="button" class="kx-inline-link" data-st-act="open-cam-modal">Configure</button></label>
             <button type="button" class="kx-cam-trigger" data-st-act="open-cam-modal">
               <div>
                 <b>${esc(st.camBody)} · ${esc(st.camLens)} · ${esc(st.camAperture)}</b>
                 <small>Moves: ${esc(movesLabel)}</small>
               </div>
-              <span class="cc-tag-lime">RIG</span>
+              <span class="hf-badge-new">RIG</span>
             </button>
           </div>
 
           <div class="st-field">
-            <label><span>Cinema Look</span></label>
+            <label><span>Cinema look</span></label>
             <select class="st-select" id="stCineStyle">
               ${styles.map(s => `<option value="${esc(s.id)}" ${st.style === s.id ? "selected" : ""}>${esc(s.name)} · ${esc(String(s.desc || "").split(",")[0])}</option>`).join("")}
             </select>
           </div>
 
-          <div class="st-field">
-            <label><span>Aspect Ratio</span></label>
-            <div class="cc-seg full">
-              <span class="cc-seg-ind" aria-hidden="true"></span>
-              ${["16:9", "9:16", "1:1"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="cine.aspect" data-val="${a}">${a}</button>`).join("")}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="st-field" style="margin:0">
+              <label><span>Aspect ratio</span></label>
+              <div class="cc-seg full">
+                ${["16:9", "9:16", "1:1"].map(a => `<button type="button" class="${st.aspect === a ? "on" : ""}" data-st-set="cine.aspect" data-val="${a}">${a}</button>`).join("")}
+              </div>
+            </div>
+            <div class="st-field" style="margin:0">
+              <label><span>Resolution</span></label>
+              <div class="cc-seg full">
+                ${["720p", "1080p", "4K"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="cine.resolution" data-val="${q}">${q}</button>`).join("")}
+              </div>
             </div>
           </div>
 
-          <div class="st-field">
-            <label><span>Resolution</span><span style="color:#E2FF70">${esc(st.resolution)}</span></label>
-            <div class="cc-seg full">
-              <span class="cc-seg-ind" aria-hidden="true"></span>
-              ${["720p", "1080p", "4K"].map(q => `<button type="button" class="${st.resolution === q ? "on" : ""}" data-st-set="cine.resolution" data-val="${q}">${q}</button>`).join("")}
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
             <div class="st-field" style="margin:0">
               <label><span>Duration</span></label>
               <div class="cc-seg full">
-                <span class="cc-seg-ind" aria-hidden="true"></span>
                 ${[5, 10].map(d => `<button type="button" class="${Number(st.duration) === d ? "on" : ""}" data-st-set="cine.duration" data-val="${d}">${d}s</button>`).join("")}
               </div>
             </div>
             <button type="button" class="kx-toggle-pill ${st.audio ? "on" : ""}" data-st-act="toggle-cine-audio">
-              <span>Native Audio</span>
+              <span>Native audio</span>
               <span class="kx-switch-dot"></span>
             </button>
           </div>
 
           <button type="button" class="hf-btn-lime" style="width:100%;height:44px" data-st-act="gen-cine">
-            <span style="display:inline-flex;align-items:center;gap:5px">${st.mode === "edit" ? "Render Video Edit" : "Generate Cinema Shot"} · ${cost} cr</span>
+            <span>${st.mode === "edit" ? "Render edit" : "Generate"} · ${cost} cr</span>
           </button>
-          <small style="text-align:center;color:#7C847B;font-size:11px">100% auto-refund if cancelled or failed. Credits never expire.</small>
+          <small style="text-align:center;color:#6E737B;font-size:11px">100% auto-refund if cancelled or failed</small>
         </div>
 
         <div class="st-stage">
           <div class="st-sec-head" style="margin:0">
-            <div><h3>Cinema Studio 4.0 Stage</h3><p>${gens.length ? `${gens.length} shot${gens.length === 1 ? "" : "s"} rendered` : "Pick a model, configure your camera rig, and hit Generate."}</p></div>
+            <div class="hf-pills">
+              <button type="button" class="hf-pill-tab ${!showGuide ? "on" : ""}" data-st-set="cine.stageTab" data-val="gens">My generations (${gens.length})</button>
+              <button type="button" class="hf-pill-tab ${showGuide ? "on" : ""}" data-st-set="cine.stageTab" data-val="guide">How it works</button>
+            </div>
             <span class="st-chip green">${ST.catalog?.mode === "live" ? "Live API" : "Preview Mode"}</span>
           </div>
-          ${gens.length
+
+          ${!showGuide
             ? `<div class="st-gen-grid">${gens.map(genCardHtml).join("")}</div>`
-            : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:420px">
-                 <div style="margin-bottom:14px">${ccAiStarHtml("lg")}</div>
-                 <b style="font-family:'Archivo',sans-serif;font-size:17px;color:#F5F7F4">Your cinema canvas is ready</b>
-                 <p style="font-size:13px;color:#8A9289;margin:8px 0 18px">Drop start/end frames, dial in 35mm lens glass, or load a sample prompt.</p>
-                 <button type="button" class="cc-mag-btn" data-st-act="fill-sample" data-studio="cine">Fill Sample Cinema Prompt</button>
+            : `<div class="hf-3step-wrap">
+                 <div class="hf-3step-head">
+                   <h3>Make your AI video in three steps</h3>
+                   <p>From references to a finished cinema shot</p>
+                 </div>
+                 <div class="hf-3step-grid">
+                   <div class="hf-3step-card">
+                     <div class="hf-3step-vis"><img src="/assets/demos/cast_aria.png" alt="Add references" loading="lazy"></div>
+                     <span class="hf-3step-num">1</span>
+                     <b>Add references</b>
+                     <small>Drop start/end frames or tag @Cast identities for consistent faces and locations.</small>
+                   </div>
+                   <div class="hf-3step-card">
+                     <div class="hf-3step-vis"><img src="/assets/demos/studio_editroom.jpg" alt="Prompt and adjust" loading="lazy"></div>
+                     <span class="hf-3step-num">2</span>
+                     <b>Prompt and adjust</b>
+                     <small>Describe the shot, configure 35mm lens glass and camera moves, then pick 720p to 4K.</small>
+                   </div>
+                   <div class="hf-3step-card">
+                     <div class="hf-3step-vis"><img src="/assets/demos/tpl_neon_sprint.png" alt="Generate and export" loading="lazy"></div>
+                     <span class="hf-3step-num">3</span>
+                     <b>Generate and export</b>
+                     <small>Download the best take or send it straight into GhostErase and ClipStrike.</small>
+                   </div>
+                 </div>
+                 <div class="hf-academy-bar">
+                   <div>
+                     <b style="display:block;font-size:13.5px;color:#FFFFFF">Don't know where to start?</b>
+                     <small style="color:#A1A6AE;font-size:12px">Load a cinema prompt or open the Kinopyx Academy for guided lessons.</small>
+                   </div>
+                   <div style="display:flex;gap:8px;flex-wrap:wrap">
+                     <button type="button" class="cc-mag-btn sm" data-st-act="fill-sample" data-studio="cine">Fill sample prompt</button>
+                     <button type="button" class="hf-btn-lime" style="height:34px;font-size:12.5px" data-act="go" data-v="learn">Open Academy</button>
+                   </div>
+                 </div>
                </div>`}
         </div>
       </div>
@@ -1545,32 +1600,44 @@
 
   function studioLibHtml() {
     const f = ST.libFilter;
+    const countOf = k => k === "all" ? ST.gens.length
+      : k === "effects" ? ST.gens.filter(g => g.studio === "effects" || String(g.prompt || "").startsWith("[VFX:")).length
+      : ST.gens.filter(g => g.studio === k).length;
     const list = f === "all"
       ? ST.gens
       : f === "effects"
         ? ST.gens.filter(g => g.studio === "effects" || String(g.prompt || "").startsWith("[VFX:"))
         : ST.gens.filter(g => g.studio === f);
-    return `<div class="st-wrap">
-      <div class="st-sec-head" style="margin:0">
-        <div><h3>Studio Media Library</h3><p>Every generated video, cinema VFX, still frame, motion render, and short drama shot.</p></div>
-        <div class="cc-seg" style="max-width:540px">
-          <span class="cc-seg-ind" aria-hidden="true"></span>
-          ${[["all", "All"], ["cineforge", "Video"], ["effects", "Effects"], ["prism", "Images"], ["kinetic", "Motion"], ["storyboard", "Drama"]].map(([k, lbl]) =>
-            `<button type="button" class="${f === k ? "on" : ""}" data-st-act="lib-filter" data-val="${k}">${lbl}</button>`
-          ).join("")}
+    return `<div class="hf-assets-shell">
+      <aside class="hf-assets-side">
+        <button type="button" class="hf-assets-link ${f === "all" ? "on" : ""}" data-st-act="lib-filter" data-val="all"><span>Assets</span><small>${countOf("all")}</small></button>
+        <button type="button" class="hf-assets-link" data-act="go" data-v="cast"><span>Elements (@Cast)</span><small>${ST.cast.length}</small></button>
+        <button type="button" class="hf-assets-link" data-act="go" data-v="library"><span>Clipped Videos</span><small>Open</small></button>
+        <div class="hf-mega-div" style="margin:8px 0"></div>
+        <div class="hf-mega-col-title" style="padding:2px 10px 6px">Tools</div>
+        ${[["prism", "Images"], ["cineforge", "Video"], ["effects", "Effects"], ["kinetic", "Motion"], ["voxsync", "Audio"], ["storyboard", "Short Drama"]].map(([k, lbl]) =>
+          `<button type="button" class="hf-assets-link ${f === k ? "on" : ""}" data-st-act="lib-filter" data-val="${k}"><span>${lbl}</span><small>${countOf(k)}</small></button>`
+        ).join("")}
+      </aside>
+      <section class="hf-assets-main">
+        <div class="hf-sec-head" style="margin:0;flex-wrap:wrap">
+          <div>
+            <h2 style="font-size:22px">Assets</h2>
+            <p>All your generations, effects, stills, and reusable elements in one place.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="cc-mag-btn sm" data-act="go" data-v="cast">Create element</button>
+            <button type="button" class="hf-btn-lime" style="height:34px;font-size:12.5px" data-act="go" data-v="prism">Start generating</button>
+          </div>
         </div>
-      </div>
-      ${list.length
-        ? `<div class="st-gen-grid">${list.map(genCardHtml).join("")}</div>`
-        : `<div class="st-panel" style="text-align:center;padding:48px 20px;align-items:center">
-             ${ccAiStarHtml("lg")}
-             <b style="font-family:'Archivo',sans-serif;font-size:16px;color:#F5F7F4">No studio renders yet</b>
-             <p style="font-size:13px;color:#8A9289;margin:0 0 8px">Create your first video in CineForge or still in Prism to populate your library.</p>
-             <button type="button" class="cc-glide-btn" data-act="go" data-v="cineforge">
-               <span class="cc-glide-label">Open CineForge</span>
-               <span class="cc-glide-orb">${SVG.arrow}</span>
-             </button>
-           </div>`}
+        ${list.length
+          ? `<div class="hf-grid-4">${list.map(genCardHtml).join("")}</div>`
+          : `<div style="margin:auto;text-align:center;padding:48px 20px;max-width:460px">
+               <b style="font-family:'Archivo',sans-serif;font-size:18px;color:#FFFFFF;display:block">Nothing here yet</b>
+               <p style="font-size:13px;color:#A1A6AE;margin:6px 0 18px">Everything you generate in Image, Video, Audio, Effects, and Storyboard saves here automatically.</p>
+               <button type="button" class="hf-btn-lime" data-act="go" data-v="prism">Start generating</button>
+             </div>`}
+      </section>
     </div>`;
   }
 
@@ -2199,6 +2266,17 @@
 
       if (act === "toggle-cine-audio") {
         ST.cine.audio = !ST.cine.audio;
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "toggle-cine-models") {
+        ST.cine.modelPickerOpen = !ST.cine.modelPickerOpen;
+        return renderStudioView("cineforge");
+      }
+
+      if (act === "pick-cine-model") {
+        ST.cine.model = actEl.dataset.val;
+        ST.cine.modelPickerOpen = false;
         return renderStudioView("cineforge");
       }
 

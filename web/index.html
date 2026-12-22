@@ -13,7 +13,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Anton&family=Poppins:ital,wght@0,600;0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/studio-ui.css?v=18">
-<link rel="stylesheet" href="/assets/kinopyx-hf.css?v=4">
+<link rel="stylesheet" href="/assets/kinopyx-hf.css?v=11">
+<link rel="stylesheet" href="/assets/kinopyx-clip.css?v=3">
+<link rel="stylesheet" href="/assets/kinopyx-ghost.css?v=2">
 <style>
 @font-face{font-family:'Poppins ExtraBold';src:local('Poppins ExtraBold'),local('Poppins-ExtraBold');font-weight:800}
 html{scroll-behavior:smooth}
@@ -1111,8 +1113,8 @@ dialog[open]{animation:fadein .16s ease}
 <div class="st-tools-drawer" id="stToolsDrawer" hidden></div>
 
 <script src="/assets/gradient-ascii.js"></script>
-<script src="/assets/kinopyx-hf.js?v=3"></script>
-<script src="/assets/studio-ui.js?v=14"></script>
+<script src="/assets/kinopyx-hf.js?v=5"></script>
+<script src="/assets/studio-ui.js?v=16"></script>
 <script>
 /* ============================================================ helpers */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1424,10 +1426,12 @@ function closePops(except) { ["bellpop", "acctpop"].forEach(id => { const p = $(
   $$('[data-act="acctmenu"]').forEach(b => b.setAttribute("aria-expanded", String(except?.id === "acctpop"))); }
 function openPop(p, anchor) {
   closePops(p); p.hidden = false;
-  // beside the sidebar, bottom lined up with the button that opened it
-  const side = $(".side").getBoundingClientRect(), a = anchor?.getBoundingClientRect();
-  if (innerWidth > 900) { p.style.left = side.right + 8 + "px"; p.style.bottom = Math.max(12, innerHeight - (a ? a.bottom + 6 : side.bottom - 12)) + "px"; }
-  else { p.style.left = ""; p.style.bottom = ""; }
+  const hdr = $("#hfHeader");
+  const topY = hdr ? Math.round(Math.max(58, hdr.getBoundingClientRect().bottom + 6)) : 58;
+  p.style.setProperty("top", topY + "px", "important");
+  p.style.setProperty("right", "12px", "important");
+  p.style.setProperty("left", "auto", "important");
+  p.style.setProperty("bottom", "auto", "important");
   requestAnimationFrame(() => p.classList.add("open"));
 }
 async function openBell() {
@@ -1437,10 +1441,14 @@ async function openBell() {
   openPop(p, $("[data-act=bell]"));
   try {
     const d = await api("/api/notifications");
-    p.innerHTML = `<div class="pop-head"><h3>Notifications</h3>${d.unread ? `<button data-act="bellread">Mark all as read</button>` : ""}</div>
+    p.innerHTML = `<div class="pop-head"><h3>Notifications</h3>${d.unread ? `<button data-act="bellread">Mark all as read</button>` : `<button data-act="bellclose" aria-label="Close notifications">&times;</button>`}</div>
       ${d.items.length ? `<div class="pop-list">${d.items.map(n => `<button class="nt k-${esc(n.kind)} ${n.read ? "" : "new"}" data-act="ntgo" data-link="${esc(n.link)}">
         <i>${ic(NT_ICON[n.kind] || "bell")}</i><span class="tx"><b>${esc(n.title)}</b>${n.body ? `<span>${esc(n.body)}</span>` : ""}<small>${ago(n.t)}</small></span></button>`).join("")}</div>`
-        : `<div class="pop-empty">${ic("bell")}Nothing yet. Recordings, finished clips and posts that need a look show up here.</div>`}`;
+        : `<div class="pop-empty">${ic("bell")}<b>No notifications yet</b><div style="margin-top:4px;font-size:12px;color:var(--hf-text-3)">Recordings, finished clips, and renders will show up here.</div></div>
+           <div class="hfn-starters">
+             <button type="button" class="hfn-starter-card" data-act="go" data-v="prism"><img src="/assets/demos/tpl_portrait_still.png" alt=""><div><b>Create Image</b><small>From a prompt or reference</small></div></button>
+             <button type="button" class="hfn-starter-card" data-act="go" data-v="cineforge"><img src="/assets/demos/tpl_neon_sprint.png" alt=""><div><b>Create Video</b><small>Turn prompts into cinema shots</small></div></button>
+           </div>`}`;
     if (d.unread) setTimeout(markRead, 1500);
   } catch (e) { p.innerHTML = `<div class="pop-head"><h3>Notifications</h3></div><div class="pop-empty">${esc(e.message)}</div>`; }
 }
@@ -1675,7 +1683,7 @@ function go(v, tab, fromHistory) {
   $("#heroSlot").innerHTML = "";
   if (window.KinopyxStudio?.VIEWS?.has(v)) { view.innerHTML = `<div id="stView"></div>`; window.KinopyxStudio.render(v); }
   else if (v === "overview") { view.innerHTML = `<div id="ov"></div>`; drawOverview(); }
-  else if (v === "library") view.innerHTML = `<div id="add"></div><div id="jobs"></div>`;
+  else if (v === "library") view.innerHTML = `<div class="cs-lib-page"><header class="cs-lib-head"><div><h1>All Videos</h1><p class="sub">Every uploaded and clipped video across your workspace.</p></div><div class="cs-lib-head-acts"><button type="button" class="btn sm" data-act="go" data-v="overview">${ic("scissors")}ClipStrike</button><button type="button" class="btn sm" data-act="newcreator">${ic("plus")}Add creator</button></div></header><div id="add"></div><div id="jobs"></div></div>`;
   else if (v === "textremove") { view.innerHTML = `<div id="tr"></div>`; loadTextRemove(); }
   else if (v === "settings") view.innerHTML = `<div id="sform"></div>`;
   else if (v === "usage") { view.innerHTML = `<div id="usage"></div>`; loadUsage(); }
@@ -1683,7 +1691,7 @@ function go(v, tab, fromHistory) {
   if ($("#add") && v !== "overview") drawAdd("compact");
   if (v === "settings") drawSettings();
   if (v.startsWith("c:")) setTab(S.ctab);
-  $("#main").scrollTo(0, 0); render();
+  $("#main").scrollTo(0, 0); window.scrollTo(0, 0); render();
   if (v === "overview") loadOverview();
 }
 function setTab(t) {
@@ -2646,144 +2654,161 @@ function drawOverview() {
   let stageHtml = "";
   if (!o) {
     stageHtml = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">${thinkHtml("Loading ClipStrike...", "sm")}</div>
-      <div class="st-tpl-grid">${skelHtml(3)}</div>
+      <div class="cs-section cs-loading-sec">
+        <div class="cs-sec-head">${thinkHtml("Loading ClipStrike...", "sm")}</div>
+        <div class="st-tpl-grid">${skelHtml(3)}</div>
+      </div>
     `;
   } else if (CS.tab === "queue") {
     stageHtml = `
-      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
-        <div class="card-head">
+      <section class="cs-section">
+        <div class="cs-sec-head">
           <div><h2>Post Queue</h2><p class="sub">${o.paused ? "Paused. Recording and clipping carry on; nothing is posted." : "Queued clips publish automatically at their scheduled time."}</p></div>
-          <button class="cc-mag-btn sm ${o.paused ? "on" : ""}" data-act="pause">${ic(o.paused ? "play" : "pause")}${o.paused ? "Resume posting" : "Pause all posting"}</button>
+          <button type="button" class="btn sm ${o.paused ? "cs-pill-on" : ""}" data-act="pause">${ic(o.paused ? "play" : "pause")}${o.paused ? "Resume posting" : "Pause all posting"}</button>
         </div>
-        ${o.posts.length ? `<div class="scroll"><table class="stack"><tr><th>When</th><th>Clip</th><th>Creator</th><th>Account</th><th class="num">Views</th><th></th></tr>
+        ${o.posts.length ? `<div class="scroll"><table class="stack cs-table"><tr><th>When</th><th>Clip</th><th>Creator</th><th>Account</th><th class="num">Views</th><th></th></tr>
         ${o.posts.map(p => `<tr><td data-l="Status">${pst(p)}</td><td data-l="Clip" class="c-main">${p.url ? `<a class="lnk" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${p.error ? `<div class="err" style="margin:2px 0 0">${esc(p.error)}</div>` : ""}</td><td data-l="Creator">${esc(p.creator_name || "None")}</td><td data-l="Account">${esc(p.account_name)}</td><td data-l="Views" class="num">${p.views ?? "-"}</td>
           <td class="c-act" style="text-align:right;white-space:nowrap">${p.status === "scheduled" ? `<button class="btn sm" data-act="pmanage" data-id="${p.id}">Manage</button> <button class="btn sm ghost" data-act="pcancel" data-id="${p.id}">Cancel</button>` : p.status === "posted" ? `<button class="btn sm" data-act="pmanage" data-id="${p.id}">Manage</button>` : p.status === "failed" ? `<button class="btn sm" data-act="pretry" data-id="${p.id}">Retry</button>` : ""}</td></tr>`).join("")}</table></div>`
-        : `<div class="empty" style="padding:40px 16px">${starHtml("lg")}<b style="margin-top:10px">Post queue is empty</b>Queue any finished clip to schedule automatic posting.</div>`}
-      </div>`;
+        : `<div class="empty cs-empty"><b>Post queue is empty</b><span>Queue any finished clip to schedule automatic posting.</span></div>`}
+      </section>`;
   } else if (CS.tab === "analytics") {
     stageHtml = `
-      <div class="tiles" style="margin-bottom:16px">
-        <div class="tile"><i>${ic("radio")}</i><b>${o.recording}</b><span>Recording now</span></div>
-        <div class="tile"><i>${ic("scissors")}</i><b>${d14("clips")}</b><span>Clips (14d)</span></div>
-        <div class="tile"><i>${ic("send")}</i><b>${d14("posted")}</b><span>Posted (14d)</span></div>
-        <div class="tile"><i>${ic("chart")}</i><b>${sum("views").toLocaleString()}</b><span>Total views</span></div>
-      </div>
-      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
-        <div class="card-head">
+      <section class="cs-section">
+        <div class="cs-kpis">
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("radio")}</span><b>${o.recording}</b><span>Recording now</span></div>
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("scissors")}</span><b>${d14("clips")}</b><span>Clips (14d)</span></div>
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("send")}</span><b>${d14("posted")}</b><span>Posted (14d)</span></div>
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("chart")}</span><b>${sum("views").toLocaleString()}</b><span>Total views</span></div>
+        </div>
+      </section>
+      <section class="cs-section">
+        <div class="cs-sec-head">
           <div><h2>14-Day Activity</h2><p class="sub">Clips created vs published</p></div>
           <div class="kpis"><div class="kpi"><b>$${sum("earnings").toFixed(2)}</b><span>Est. earnings</span></div></div>
         </div>
-        <div class="legend"><span><i style="background:var(--brand)"></i>Clips made</span><span><i style="background:var(--brand-ink)"></i>Posted</span></div>
+        <div class="legend"><span><i class="cs-leg-made"></i>Clips made</span><span><i class="cs-leg-post"></i>Posted</span></div>
         ${barChart(o.daily || [])}
-      </div>
-      <div class="card" style="margin-top:16px;background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)">
-        <div class="card-head"><div><h2>Creators Performance</h2><p class="sub">Live status and output by creator</p></div></div>
-        ${o.creators.length ? `<div class="scroll"><table><tr><th>Creator</th><th>Status</th><th>Auto-post</th><th class="num">Clips</th><th class="num">Posted</th><th class="num">Queued</th><th class="num">Views</th></tr>
+      </section>
+      <section class="cs-section">
+        <div class="cs-sec-head"><div><h2>Creators Performance</h2><p class="sub">Live status and output by creator</p></div></div>
+        ${o.creators.length ? `<div class="scroll"><table class="cs-table"><tr><th>Creator</th><th>Status</th><th>Auto-post</th><th class="num">Clips</th><th class="num">Posted</th><th class="num">Queued</th><th class="num">Views</th></tr>
         ${o.creators.map(r => `<tr><td><a class="lnk" href="#" data-act="go" data-v="c:${esc(r.id)}">${esc(r.name)}</a></td><td>${state(r)}</td><td>${r.autopost ? `<span class="pill ok">On</span>` : `<span class="pill">Off</span>`}</td><td class="num">${r.clips_today} <span class="sub">/ ${r.clips_total}</span></td><td class="num">${r.posted_today} <span class="sub">/ ${r.posted_total}</span></td><td class="num">${r.queued}</td><td class="num">${r.views.toLocaleString()}</td></tr>`).join("")}</table></div>`
         : `<p class="help">No creators added yet.</p>`}
-      </div>`;
+      </section>`;
   } else {
     stageHtml = `
-      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card);padding:20px 22px;margin-bottom:18px">
-        <div style="margin-bottom:12px">
-          <h2 style="font-size:18px;margin:0;font-family:'Space Grotesk',sans-serif">What do you want to clip today?</h2>
-          <p class="sub" style="margin:4px 0 0;font-size:13px">Paste a link or drop in videos. Get captioned vertical shorts back.</p>
+      <section class="cs-section cs-hero-sec">
+        <div class="cs-sec-head">
+          <div>
+            <h2>What do you want to clip today?</h2>
+            <p class="sub">Paste a link or drop in videos. Get captioned vertical shorts back.</p>
+          </div>
         </div>
         <div id="add"></div>
-      </div>
+      </section>
 
-      <div class="tiles" style="margin-bottom:18px">
-        <div class="tile"><i>${ic("radio")}</i><b>${o.recording}</b><span>Recording now</span></div>
-        <div class="tile"><i>${ic("scissors")}</i><b>${sum("clips_today")}</b><span>Clips today</span></div>
-        <div class="tile"><i>${ic("send")}</i><b>${sum("posted_today")}</b><span>Posted today</span></div>
-        <div class="tile"><i>${ic(sum("failed") ? "warn" : "clock")}</i><b>${sum("queued")}</b><span>In post queue</span></div>
-      </div>
-
-      <div class="card" style="background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card);padding:20px 22px">
-        <div class="card-head" style="margin-bottom:14px">
-          <div><h2>Recent Videos &amp; Clips</h2><p class="sub">Latest clipping jobs across your workspace</p></div>
-          <button type="button" class="cc-mag-btn sm" data-act="go" data-v="library">${ic("film")}All Videos</button>
+      <section class="cs-section">
+        <div class="cs-kpis">
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("radio")}</span><b>${o.recording}</b><span>Recording now</span></div>
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("scissors")}</span><b>${sum("clips_today")}</b><span>Clips today</span></div>
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic("send")}</span><b>${sum("posted_today")}</b><span>Posted today</span></div>
+          <div class="cs-kpi"><span class="cs-kpi-ic">${ic(sum("failed") ? "warn" : "clock")}</span><b>${sum("queued")}</b><span>In post queue</span></div>
         </div>
-        ${recentJobs.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+      </section>
+
+      <section class="cs-section">
+        <div class="cs-sec-head">
+          <div><h2>Recent Videos &amp; Clips</h2><p class="sub">Latest clipping jobs across your workspace</p></div>
+          <button type="button" class="btn sm" data-act="go" data-v="library">${ic("film")}All Videos</button>
+        </div>
+        ${recentJobs.length ? `<div class="cs-recent-grid">
           ${recentJobs.map(j => {
             const running = ["queued","downloading","transcribing","analyzing","rendering"].includes(j.status);
             const clipsN = (j.clips || []).length;
-            return `<div class="cc-tool-pill-card" style="flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px" data-act="go" data-v="${j.creator ? "c:" + esc(j.creator) : "library"}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            return `<div class="cs-recent-item" data-act="go" data-v="${j.creator ? "c:" + esc(j.creator) : "library"}">
+              <div class="cs-recent-top">
                 <span class="pill ${j.status === "done" ? "ok" : j.status === "error" ? "bad" : "warn"}">${esc(j.status)}</span>
-                <span style="font-size:11.5px;color:#A1A7A0">${clipsN} clip${clipsN === 1 ? "" : "s"}</span>
+                <span class="cs-recent-cnt">${clipsN} clip${clipsN === 1 ? "" : "s"}</span>
               </div>
-              <div style="font-weight:600;font-size:13.5px;color:#F5F7F4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(j.title || j.source || "Video")}">${esc(j.title || j.source || "Untitled video")}</div>
-              ${running ? `<div>${thinkHtml(j.message || "Processing...", "sm")}<div class="cc-liq-progress" style="margin-top:6px"><div class="cc-liq-fill" style="width:${Math.max(8, j.progress || 15)}%"></div></div></div>`
-              : `<div style="font-size:11.5px;color:#8E978D">${j.creator_name ? esc(j.creator_name) : "Workspace"} · ${when(j.created)}</div>`}
+              <div class="cs-recent-title" title="${esc(j.title || j.source || "Video")}">${esc(j.title || j.source || "Untitled video")}</div>
+              ${running ? `<div class="cs-recent-prog"><span class="cs-recent-meta">${esc(j.message || "Processing...")}</span><div class="cs-prog-track"><div class="cs-prog-fill" style="width:${Math.max(8, j.progress || 15)}%"></div></div></div>`
+              : `<div class="cs-recent-meta">${j.creator_name ? esc(j.creator_name) : "Workspace"} · ${when(j.created)}</div>`}
             </div>`;
           }).join("")}
-        </div>` : `<div class="empty" style="padding:32px 16px">${starHtml("lg")}<b style="margin-top:10px">No videos clipped yet</b>Paste a YouTube, Twitch, Kick, or local video above to generate viral shorts.</div>`}
-      </div>
+        </div>` : `<div class="empty cs-empty"><b>No videos clipped yet</b><span>Paste a YouTube, Twitch, Kick, or local video above to generate viral shorts.</span></div>`}
+      </section>
     `;
   }
 
   put(box, `
     <div class="cs-workspace">
-      <header class="cs-topbar">
-        <div class="cs-tb-left">
-          <span class="tr-tb-brand"><i></i>ClipStrike</span>
-        </div>
-        <div class="cs-tb-center">
-          <div class="cc-seg" role="tablist">
-            <button type="button" class="${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create">Overview</button>
-            <button type="button" class="${CS.tab === "queue" ? "on" : ""}" data-act="cs-tab" data-t="queue">Post Queue${o && sum("queued") ? ` (${sum("queued")})` : ""}</button>
-            <button type="button" class="${CS.tab === "analytics" ? "on" : ""}" data-act="cs-tab" data-t="analytics">Analytics</button>
+      <aside class="cs-sidebar">
+        <div class="cs-side-brand">
+          <span class="cs-brand-dot"></span>
+          <div>
+            <b>ClipStrike</b>
+            <small>AI Viral Clipper</small>
           </div>
         </div>
-        <div class="cs-tb-right">
-          <button type="button" class="cc-morph-pill sm" data-act="go" data-v="library" title="All Videos"><span class="cc-morph-ic">${ic("film")}</span><span class="cc-morph-lbl">Videos</span></button>
-          <button type="button" class="cc-morph-pill sm" data-act="go" data-v="usage" title="AI Usage"><span class="cc-morph-ic">${ic("bolt")}</span><span class="cc-morph-lbl">AI Usage</span></button>
-          <button type="button" class="cc-morph-pill sm" data-act="newcreator" title="Add Creator"><span class="cc-morph-ic">${ic("plus")}</span><span class="cc-morph-lbl">Creator</span></button>
+        <div class="cs-pane-scroll">
+          <div class="cs-side-label">Workspace</div>
+          <button type="button" class="cs-nav-item ${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create">
+            <span class="cs-nav-ic">${ic("scissors")}</span>
+            <span class="cs-nav-tx"><b>Overview</b><small>Clip videos &amp; status</small></span>
+          </button>
+          <button type="button" class="cs-nav-item ${CS.tab === "queue" ? "on" : ""}" data-act="cs-tab" data-t="queue">
+            <span class="cs-nav-ic">${ic("clock")}</span>
+            <span class="cs-nav-tx"><b>Post Queue</b><small>${o && sum("queued") ? `${sum("queued")} scheduled` : "Scheduled posts"}</small></span>
+          </button>
+          <button type="button" class="cs-nav-item ${CS.tab === "analytics" ? "on" : ""}" data-act="cs-tab" data-t="analytics">
+            <span class="cs-nav-ic">${ic("chart")}</span>
+            <span class="cs-nav-tx"><b>Analytics</b><small>14-day output &amp; views</small></span>
+          </button>
+          <button type="button" class="cs-nav-item" data-act="go" data-v="library">
+            <span class="cs-nav-ic">${ic("film")}</span>
+            <span class="cs-nav-tx"><b>All Videos</b><small>${(S.jobs || []).length} total jobs</small></span>
+          </button>
+
+          <div class="cs-side-head">
+            <span class="cs-side-label">Creators (${S.creators.length})</span>
+            <button type="button" class="btn sm" data-act="newcreator">${ic("plus")}New</button>
+          </div>
+          ${S.creators.length ? S.creators.map(c => {
+            const cr = o?.creators?.find(x => x.id === c.id);
+            const isLive = !!(c.live_job || liveOn(c).length);
+            return `<button type="button" class="cs-nav-item cs-creator-item" data-act="go" data-v="c:${esc(c.id)}">
+              ${cav(c)}
+              <span class="cs-nav-tx">
+                <b title="${esc(c.name)}">${esc(c.name)}</b>
+                <small>${isLive ? "Live now" : cr ? `${cr.clips_total} clips` : "Creator"}</small>
+              </span>
+              ${isLive ? `<span class="rdot"></span>` : ""}
+            </button>`;
+          }).join("") : `<div class="cs-side-empty">No creators yet. Add one to give each streamer their own workspace.</div>`}
         </div>
-      </header>
+      </aside>
 
-      <div class="cs-body no-inspector">
-        <aside class="cs-sidebar">
-          <div class="cs-pane-scroll" style="padding:12px">
-            <div style="font-size:10.5px;font-weight:700;color:#7C867B;text-transform:uppercase;letter-spacing:.08em;padding:4px 8px 8px">Workspace</div>
-            <div class="tr-pitem ${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create" style="margin-bottom:4px">
-              <div style="width:28px;height:28px;border-radius:9px;background:rgba(85,217,39,0.12);display:grid;place-items:center;color:#98F76B;flex-shrink:0">${ic("scissors")}</div>
-              <div class="pm"><b>Overview</b><small>Clip videos &amp; status</small></div>
-            </div>
-            <div class="tr-pitem" data-act="go" data-v="library" style="margin-bottom:4px">
-              <div style="width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,0.05);display:grid;place-items:center;color:#A6AEA5;flex-shrink:0">${ic("film")}</div>
-              <div class="pm"><b>All Videos</b><small>${(S.jobs || []).length} total jobs</small></div>
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 8px 8px;margin-top:10px;border-top:1px solid rgba(255,255,255,0.07)">
-              <span style="font-size:10.5px;font-weight:700;color:#7C867B;text-transform:uppercase;letter-spacing:.08em">Creators (${S.creators.length})</span>
-              <button type="button" class="cc-mag-btn sm" style="padding:3px 9px;font-size:11px" data-act="newcreator">${ic("plus")}New</button>
-            </div>
-            ${S.creators.length ? S.creators.map(c => {
-              const cr = o?.creators?.find(x => x.id === c.id);
-              const isLive = !!(c.live_job || liveOn(c).length);
-              return `<div class="tr-pitem" data-act="go" data-v="c:${esc(c.id)}" style="margin-bottom:6px">
-                ${cav(c)}
-                <div class="pm">
-                  <b title="${esc(c.name)}">${esc(c.name)}</b>
-                  <small>${isLive ? "Live now" : cr ? `${cr.clips_total} clips` : "Creator"}</small>
-                </div>
-                ${isLive ? `<span class="rdot"></span>` : ""}
-              </div>`;
-            }).join("") : `<div style="padding:14px 8px;font-size:12px;color:#8A9389">No creators yet. Add one to give each streamer their own workspace.</div>`}
-          </div>
-        </aside>
-
-        <main class="cs-stage">
-          <div class="cs-pane-scroll" style="padding:22px 28px">
-            <div style="max-width:1040px;margin:0 auto">
-              ${stageHtml}
+      <main class="cs-stage">
+        <header class="cs-topbar">
+          <div class="cs-tb-left">
+            <div class="cc-seg" role="tablist">
+              <button type="button" class="${CS.tab === "create" ? "on" : ""}" data-act="cs-tab" data-t="create">Overview</button>
+              <button type="button" class="${CS.tab === "queue" ? "on" : ""}" data-act="cs-tab" data-t="queue">Post Queue${o && sum("queued") ? ` (${sum("queued")})` : ""}</button>
+              <button type="button" class="${CS.tab === "analytics" ? "on" : ""}" data-act="cs-tab" data-t="analytics">Analytics</button>
             </div>
           </div>
-        </main>
-      </div>
+          <div class="cs-tb-right">
+            <button type="button" class="btn sm" data-act="go" data-v="library" title="All Videos">${ic("film")}<span>All Videos</span></button>
+            <button type="button" class="btn sm" data-act="go" data-v="usage" title="AI Usage">${ic("bolt")}<span>AI Usage</span></button>
+            <button type="button" class="btn sm" data-act="newcreator" title="Add Creator">${ic("plus")}<span>Creator</span></button>
+          </div>
+        </header>
+        <div class="cs-pane-scroll">
+          <div class="cs-stage-inner">
+            ${stageHtml}
+          </div>
+        </div>
+      </main>
     </div>
   `);
 
@@ -4878,7 +4903,7 @@ const TR = {
   mode: "hybrid", dilate: 2, viewKind: "input", compare: null,
   detecting: false, previewing: false, uploading: false, pollTimer: null,
   markers: [], zoom: 1, tlFilter: "", curTime: 0, mobTab: "timeline",
-  leftW: 220, rightW: 292, tlH: 220, trimStart: 0, trimEnd: 0,
+  leftW: 256, rightW: 296, tlH: 232, trimStart: 0, trimEnd: 0,
 };
 
 function trActive() { return TR.items.find(x => x.id === TR.activeId) || null; }
@@ -5010,35 +5035,54 @@ function drawTextRemove(onlyProgress = false) {
   }
 
   const provLabel = TR.model ? String(TR.model.provider || "").replace(/Intel NPU/i, "NPU") : "";
-  const provBadge = TR.model ? `<span class="pill ${provLabel.includes("GPU") ? "ok" : ""}" style="font-size:10px" title="${esc(TR.model.provider)}">${ic("bolt")}${esc(provLabel)}</span>` : "";
+  const provBadge = TR.model ? `<span class="pill tr-prov-badge ${provLabel.includes("GPU") ? "ok" : ""}" title="${esc(TR.model.provider)}">${ic("bolt")}<span>${esc(provLabel)}</span></span>` : "";
 
   if (!cur) {
     const recent = trRecentClips();
     root.innerHTML = `
-      <div class="tr-shell" style="overflow-y:auto">
-        <header class="tr-topbar">
-          <div class="tr-tb-left">
-            <span class="tr-tb-brand"><i></i>GhostErase</span>
-          </div>
-          <div class="tr-tb-right">
+      <div class="tr-shell tr-landing">
+        <div class="tr-land-wrap">
+          <div class="tr-land-head">
+            <div class="tr-land-title">
+              <span class="tr-land-dot"></span>
+              <div>
+                <h1>GhostErase</h1>
+                <p>ProPainter AI text, subtitle &amp; watermark remover</p>
+              </div>
+            </div>
             ${provBadge}
-            <button type="button" class="cc-glide-btn sm" data-act="tr-pick" ${TR.uploading ? "disabled" : ""}><span class="cc-glide-label">${TR.uploading ? "Uploading..." : "Upload video"}</span><span class="cc-glide-orb">${ic("up")}</span></button>
           </div>
-        </header>
-        <div style="max-width:1120px;width:100%;margin:24px auto;padding:0 18px">
-          <div class="tr-drop cc-tilt-card" id="trDrop">
+
+          <div class="tr-drop" id="trDrop">
             <input type="file" id="trFile" accept="video/*,.mp4,.mov,.mkv,.webm" hidden>
-            <div style="margin:0 auto 14px;display:inline-flex">${starHtml("lg")}</div>
-            <h2>${TR.uploading ? "Uploading video..." : "Remove text, subtitles, dots & emojis"}</h2>
-            <p>Drop a video here to open the standalone GhostErase NLE timeline editor.</p>
+            <div class="tr-drop-icon">${ic("eraser")}</div>
+            <h2>${TR.uploading ? "Uploading video..." : "Remove text, subtitles & watermarks"}</h2>
+            <p>Drop a video here to open the frame-accurate GhostErase NLE timeline editor.</p>
             <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
-              <button type="button" class="cc-glide-btn" data-act="tr-pick" ${TR.uploading ? "disabled" : ""}><span class="cc-glide-label">${TR.uploading ? "Uploading..." : "Upload video"}</span><span class="cc-glide-orb">${ic("up")}</span></button>
+              <button type="button" class="btn primary cc-laser-btn tr-upload-cta" data-act="tr-pick" ${TR.uploading ? "disabled" : ""}>${ic("up")}<span>${TR.uploading ? "Uploading..." : "Upload video"}</span></button>
+            </div>
+            <div class="tr-drop-meta">MP4, MOV, MKV, WebM · Frame-accurate multi-track masks</div>
+          </div>
+
+          <div class="tr-steps">
+            <div class="tr-step">
+              <span class="tr-step-num">01</span>
+              <div><b>Upload or import</b><span>Drop any video file or pull a finished clip from ClipStrike.</span></div>
+            </div>
+            <div class="tr-step">
+              <span class="tr-step-num">02</span>
+              <div><b>Detect or mask</b><span>Auto-detect captions and logos, or draw timed mask tracks.</span></div>
+            </div>
+            <div class="tr-step">
+              <span class="tr-step-num">03</span>
+              <div><b>Clean &amp; export</b><span>ProPainter AI reconstructs the background cleanly at full quality.</span></div>
             </div>
           </div>
-          ${TR.items.length ? `<div class="card" style="margin-top:18px;background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)"><div class="card-head"><div><h2>Your Projects</h2><p class="sub">Click any project to reopen its timeline workspace.</p></div></div>
-            <div class="tr-hist" style="margin-top:8px">${TR.items.map(it => trHistCard(it, false)).join("")}</div></div>` : ""}
-          ${recent.length ? `<div class="card" style="margin-top:18px;background:var(--cc-glass-1);border-color:var(--cc-border);border-radius:var(--cc-r-card)"><div class="card-head"><div><h2>Import from ClipStrike</h2><p class="sub">Send a finished clip directly into GhostErase.</p></div></div>
-            <div class="tr-hist" style="margin-top:8px">${recent.map(c => `<div class="tr-hcard cc-tilt-card" data-act="tr-clip-send" data-j="${esc(c.jid)}" data-c="${esc(c.cid)}">
+
+          ${TR.items.length ? `<div class="tr-land-card"><div class="tr-land-card-head"><div><h2>Recent projects</h2><p>Click any project to reopen its timeline workspace.</p></div><span class="st-chip">${TR.items.length}</span></div>
+            <div class="tr-hist">${TR.items.map(it => trHistCard(it, false)).join("")}</div></div>` : ""}
+          ${recent.length ? `<div class="tr-land-card"><div class="tr-land-card-head"><div><h2>Import from ClipStrike</h2><p>Send a finished clip directly into GhostErase.</p></div><span class="st-chip">${recent.length}</span></div>
+            <div class="tr-hist">${recent.map(c => `<div class="tr-hcard" data-act="tr-clip-send" data-j="${esc(c.jid)}" data-c="${esc(c.cid)}">
               <div class="tr-hthumb">${c.cover ? `<img src="${c.cover}" alt="">` : ""}</div>
               <div class="tr-hmeta"><div style="min-width:0"><b>${esc(c.title)}</b><small>Open in GhostErase</small></div></div></div>`).join("")}</div></div>` : ""}
         </div>
@@ -5093,63 +5137,62 @@ function drawTextRemove(onlyProgress = false) {
   const multiCount = TR.selIds.size;
 
   root.innerHTML = `
-    <div class="tr-shell" id="trShell" data-mob="${esc(TR.mobTab)}" style="--tr-left:${TR.leftW}px;--tr-right:${TR.rightW}px;--tr-tl-h:${TR.tlH}px">
+    <div class="tr-shell tr-workspace" id="trShell" data-mob="${esc(TR.mobTab)}" style="--tr-left:${TR.leftW}px;--tr-right:${TR.rightW}px;--tr-tl-h:${TR.tlH}px">
       <input type="file" id="trFile" accept="video/*,.mp4,.mov,.mkv,.webm" hidden>
 
-      <header class="tr-topbar">
-        <div class="tr-tb-left">
-          <span class="tr-tb-brand"><i></i>GhostErase</span>
-          <span class="tr-tb-file" title="${esc(cur.name)}">${esc(cur.name)}</span>
-          <div class="cc-seg" role="tablist">
-            <button type="button" class="${TR.viewKind === "input" ? "on" : ""}" data-act="tr-view" data-k="input">Original</button>
-            ${TR.compare ? `<button type="button" class="${TR.viewKind === "compare" ? "on" : ""}" data-act="tr-view" data-k="compare">Compare</button>` : ""}
-            ${cur.has_output ? `<button type="button" class="${TR.viewKind === "output" ? "on" : ""}" data-act="tr-view" data-k="output">${ic("check")}Cleaned</button>` : ""}
+      <aside class="tr-dock-left">
+        <div class="tr-dock-head">
+          <span>Projects (${TR.items.length})</span>
+          <div class="row" style="gap:6px">
+            <button type="button" class="btn sm" data-act="tr-pick">${ic("plus")}<span>New</span></button>
+            <button type="button" class="tr-mob-sheet-close" data-act="tr-mob" data-m="timeline" aria-label="Close">×</button>
           </div>
         </div>
-
-        <div class="tr-tb-right">
-          <div id="trProgBox">${running ? thinkHtml(`${cur.progress || 1}% · ${cur.message || "Processing..."}`, "sm") : cur.status === "error" ? `<span class="tr-tb-prog" style="border-color:var(--error);color:#FCA5A5">${esc(cur.error || "Error")}</span>` : ""}</div>
-          <button type="button" class="cc-morph-pill sm" data-act="tr-shortcuts" title="Keyboard shortcuts (?)">
-            <span class="cc-morph-ic" style="font-family:ui-monospace,monospace;font-weight:700">?</span><span class="cc-morph-lbl">Shortcuts</span>
-          </button>
-          <button type="button" class="cc-morph-pill sm" data-act="tr-preview" ${TR.previewing || running ? "disabled" : ""} title="Preview cleaned frame">
-            <span class="cc-morph-ic">${ic("eye")}</span><span class="cc-morph-lbl">${TR.previewing ? "Previewing..." : "Preview"}</span>
-          </button>
-          <button type="button" class="cc-laser-btn sm" data-act="tr-detect" ${TR.detecting || running ? "disabled" : ""} title="Auto-detect timed subtitles & watermarks">
-            ${starHtml("sm")}<span class="t">${TR.detecting ? "Scanning..." : "Auto-detect"}</span>
-          </button>
-          ${running
-            ? `<button type="button" class="cc-mag-btn sm danger" data-act="tr-cancel">${ic("stop")}<span class="t">Cancel</span></button>`
-            : `<button type="button" class="cc-laser-btn sm" data-act="tr-process">${ic("eraser")}<span>${cur.has_output ? "Re-process" : "Remove Text"}</span></button>`}
-          ${cur.has_output && !running ? `<a class="cc-morph-pill sm" href="${cur.output_url}?download=1" download title="Download clean video"><span class="cc-morph-ic">${ic("down")}</span><span class="cc-morph-lbl">Download</span></a>` : ""}
+        <div class="tr-proj-list">
+          ${TR.items.map(it => `
+            <div class="tr-pitem ${it.id === cur.id ? "on" : ""}" data-act="tr-select" data-id="${esc(it.id)}">
+              ${it.thumb_url ? `<img src="${it.thumb_url}" alt="">` : `<img alt="">`}
+              <div class="pm">
+                <b title="${esc(it.name)}">${esc(it.name)}</b>
+                <small>${it.status === "done" ? "Cleaned" : it.status === "running" ? `${it.progress}%` : fmt(it.duration)}</small>
+              </div>
+              <button type="button" class="btn sm ghost" data-act="tr-del" data-id="${esc(it.id)}" title="Delete">${ic("trash")}</button>
+            </div>`).join("")}
         </div>
-      </header>
+      </aside>
 
-      <div class="tr-dock-mid">
-        <aside class="tr-dock-left">
-          <div class="tr-dock-head">
-            <span>Projects (${TR.items.length})</span>
-            <div class="row" style="gap:5px">
-              <button type="button" class="tr-tp-btn" style="height:24px;padding:0 8px;font-size:11px" data-act="tr-pick">${ic("plus")}New</button>
-              <button type="button" class="tr-mob-sheet-close" data-act="tr-mob" data-m="timeline" aria-label="Close">×</button>
-            </div>
-          </div>
-          <div class="tr-proj-list">
-            ${TR.items.map(it => `
-              <div class="tr-pitem ${it.id === cur.id ? "on" : ""}" data-act="tr-select" data-id="${esc(it.id)}">
-                ${it.thumb_url ? `<img src="${it.thumb_url}" alt="">` : `<img alt="">`}
-                <div class="pm">
-                  <b title="${esc(it.name)}">${esc(it.name)}</b>
-                  <small>${it.status === "done" ? "Cleaned" : it.status === "running" ? `${it.progress}%` : fmt(it.duration)}</small>
-                </div>
-                <button type="button" class="btn sm ghost" style="padding:2px 4px;height:22px" data-act="tr-del" data-id="${esc(it.id)}" title="Delete">${ic("trash")}</button>
-              </div>`).join("")}
-          </div>
-        </aside>
+      <div class="tr-split-v" data-tr-split="left" title="Drag to resize Projects panel"></div>
 
-        <div class="tr-split-v" data-tr-split="left" title="Drag to resize Projects panel"></div>
-
+      <div class="tr-center-col">
         <section class="tr-dock-center">
+          <header class="tr-topbar">
+            <div class="tr-tb-left">
+              <span class="tr-tb-file" title="${esc(cur.name)}">${esc(cur.name)}</span>
+              <div class="cc-seg" role="tablist">
+                <button type="button" class="${TR.viewKind === "input" ? "on" : ""}" data-act="tr-view" data-k="input">Original</button>
+                ${TR.compare ? `<button type="button" class="${TR.viewKind === "compare" ? "on" : ""}" data-act="tr-view" data-k="compare">Compare</button>` : ""}
+                ${cur.has_output ? `<button type="button" class="${TR.viewKind === "output" ? "on" : ""}" data-act="tr-view" data-k="output">${ic("check")}Cleaned</button>` : ""}
+              </div>
+            </div>
+
+            <div class="tr-tb-right">
+              <div id="trProgBox">${running ? thinkHtml(`${cur.progress || 1}% · ${cur.message || "Processing..."}`, "sm") : cur.status === "error" ? `<span class="tr-tb-prog err">${esc(cur.error || "Error")}</span>` : ""}</div>
+              <button type="button" class="btn sm" data-act="tr-shortcuts" title="Keyboard shortcuts (?)">
+                <span style="font-family:ui-monospace,monospace;font-weight:700">?</span>
+              </button>
+              <button type="button" class="btn sm" data-act="tr-preview" ${TR.previewing || running ? "disabled" : ""} title="Preview cleaned frame">
+                ${ic("eye")}<span class="t">${TR.previewing ? "Previewing..." : "Preview"}</span>
+              </button>
+              <button type="button" class="btn sm" data-act="tr-detect" ${TR.detecting || running ? "disabled" : ""} title="Auto-detect timed subtitles & watermarks">
+                ${ic("sparkles")}<span class="t">${TR.detecting ? "Scanning..." : "Auto-detect"}</span>
+              </button>
+              ${running
+                ? `<button type="button" class="btn sm danger" data-act="tr-cancel">${ic("stop")}<span class="t">Cancel</span></button>`
+                : `<button type="button" class="btn sm primary cc-laser-btn" data-act="tr-process">${ic("eraser")}<span>${cur.has_output ? "Re-process" : "Remove Text"}</span></button>`}
+              ${cur.has_output && !running ? `<a class="btn sm" href="${cur.output_url}?download=1" download title="Download clean video">${ic("down")}<span class="t">Download</span></a>` : ""}
+            </div>
+          </header>
+
           <div class="tr-stage-wrap" id="trStageWrap">
             ${showCompare ? `
               <div class="tr-compare" id="trCompare">
@@ -5159,7 +5202,7 @@ function drawTextRemove(onlyProgress = false) {
                 </div>
                 <div class="tr-compare-line" id="trCompLine" style="left:${TR.compare.pct}%"><div class="tr-compare-knob">↔</div></div>
                 <span class="tr-tag" style="left:10px">Original</span>
-                <span class="tr-tag" style="right:10px;border-color:var(--brand-line);color:var(--brand)">AI Cleaned</span>
+                <span class="tr-tag" style="right:10px;border-color:rgba(212,255,0,0.4);color:#D4FF00">AI Cleaned</span>
               </div>
             ` : `
               ${reuseVid ? `<span id="trVidSlot"></span>` : `<video id="trVid" src="${videoSrc}" data-src-key="${esc(videoSrc)}" playsinline preload="metadata"></video>`}
@@ -5181,7 +5224,7 @@ function drawTextRemove(onlyProgress = false) {
             </div>
           ` : `<div class="tr-transport">
               <span class="sub" style="font-size:12px">Drag across frame to compare at ${fmt(TR.compare.t)}</span>
-              <button class="tr-tb-act" data-act="tr-view" data-k="input">Back to video</button>
+              <button type="button" class="btn sm" data-act="tr-view" data-k="input">Back to video</button>
             </div>`}
         </section>
 
@@ -5191,166 +5234,166 @@ function drawTextRemove(onlyProgress = false) {
           <button type="button" class="${TR.mobTab === "projects" ? "on" : ""}" data-act="tr-mob" data-m="projects">Projects</button>
         </div>
 
-        <div class="tr-split-v" data-tr-split="right" title="Drag to resize Inspector panel"></div>
+        <div class="tr-split-h" data-tr-split="bottom" title="Drag to resize Timeline height"></div>
 
-        <aside class="tr-dock-right">
-          <div class="tr-dock-head">
-            <span>Inspector</span>
-            <div class="row" style="gap:6px">
-              ${provBadge}
-              <button type="button" class="tr-mob-sheet-close" data-act="tr-mob" data-m="timeline" aria-label="Close">×</button>
+        <section class="tr-dock-bottom">
+          <div class="tr-tl-card">
+            <div class="tr-tl-bar">
+              <div class="tr-tl-title">
+                <span>Timeline</span>
+                <span class="st-chip green">${TR.boxes.length} mask${TR.boxes.length === 1 ? "" : "s"}</span>
+                ${isTrimmed ? `<span class="st-chip green">Trim ${fmt(tStart)}–${fmt(tEnd)}</span>` : ""}
+                ${multiCount > 1 ? `<span class="st-chip green">${multiCount} selected</span>` : ""}
+                <span class="st-chip">${TR.markers.length} marker${TR.markers.length === 1 ? "" : "s"}</span>
+              </div>
+              <div class="tr-tp-group" style="flex-wrap:wrap">
+                ${isTrimmed ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px" data-act="tr-trim-reset" title="Reset video to full length">Reset trim</button>` : ""}
+                ${multiCount > 1 ? `<button type="button" class="tr-tp-btn danger-sm" style="height:28px;font-size:11px" data-act="tr-multi-del">Delete ${multiCount}</button>` : ""}
+                <input type="search" class="tr-tl-search" id="trTlSearch" value="${esc(TR.tlFilter)}" placeholder="Search tracks...">
+                <button type="button" class="tr-tp-btn marker" style="height:28px" data-act="tr-mk-add">◆ +Marker</button>
+                ${TR.markers.length ? `<button type="button" class="tr-tp-btn danger-sm" style="height:28px;font-size:11px" data-act="tr-mk-clear" title="Remove all markers">Clear markers</button>` : ""}
+                <button type="button" class="tr-tp-btn" style="height:28px" data-act="tr-tl-zoom" data-d="-1" ${TR.zoom <= 1 ? "disabled" : ""}>−</button>
+                <span style="font-size:11px;color:var(--ge-ink-2);min-width:24px;text-align:center">${TR.zoom}x</span>
+                <button type="button" class="tr-tp-btn" style="height:28px" data-act="tr-tl-zoom" data-d="1" ${TR.zoom >= 4 ? "disabled" : ""}>+</button>
+              </div>
             </div>
-          </div>
-          <div class="tr-insp-body">
-            ${selBox ? `
-              <div class="tr-insp-sec hi">
-                <h4>
-                  <span style="color:#75E84A">Selected Mask</span>
-                  <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#C5CBC4;text-transform:none;cursor:pointer">
-                    <input type="checkbox" ${selBox.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(selBox.id)}" style="accent-color:var(--brand)"> Active
-                  </label>
-                </h4>
-                <div class="tr-insp-f">
-                  <label>Label</label>
-                  <input type="text" id="trInspLabel" value="${esc(selBox.label || "")}" placeholder="Region label">
-                </div>
-                <div class="tr-insp-grid">
-                  <div class="tr-insp-f">
-                    <label>Start (s)</label>
-                    <input type="number" id="trInspStart" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.start || 0).toFixed(2)}">
+
+            <div class="tr-tl-body">
+              <div class="tr-tl-gutter">
+                <div class="tr-tl-gh"><span>TRACKS</span><span>${fmt(dur)}</span></div>
+                <div class="tr-tl-grow"><span class="tcode v1">V1</span><span class="tname">Video Layer</span></div>
+                ${visibleBoxes.map((b, i) => `
+                  <div class="tr-tl-grow ${TR.selId === b.id ? "sel" : ""}" data-act="tr-box-sel" data-id="${esc(b.id)}">
+                    <input type="checkbox" ${b.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(b.id)}" style="accent-color:#D4FF00;cursor:pointer;margin:0">
+                    <span class="tcode">M${i + 1}</span>
+                    <span class="tname" title="${esc(b.label || `Box ${i + 1}`)}">${esc(b.label || `Box ${i + 1}`)}</span>
+                  </div>`).join("")}
+                ${!visibleBoxes.length ? `<div class="tr-tl-grow" style="color:var(--ge-ink-3);font-size:11px">No mask tracks</div>` : ""}
+              </div>
+
+              <div class="tr-tl-scroll" id="trTlScroll">
+                <div class="tr-tl-canvas" id="trTlCanvas" style="width:${TR.zoom * 100}%">
+                  <div class="tr-tl-ruler" id="trTlRuler">${ticksHtml}${markersHtml}</div>
+                  ${markerLinesHtml}
+                  ${v1Left > 0.1 ? `<div class="tr-tl-dim l" id="trDimL" style="width:${v1Left.toFixed(3)}%"></div>` : `<div class="tr-tl-dim l" id="trDimL" style="width:0%"></div>`}
+                  ${v1RightDim > 0.1 ? `<div class="tr-tl-dim r" id="trDimR" style="width:${v1RightDim.toFixed(3)}%"></div>` : `<div class="tr-tl-dim r" id="trDimR" style="width:0%"></div>`}
+                  <div class="tr-tl-playhead" id="trPlayhead" style="left:${curPct.toFixed(2)}%"></div>
+
+                  <div class="tr-tl-lane">
+                    <div class="tr-tl-v1clip ${isTrimmed ? "trimmed" : ""}" id="trV1Clip" data-v1-clip="1" style="left:${v1Left.toFixed(3)}%;width:${v1Width.toFixed(3)}%">
+                      <span class="tr-tl-hdl l" data-v1-hdl="left" title="Drag to trim video start (only trimmed range will be processed)"></span>
+                      <span class="clbl">${esc(cur.name)} · ${isTrimmed ? `Trim ${fmt(tStart)}–${fmt(tEnd)} (${(tEnd - tStart).toFixed(1)}s)` : `Full ${fmt(dur)} · Drag edges to trim`}</span>
+                      <span class="tr-tl-hdl r" data-v1-hdl="right" title="Drag to trim video end (only trimmed range will be processed)"></span>
+                    </div>
                   </div>
-                  <div class="tr-insp-f">
-                    <label>End (s)</label>
-                    <input type="number" id="trInspEnd" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.end || dur).toFixed(2)}">
-                  </div>
-                </div>
-                <div class="row" style="gap:5px">
-                  <button type="button" class="tr-tp-btn" style="flex:1;height:26px;font-size:11px" data-act="tr-box-start" data-id="${esc(selBox.id)}">In [</button>
-                  <button type="button" class="tr-tp-btn" style="flex:1;height:26px;font-size:11px" data-act="tr-box-end" data-id="${esc(selBox.id)}">Out ]</button>
-                  <button type="button" class="tr-tp-btn" style="height:26px;font-size:11px;color:#FCA5A5;border-color:rgba(239,68,68,.35)" data-act="tr-box-del" data-id="${esc(selBox.id)}">Del</button>
-                </div>
-              </div>
-            ` : `<div class="tr-insp-sec" style="font-size:11.5px;color:#9AA399">
-                Drag on the video to draw a mask, or click any bar on the timeline below to inspect &amp; trim it.
-              </div>`}
 
-            <div class="tr-insp-sec">
-              <h4><span>Removal Mode</span>${TR.boxes.length ? `<button type="button" style="background:none;border:0;color:#8A9289;font-size:11px;cursor:pointer" data-act="tr-clear-boxes">Clear boxes</button>` : ""}</h4>
-              <div class="tr-modes" style="gap:6px">
-                <button type="button" class="tr-mode ${TR.mode === "hybrid" ? "on" : ""}" style="padding:7px 9px" data-act="tr-mode" data-m="hybrid">
-                  <b style="font-size:11.5px">Auto AI + Boxes</b>
-                  <small style="font-size:10.5px">AI tracks text + boxes</small>
-                </button>
-                <button type="button" class="tr-mode ${TR.mode === "regions" ? "on" : ""}" style="padding:7px 9px" data-act="tr-mode" data-m="regions">
-                  <b style="font-size:11.5px">Timeline Only</b>
-                  <small style="font-size:10.5px">Only timeline tracks</small>
-                </button>
+                  ${visibleBoxes.map((b, i) => {
+                    const palette = ["#D4FF00", "#38BDF8", "#A78BFA", "#FBBF24", "#FB7185", "#2DD4BF"];
+                    const tc = palette[i % palette.length];
+                    const st = Math.max(0, Math.min(dur, Number(b.start || 0)));
+                    const en = Math.max(st + 0.05, Math.min(dur, Number(b.end > 0 ? b.end : dur)));
+                    const lp = (st / dur) * 100;
+                    const wp = Math.max(1.5, ((en - st) / dur) * 100);
+                    const isSel = TR.selId === b.id || TR.selIds.has(b.id);
+                    return `<div class="tr-tl-lane">
+                      <div class="tr-tl-clip ${b.enabled === false ? "off" : ""} ${isSel ? "sel" : ""}"
+                           data-tl-box="${esc(b.id)}" style="--tc:${tc};left:${lp.toFixed(3)}%;width:${wp.toFixed(3)}%">
+                        <span class="tr-tl-hdl l" data-tl-hdl="left" title="Drag to trim start"></span>
+                        <span class="cdot"></span>
+                        <span class="clbl">${esc(b.label || `Box ${i + 1}`)} · ${fmt(st)}–${fmt(en)}</span>
+                        <span class="tr-tl-hdl r" data-tl-hdl="right" title="Drag to trim end"></span>
+                      </div>
+                    </div>`;
+                  }).join("")}
+                  ${!visibleBoxes.length ? `<div class="tr-tl-lane tr-tl-empty">Click Auto-detect in the stage bar or drag on the video to create synced timeline mask tracks.</div>` : ""}
+                </div>
               </div>
             </div>
 
-            <div class="tr-insp-sec">
-              <h4><span>Feather &amp; Halo</span><span style="color:#98F76B" id="trDilateVal">${TR.dilate < 0 ? "Auto" : TR.dilate + "px"}</span></h4>
-              <div class="cc-bubble-slider" data-unit="px">
-                <input type="range" id="trDilate" min="1" max="14" step="1" value="${TR.dilate < 0 ? 2 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 2 : TR.dilate) - 1) / 13 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
-              </div>
-              <div class="tr-presets" style="grid-template-columns:repeat(4,1fr);gap:4px">
-                <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 2 ? "on" : ""}" data-act="tr-dilate-set" data-v="2">2px</button>
-                <button type="button" class="tr-preset ${TR.dilate > 2 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">4px</button>
-                <button type="button" class="tr-preset ${TR.dilate > 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">8px</button>
-                <button type="button" class="tr-preset ${TR.dilate < 0 ? "on" : ""}" data-act="tr-dilate-set" data-v="-1">Auto</button>
-              </div>
-            </div>
+            ${TR.markers.length ? `
+              <div class="tr-markers-strip">
+                <span style="color:var(--ge-ink-3);font-weight:600">MARKERS:</span>
+                ${TR.markers.map(mk => `
+                  <span class="tr-mk-chip" data-act="tr-mk-jump" data-id="${esc(mk.id)}">
+                    ◆ ${esc(mk.label)} (${trFmtTc(mk.t)})
+                    <i data-act="tr-mk-del" data-id="${esc(mk.id)}" title="Remove marker">×</i>
+                  </span>`).join("")}
+              </div>` : ""}
           </div>
-        </aside>
+        </section>
       </div>
 
-      <div class="tr-split-h" data-tr-split="bottom" title="Drag to resize Timeline height"></div>
+      <div class="tr-split-v" data-tr-split="right" title="Drag to resize Inspector panel"></div>
 
-      <section class="tr-dock-bottom">
-        <div class="tr-tl-card">
-          <div class="tr-tl-bar">
-            <div class="tr-tl-title">
-              <span>Timeline</span>
-              <span class="st-chip green">${TR.boxes.length} mask${TR.boxes.length === 1 ? "" : "s"}</span>
-              ${isTrimmed ? `<span class="st-chip green">Trim ${fmt(tStart)}–${fmt(tEnd)}</span>` : ""}
-              ${multiCount > 1 ? `<span class="st-chip green">${multiCount} selected</span>` : ""}
-              <span class="st-chip">${TR.markers.length} marker${TR.markers.length === 1 ? "" : "s"}</span>
-            </div>
-            <div class="tr-tp-group" style="flex-wrap:wrap">
-              ${isTrimmed ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px" data-act="tr-trim-reset" title="Reset video to full length">Reset trim</button>` : ""}
-              ${multiCount > 1 ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px;color:#FCA5A5" data-act="tr-multi-del">Delete ${multiCount}</button>` : ""}
-              <input type="search" class="tr-tl-search" id="trTlSearch" value="${esc(TR.tlFilter)}" placeholder="Search tracks...">
-              <button type="button" class="tr-tp-btn marker" style="height:28px" data-act="tr-mk-add">◆ +Marker</button>
-              ${TR.markers.length ? `<button type="button" class="tr-tp-btn" style="height:28px;font-size:11px;color:#FCA5A5" data-act="tr-mk-clear" title="Remove all markers">Clear markers</button>` : ""}
-              <button type="button" class="tr-tp-btn" style="height:28px" data-act="tr-tl-zoom" data-d="-1" ${TR.zoom <= 1 ? "disabled" : ""}>−</button>
-              <span style="font-size:11px;color:#A1A7A0;min-width:24px;text-align:center">${TR.zoom}x</span>
-              <button type="button" class="tr-tp-btn" style="height:28px" data-act="tr-tl-zoom" data-d="1" ${TR.zoom >= 4 ? "disabled" : ""}>+</button>
-            </div>
+      <aside class="tr-dock-right">
+        <div class="tr-dock-head">
+          <span>Inspector</span>
+          <div class="row" style="gap:6px;flex-shrink:0">
+            ${provBadge}
+            <button type="button" class="tr-mob-sheet-close" data-act="tr-mob" data-m="timeline" aria-label="Close">×</button>
           </div>
-
-          <div class="tr-tl-body">
-            <div class="tr-tl-gutter">
-              <div class="tr-tl-gh"><span>TRACKS</span><span>${fmt(dur)}</span></div>
-              <div class="tr-tl-grow"><span class="tcode v1">V1</span><span class="tname">Video Layer</span></div>
-              ${visibleBoxes.map((b, i) => `
-                <div class="tr-tl-grow ${TR.selId === b.id ? "sel" : ""}" data-act="tr-box-sel" data-id="${esc(b.id)}">
-                  <input type="checkbox" ${b.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(b.id)}" style="accent-color:var(--brand);cursor:pointer;margin:0">
-                  <span class="tcode">M${i + 1}</span>
-                  <span class="tname" title="${esc(b.label || `Box ${i + 1}`)}">${esc(b.label || `Box ${i + 1}`)}</span>
-                </div>`).join("")}
-              ${!visibleBoxes.length ? `<div class="tr-tl-grow" style="color:#707870;font-size:11px">No mask tracks</div>` : ""}
-            </div>
-
-            <div class="tr-tl-scroll" id="trTlScroll">
-              <div class="tr-tl-canvas" id="trTlCanvas" style="width:${TR.zoom * 100}%">
-                <div class="tr-tl-ruler" id="trTlRuler">${ticksHtml}${markersHtml}</div>
-                ${markerLinesHtml}
-                ${v1Left > 0.1 ? `<div class="tr-tl-dim l" id="trDimL" style="width:${v1Left.toFixed(3)}%"></div>` : `<div class="tr-tl-dim l" id="trDimL" style="width:0%"></div>`}
-                ${v1RightDim > 0.1 ? `<div class="tr-tl-dim r" id="trDimR" style="width:${v1RightDim.toFixed(3)}%"></div>` : `<div class="tr-tl-dim r" id="trDimR" style="width:0%"></div>`}
-                <div class="tr-tl-playhead" id="trPlayhead" style="left:${curPct.toFixed(2)}%"></div>
-
-                <div class="tr-tl-lane">
-                  <div class="tr-tl-v1clip ${isTrimmed ? "trimmed" : ""}" id="trV1Clip" data-v1-clip="1" style="left:${v1Left.toFixed(3)}%;width:${v1Width.toFixed(3)}%">
-                    <span class="tr-tl-hdl l" data-v1-hdl="left" title="Drag to trim video start (only trimmed range will be processed)"></span>
-                    <span class="clbl">${esc(cur.name)} · ${isTrimmed ? `Trim ${fmt(tStart)}–${fmt(tEnd)} (${(tEnd - tStart).toFixed(1)}s)` : `Full ${fmt(dur)} · Drag edges to trim`}</span>
-                    <span class="tr-tl-hdl r" data-v1-hdl="right" title="Drag to trim video end (only trimmed range will be processed)"></span>
-                  </div>
+        </div>
+        <div class="tr-insp-body">
+          ${selBox ? `
+            <div class="tr-insp-sec hi">
+              <h4>
+                <span>Selected Mask</span>
+                <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ge-ink-2);text-transform:none;cursor:pointer">
+                  <input type="checkbox" ${selBox.enabled !== false ? "checked" : ""} data-act="tr-box-toggle" data-id="${esc(selBox.id)}" style="accent-color:#D4FF00"> Active
+                </label>
+              </h4>
+              <div class="tr-insp-f">
+                <label>Label</label>
+                <input type="text" id="trInspLabel" value="${esc(selBox.label || "")}" placeholder="Region label">
+              </div>
+              <div class="tr-insp-grid">
+                <div class="tr-insp-f">
+                  <label>Start (s)</label>
+                  <input type="number" id="trInspStart" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.start || 0).toFixed(2)}">
                 </div>
-
-                ${visibleBoxes.map((b, i) => {
-                  const palette = ["#55D927", "#38BDF8", "#A78BFA", "#FBBF24", "#FB7185", "#2DD4BF"];
-                  const tc = palette[i % palette.length];
-                  const st = Math.max(0, Math.min(dur, Number(b.start || 0)));
-                  const en = Math.max(st + 0.05, Math.min(dur, Number(b.end > 0 ? b.end : dur)));
-                  const lp = (st / dur) * 100;
-                  const wp = Math.max(1.5, ((en - st) / dur) * 100);
-                  const isSel = TR.selId === b.id || TR.selIds.has(b.id);
-                  return `<div class="tr-tl-lane">
-                    <div class="tr-tl-clip ${b.enabled === false ? "off" : ""} ${isSel ? "sel" : ""}"
-                         data-tl-box="${esc(b.id)}" style="--tc:${tc};left:${lp.toFixed(3)}%;width:${wp.toFixed(3)}%">
-                      <span class="tr-tl-hdl l" data-tl-hdl="left" title="Drag to trim start"></span>
-                      <span class="cdot"></span>
-                      <span class="clbl">${esc(b.label || `Box ${i + 1}`)} · ${fmt(st)}–${fmt(en)}</span>
-                      <span class="tr-tl-hdl r" data-tl-hdl="right" title="Drag to trim end"></span>
-                    </div>
-                  </div>`;
-                }).join("")}
-                ${!visibleBoxes.length ? `<div class="tr-tl-lane" style="display:flex;align-items:center;padding:0 14px;font-size:12px;color:#707870">Click Auto-detect in the top bar or drag on the video to create synced timeline mask tracks.</div>` : ""}
+                <div class="tr-insp-f">
+                  <label>End (s)</label>
+                  <input type="number" id="trInspEnd" step="0.05" min="0" max="${dur.toFixed(2)}" value="${Number(selBox.end || dur).toFixed(2)}">
+                </div>
+              </div>
+              <div class="row" style="gap:6px">
+                <button type="button" class="tr-tp-btn" style="flex:1;height:28px;font-size:11px" data-act="tr-box-start" data-id="${esc(selBox.id)}">In [</button>
+                <button type="button" class="tr-tp-btn" style="flex:1;height:28px;font-size:11px" data-act="tr-box-end" data-id="${esc(selBox.id)}">Out ]</button>
+                <button type="button" class="tr-tp-btn danger-sm" style="height:28px;font-size:11px" data-act="tr-box-del" data-id="${esc(selBox.id)}">Del</button>
               </div>
             </div>
+          ` : `<div class="tr-insp-sec tr-insp-hint">
+              Drag on the video to draw a mask, or click any bar on the timeline below to inspect &amp; trim it.
+            </div>`}
+
+          <div class="tr-insp-sec">
+            <h4><span>Removal Mode</span>${TR.boxes.length ? `<button type="button" class="tr-clear-link" data-act="tr-clear-boxes">Clear boxes</button>` : ""}</h4>
+            <div class="tr-modes">
+              <button type="button" class="tr-mode ${TR.mode === "hybrid" ? "on" : ""}" data-act="tr-mode" data-m="hybrid">
+                <b>Auto AI + Boxes</b>
+                <small>AI tracks text + boxes</small>
+              </button>
+              <button type="button" class="tr-mode ${TR.mode === "regions" ? "on" : ""}" data-act="tr-mode" data-m="regions">
+                <b>Timeline Only</b>
+                <small>Only timeline tracks</small>
+              </button>
+            </div>
           </div>
 
-          ${TR.markers.length ? `
-            <div class="tr-markers-strip">
-              <span style="color:#707870;font-weight:600">MARKERS:</span>
-              ${TR.markers.map(mk => `
-                <span class="tr-mk-chip" data-act="tr-mk-jump" data-id="${esc(mk.id)}">
-                  ◆ ${esc(mk.label)} (${trFmtTc(mk.t)})
-                  <i data-act="tr-mk-del" data-id="${esc(mk.id)}" title="Remove marker">×</i>
-                </span>`).join("")}
-            </div>` : ""}
+          <div class="tr-insp-sec">
+            <h4><span>Feather &amp; Halo</span><span id="trDilateVal">${TR.dilate < 0 ? "Auto" : TR.dilate + "px"}</span></h4>
+            <div class="cc-bubble-slider" data-unit="px">
+              <input type="range" id="trDilate" min="1" max="14" step="1" value="${TR.dilate < 0 ? 2 : TR.dilate}" style="--p:${(((TR.dilate < 0 ? 2 : TR.dilate) - 1) / 13 * 100).toFixed(1)}%;${TR.dilate < 0 ? "opacity:.55" : ""}">
+            </div>
+            <div class="tr-presets" style="grid-template-columns:repeat(4,1fr);gap:6px">
+              <button type="button" class="tr-preset ${TR.dilate >= 0 && TR.dilate <= 2 ? "on" : ""}" data-act="tr-dilate-set" data-v="2">2px</button>
+              <button type="button" class="tr-preset ${TR.dilate > 2 && TR.dilate <= 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="4">4px</button>
+              <button type="button" class="tr-preset ${TR.dilate > 5 ? "on" : ""}" data-act="tr-dilate-set" data-v="8">8px</button>
+              <button type="button" class="tr-preset ${TR.dilate < 0 ? "on" : ""}" data-act="tr-dilate-set" data-v="-1">Auto</button>
+            </div>
+          </div>
         </div>
-      </section>
+      </aside>
 
       <nav class="tr-mob-dock" aria-label="Mobile tools">
         <button type="button" class="tr-mob-ic ${TR.mobTab === "timeline" ? "on" : ""}" data-act="tr-mob" data-m="timeline"><i>${ic("film")}</i><span>Timeline</span></button>
@@ -6242,6 +6285,7 @@ document.addEventListener("click", async e => {
       S.setupOpen = ""; S.status = await api("/api/status"); toast("Saved. People can connect now.", "ok"); return drawSettings();
     }
     if (a === "bell") return openBell();
+    if (a === "bellclose") return closePops();
     if (a === "feedback") return openFeedback("bug");
     if (a === "report") return openFeedback("bug", d.ctx);
     if (a === "acctmenu") return openAcct();

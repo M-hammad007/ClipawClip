@@ -41,6 +41,8 @@
     promoOpen: true,
     openMega: null,
     acctOpen: false,
+    giftOpen: false,
+    giftSeen: false,
     searchOpen: false,
     searchQ: "",
     audioTab: "tts",
@@ -375,7 +377,7 @@
             ${IC.tag}<span>Pricing</span>
             <span class="hf-pricing-tag">25% OFF</span>
           </button>
-          <button type="button" class="hf-icon-btn" data-hf-go="pricing" title="Special offers" aria-label="Special offers">${IC.gift}<span class="hf-dot-lime"></span></button>
+          <button type="button" class="hf-icon-btn" data-hf-act="toggle-gift" title="Special offers" aria-label="${HF.giftSeen ? "Special offers" : "Special offers, new offers available"}">${IC.gift}${HF.giftSeen ? "" : `<span class="hf-dot-lime"></span>`}</button>
           <button type="button" class="hf-icon-btn" data-act="bell" title="Notifications" aria-label="Notifications">${IC.bell}${unread ? `<span class="hf-dot-lime"></span>` : ""}</button>
           <button type="button" class="hf-icon-btn" data-hf-go="studiolib" title="Assets" aria-label="Assets">${IC.folder}</button>
           <button type="button" class="hf-avatar-btn" data-hf-act="toggle-acct" title="Account & Credits" aria-label="Account">${esc(initials)}</button>
@@ -384,16 +386,42 @@
       <div class="hf-mega ${HF.openMega ? "open" : ""} ${HF.openMega === "studios" ? "wide" : HF.openMega === "arena" ? "compact" : ""}" id="hfMega">
         ${HF.openMega ? megaMenuHtml(HF.openMega) : ""}
       </div>
+      <div class="hf-gift-pop ${HF.giftOpen ? "open" : ""}" id="hfGiftPop">
+        <div class="hf-gift-sec">Special offers</div>
+        <div class="hf-gift-row">
+          <div>
+            <b>Up to 25% OFF Annual</b>
+            <small>Rollover credits + 100% auto-refund</small>
+          </div>
+          <button type="button" class="hf-btn-lime" style="height:30px;padding:0 12px;font-size:12px;white-space:nowrap" data-hf-go="pricing">See plans</button>
+        </div>
+        <div class="hf-gift-sec">Other</div>
+        <div class="hf-gift-row">
+          <div>
+            <b>Kinopyx MCP &amp; CLI</b>
+            <small>Generate content with AI agents</small>
+          </div>
+          <button type="button" class="hf-pill-dark" style="height:30px;padding:0 12px;font-size:12px;white-space:nowrap" data-hf-go="mcp">Try</button>
+        </div>
+      </div>
       <div class="hf-acct-pop ${HF.acctOpen ? "open" : ""}" id="hfAcctPop">
         <div class="hf-acct-head">
           <b>${esc(user?.name || "Kinopyx Creator")}</b>
           <small>${esc(user?.email || "Local Studio Workspace")}</small>
         </div>
-        <div class="hf-acct-cred">
-          <span>Rollover Credits</span>
-          <b data-st-balance>${bal !== null && bal !== undefined ? bal.toLocaleString() : "..."}</b>
+        <div class="hf-acct-cred" style="flex-direction:column;align-items:stretch;gap:2px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span>Credits</span>
+            <b data-st-balance>${bal !== null && bal !== undefined ? bal.toLocaleString() : "..."}</b>
+          </div>
+          <div class="hf-cred-dots" aria-hidden="true">
+            ${Array.from({ length: 12 }, (_, i) => {
+              const lit = Math.max(1, Math.min(12, Math.round(((bal ?? 120) / 150) * 12)));
+              return `<i class="${i < lit ? "on" : ""}"></i>`;
+            }).join("")}
+          </div>
         </div>
-        <button type="button" class="hf-btn-lime" style="width:100%;height:34px;margin-bottom:6px" data-hf-go="pricing">Upgrade Plan</button>
+        <button type="button" class="hf-btn-lime" style="width:100%;height:34px;margin-bottom:6px" data-hf-go="pricing">Upgrade</button>
         <button type="button" class="hf-mega-link" data-hf-go="studiolib">${IC.folder}<span>Assets &amp; Library</span></button>
         <button type="button" class="hf-mega-link" data-hf-go="overview">${IC.scissors}<span>ClipStrike Clipper</span></button>
         <button type="button" class="hf-mega-link" data-hf-go="textremove">${IC.eraser}<span>GhostErase GPU NLE</span></button>
@@ -1290,6 +1318,10 @@
       HF.acctOpen = false;
       renderHfHeader();
     }
+    if (!e.target.closest("#hfGiftPop, [data-hf-act='toggle-gift']") && HF.giftOpen) {
+      HF.giftOpen = false;
+      renderHfHeader();
+    }
     if (e.target.id === "hfSearchBg") {
       HF.searchOpen = false;
       renderHfHeader();
@@ -1317,8 +1349,16 @@
     if (actBtn) {
       const a = actBtn.dataset.hfAct;
       if (a === "close-promo") { HF.promoOpen = false; renderHfHeader(); return; }
+      if (a === "toggle-gift") {
+        HF.giftOpen = !HF.giftOpen; HF.giftSeen = true; HF.acctOpen = false; HF.openMega = null;
+        renderHfHeader();
+        const pop = document.getElementById("hfGiftPop");
+        const hdr = document.getElementById("hfHeader");
+        if (pop && hdr) pop.style.top = `${Math.round(hdr.getBoundingClientRect().bottom + 6)}px`;
+        return;
+      }
       if (a === "toggle-acct") {
-        HF.acctOpen = !HF.acctOpen; HF.openMega = null;
+        HF.acctOpen = !HF.acctOpen; HF.giftOpen = false; HF.openMega = null;
         renderHfHeader();
         const pop = document.getElementById("hfAcctPop");
         const hdr = document.getElementById("hfHeader");
@@ -1387,6 +1427,7 @@
       if (goBtn.dataset.hfOpt && v === "prism") HF.imgMode = goBtn.dataset.hfOpt;
       HF.openMega = null;
       HF.acctOpen = false;
+      HF.giftOpen = false;
       HF.searchOpen = false;
       renderHfHeader();
       if (typeof window.go === "function") window.go(v);
@@ -1429,8 +1470,8 @@
       renderHfHeader();
       if (HF.searchOpen) setTimeout(() => document.getElementById("hfSearchInp")?.focus(), 20);
     } else if (e.key === "Escape") {
-      if (HF.openMega || HF.acctOpen || HF.searchOpen) {
-        HF.openMega = null; HF.acctOpen = false; HF.searchOpen = false;
+      if (HF.openMega || HF.acctOpen || HF.giftOpen || HF.searchOpen) {
+        HF.openMega = null; HF.acctOpen = false; HF.giftOpen = false; HF.searchOpen = false;
         renderHfHeader();
       }
     }

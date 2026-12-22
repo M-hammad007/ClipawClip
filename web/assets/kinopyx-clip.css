@@ -1,0 +1,1230 @@
+﻿/* ============================================================================
+   Kinopyx ClipStrike / All Videos / Creators / Clip Dialog Design System
+   Dark Neutral Obsidian (#0A0B0D / #111316 / #1E2024 / #26292E)
+   Hairlines: rgba(255, 255, 255, 0.08) | Active accent: #D4FF00 | Live: #FF1E6E
+   ============================================================================ */
+
+:root {
+  --cs-bg: #0A0B0D;
+  --cs-panel: #111316;
+  --cs-raised: #1E2024;
+  --cs-hover: #26292E;
+  --cs-pill: #2C2F36;
+  --cs-line: rgba(255, 255, 255, 0.08);
+  --cs-line-hi: rgba(255, 255, 255, 0.16);
+  --cs-text: #FFFFFF;
+  --cs-text-2: #A1A6AE;
+  --cs-text-3: #6E737B;
+  --cs-lime: #D4FF00;
+  --cs-lime-ink: #0A0B0D;
+  --cs-crimson: #FF1E6E;
+  --cs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============================================================================
+   1. CLIPSTRIKE TWO-CARD SHELL (/app/clipstrike, body.cs-standalone)
+   Below 52px sticky #hfHeader: 12px outer padding, 12px gap,
+   LEFT card (280px, r=20, #111316) + RIGHT main card (flex 1, r=20, #111316).
+   ============================================================================ */
+
+body.cs-standalone {
+  overflow: hidden !important;
+  background: var(--cs-bg) !important;
+}
+
+body.cs-standalone #main,
+body.cs-standalone main,
+body.cs-standalone .content#view,
+body.cs-standalone #ov {
+  background: var(--cs-bg) !important;
+  overflow: hidden !important;
+}
+
+.cs-workspace {
+  position: fixed !important;
+  top: var(--hf-header-h, 52px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: calc(100vh - var(--hf-header-h, 52px)) !important;
+  width: 100% !important;
+  z-index: 40 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  padding: 12px !important;
+  background: var(--cs-bg) !important;
+  color: var(--cs-text) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* LEFT CARD (280px, radius 20px, #111316, internal scroll) */
+.cs-sidebar {
+  flex: 0 0 280px !important;
+  width: 280px !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.cs-side-brand {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--cs-line);
+}
+.cs-brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cs-lime);
+  flex-shrink: 0;
+}
+.cs-side-brand b {
+  display: block;
+  font-family: "Archivo", "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--cs-text);
+  line-height: 1.15;
+}
+.cs-side-brand small {
+  display: block;
+  font-size: 11px;
+  color: var(--cs-text-3);
+  line-height: 1.2;
+}
+
+.cs-sidebar > .cs-pane-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.cs-side-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cs-text-3);
+  padding: 4px 8px 6px;
+}
+
+.cs-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 4px 6px;
+  border-top: 1px solid var(--cs-line);
+}
+.cs-side-head .cs-side-label {
+  padding: 0 4px;
+}
+.cs-side-head .btn.sm {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 7px !important;
+}
+
+.cs-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cs-text-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--cs-ease), border-color 140ms var(--cs-ease), color 140ms var(--cs-ease);
+}
+.cs-nav-item:hover {
+  background: var(--cs-raised);
+  color: var(--cs-text);
+}
+.cs-nav-item.on {
+  background: var(--cs-pill);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--cs-text);
+}
+.cs-nav-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--cs-raised);
+  border: 1px solid var(--cs-line);
+  color: var(--cs-text-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.cs-nav-ic svg {
+  width: 15px;
+  height: 15px;
+}
+.cs-nav-item.on .cs-nav-ic {
+  background: rgba(212, 255, 0, 0.12);
+  border-color: rgba(212, 255, 0, 0.30);
+  color: var(--cs-lime);
+}
+.cs-nav-tx {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.cs-nav-tx b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cs-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.cs-nav-tx small {
+  font-size: 11px;
+  color: var(--cs-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.cs-nav-item.on .cs-nav-tx small {
+  color: var(--cs-text-2);
+}
+.cs-creator-item .avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.cs-creator-item .rdot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cs-crimson);
+  flex-shrink: 0;
+}
+.cs-side-empty {
+  padding: 12px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--cs-text-3);
+}
+
+/* RIGHT MAIN CARD (flex 1, radius 20px, #111316, internal scroll) */
+.cs-stage {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: var(--cs-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 20px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.cs-topbar {
+  height: 54px !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 0 20px !important;
+  background: var(--cs-panel) !important;
+  border-bottom: 1px solid var(--cs-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.cs-tb-left,
+.cs-tb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Flat pill tabs in ClipStrike topbar (NO sliding glider) */
+.cs-topbar .cc-seg {
+  display: inline-flex;
+  align-items: center;
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+}
+.cs-topbar .cc-seg-ind {
+  display: none !important;
+}
+.cs-topbar .cc-seg > button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--cs-text-2) !important;
+  font-size: 12.5px;
+  font-weight: 500 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cs-topbar .cc-seg > button:hover {
+  color: var(--cs-text) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.cs-topbar .cc-seg > button.on,
+.cs-topbar .cc-seg > button[aria-selected="true"] {
+  background: var(--cs-pill) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: var(--cs-text) !important;
+}
+
+.cs-stage > .cs-pane-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 28px 36px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.cs-stage-inner {
+  width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Flat sections inside right card — NO nested cards inside cards */
+.cs-section {
+  padding: 22px 0;
+  border-top: 1px solid var(--cs-line);
+}
+.cs-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.cs-sec-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.cs-sec-head h2 {
+  font-family: "Archivo", "Inter", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--cs-text);
+  margin: 0;
+}
+.cs-sec-head .sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--cs-text-2);
+}
+
+/* KPI strip (flat raised tiles, no nested heavy cards) */
+.cs-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.cs-kpi {
+  background: var(--cs-raised);
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cs-kpi-ic {
+  color: var(--cs-text-3);
+  margin-bottom: 6px;
+  display: inline-flex;
+}
+.cs-kpi-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.cs-kpi b {
+  font-family: "Archivo", "Inter", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cs-text);
+  line-height: 1.15;
+}
+.cs-kpi span:last-child {
+  font-size: 12px;
+  color: var(--cs-text-2);
+}
+
+/* Recent jobs grid inside Overview */
+.cs-recent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.cs-recent-item {
+  background: var(--cs-raised);
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 140ms var(--cs-ease), border-color 140ms var(--cs-ease);
+}
+.cs-recent-item:hover {
+  background: var(--cs-hover);
+  border-color: var(--cs-line-hi);
+}
+.cs-recent-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cs-recent-cnt {
+  font-size: 11.5px;
+  color: var(--cs-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.cs-recent-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cs-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-recent-meta {
+  font-size: 11.5px;
+  color: var(--cs-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-recent-prog {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cs-prog-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.cs-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cs-lime);
+}
+
+/* Analytics chart & tables inside ClipStrike */
+.cs-leg-made {
+  background: var(--cs-lime) !important;
+}
+.cs-leg-post {
+  background: #FFFFFF !important;
+}
+.cs-table th {
+  color: var(--cs-text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 10px 10px;
+}
+.cs-table td {
+  border-top: 1px solid var(--cs-line);
+  color: var(--cs-text);
+  font-size: 13px;
+  padding: 11px 10px;
+}
+.cs-table td:not(.c-main) {
+  white-space: nowrap;
+}
+.cs-table tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+.cs-empty {
+  padding: 36px 16px !important;
+  text-align: center;
+  color: var(--cs-text-2);
+  font-size: 13px;
+}
+.cs-empty b {
+  display: block;
+  color: var(--cs-text);
+  font-size: 14.5px;
+  margin-bottom: 4px;
+}
+.cs-pill-on {
+  background: rgba(212, 255, 0, 0.14) !important;
+  border-color: rgba(212, 255, 0, 0.40) !important;
+  color: var(--cs-lime) !important;
+}
+
+/* ============================================================================
+   2. COMPOSER & OPTIONS (Shared across ClipStrike, All Videos, Creator pages)
+   ============================================================================ */
+
+.composer,
+.cs-stage .composer {
+  max-width: none !important;
+  margin: 0 !important;
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: border-color 140ms var(--cs-ease), background-color 140ms var(--cs-ease) !important;
+}
+.composer.compact {
+  margin-bottom: 20px !important;
+  background: var(--cs-panel) !important;
+}
+.composer:has(#url:focus) {
+  border-color: rgba(212, 255, 0, 0.55) !important;
+  box-shadow: none !important;
+}
+.composer.over {
+  background: rgba(212, 255, 0, 0.06) !important;
+  border-color: var(--cs-lime) !important;
+}
+.composer-input > svg {
+  color: var(--cs-text-3) !important;
+}
+.composer-input:focus-within > svg {
+  color: var(--cs-lime) !important;
+}
+.composer-input input,
+.composer-input input:focus {
+  height: 52px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--cs-text) !important;
+  font-size: 14.5px !important;
+}
+.composer-input input::placeholder {
+  color: var(--cs-text-3) !important;
+}
+.composer-bar {
+  padding: 8px 12px 12px !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  border-top: 1px solid var(--cs-line);
+}
+.composer-bar .hint {
+  color: var(--cs-text-3) !important;
+  font-size: 12px !important;
+}
+.composer-bar #goBtn {
+  margin-left: auto;
+  height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+/* Chips & Pickers inside composer */
+.chip,
+.composer.compact .chip,
+.cs-stage .chip {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+  color: var(--cs-text-2) !important;
+  border-radius: 8px !important;
+  height: 32px !important;
+  font-size: 12.5px !important;
+}
+.chip:hover,
+.chip:focus-visible,
+.cs-stage .chip:hover {
+  background: var(--cs-hover) !important;
+  border-color: var(--cs-line-hi) !important;
+  color: var(--cs-text) !important;
+}
+.chip.on,
+.pick.open .chip,
+.cs-stage .chip.on {
+  background: rgba(212, 255, 0, 0.12) !important;
+  border-color: rgba(212, 255, 0, 0.40) !important;
+  color: var(--cs-lime) !important;
+}
+
+.pick-menu {
+  background: #14161A !important;
+  border: 1px solid var(--cs-line-hi) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+.pick-opt {
+  color: var(--cs-text-2) !important;
+}
+.pick-opt:hover,
+.pick-opt:focus-visible {
+  background: var(--cs-hover) !important;
+  color: var(--cs-text) !important;
+}
+.pick-opt[aria-selected="true"] {
+  color: var(--cs-text) !important;
+}
+.pick-opt .tick {
+  color: var(--cs-lime) !important;
+}
+.pick-opt .av,
+.pick-new .av {
+  background: var(--cs-raised) !important;
+  color: var(--cs-lime) !important;
+}
+.pick-new {
+  color: var(--cs-lime) !important;
+  border-top-color: var(--cs-line) !important;
+}
+.pick-new:hover,
+.pick-new:focus-visible {
+  background: rgba(212, 255, 0, 0.10) !important;
+  color: var(--cs-lime) !important;
+}
+.pick-empty {
+  color: var(--cs-text-3) !important;
+}
+
+/* Composer Options & Clip Logic panels */
+.ob,
+.composer.compact .ob {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 11px !important;
+}
+.ot {
+  color: var(--cs-text-2) !important;
+}
+.tile-logic,
+.composer.compact .tile-logic {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  color: var(--cs-text) !important;
+  box-shadow: none !important;
+}
+.tile-logic:hover,
+.tile-logic:focus-visible {
+  background: var(--cs-hover) !important;
+  border-color: var(--cs-line-hi) !important;
+}
+.tile-logic.on,
+.tile-logic[aria-pressed="true"] {
+  background: rgba(212, 255, 0, 0.08) !important;
+  border-color: var(--cs-lime) !important;
+  box-shadow: none !important;
+}
+.tile-logic-badge,
+.composer.compact .tile-logic-badge {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--cs-text-2) !important;
+}
+.tile-logic.on .tile-logic-badge {
+  background: var(--cs-lime) !important;
+  color: var(--cs-lime-ink) !important;
+}
+#composer_score_val {
+  color: var(--cs-lime) !important;
+}
+
+.nstep,
+.composer.compact .nstep,
+.tile-o,
+.composer.compact .tile-o,
+.seg,
+.composer.compact .seg,
+.range label,
+.composer.compact .range label {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+}
+.nstep .ctl button,
+.composer.compact .nstep .ctl button {
+  background: var(--cs-hover) !important;
+  color: var(--cs-text) !important;
+}
+.nstep .ctl button:hover {
+  background: var(--cs-lime) !important;
+  color: var(--cs-lime-ink) !important;
+}
+.nstep input,
+.nstep input:focus {
+  color: var(--cs-lime) !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.tile-o:enabled:hover {
+  background: var(--cs-hover) !important;
+  color: var(--cs-text) !important;
+}
+.tile-o[aria-pressed="true"] {
+  background: rgba(212, 255, 0, 0.10) !important;
+  border-color: var(--cs-lime) !important;
+  color: var(--cs-text) !important;
+}
+.cap-prev,
+.lay-prev {
+  background: var(--cs-bg) !important;
+}
+.seg button {
+  color: var(--cs-text-2) !important;
+}
+.seg button:hover {
+  background: var(--cs-hover) !important;
+  color: var(--cs-text) !important;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--cs-pill) !important;
+  color: var(--cs-text) !important;
+}
+.seg button[aria-pressed="true"] small {
+  color: var(--cs-lime) !important;
+}
+
+/* Link preview & upload attachments */
+.lp,
+.composer.compact .lp {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+}
+.lp .th {
+  background: var(--cs-bg) !important;
+}
+.lp .ok {
+  background: rgba(212, 255, 0, 0.12) !important;
+  color: var(--cs-lime) !important;
+}
+.lp .ok.live {
+  background: var(--cs-crimson) !important;
+  color: #FFFFFF !important;
+}
+.lp.bad {
+  background: rgba(255, 30, 110, 0.12) !important;
+  border-color: rgba(255, 30, 110, 0.30) !important;
+  color: #FF6B9D !important;
+}
+.lp.bad b {
+  color: #FFFFFF !important;
+}
+.lp.wait .th,
+.sk {
+  background: linear-gradient(90deg, #1A1C20 0%, #26292E 50%, #1A1C20 100%) !important;
+  background-size: 200% 100% !important;
+}
+.lp .rm:hover {
+  background: rgba(255, 30, 110, 0.16) !important;
+  color: var(--cs-crimson) !important;
+}
+
+/* ============================================================================
+   3. ALL VIDEOS (/app/videos, view "library") — Compact Horizontal Clip Rows
+   ============================================================================ */
+
+.cs-lib-page {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  box-sizing: border-box;
+  background: var(--cs-bg);
+}
+
+.cs-lib-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--cs-line);
+}
+.cs-lib-head h1 {
+  font-family: "Archivo", "Inter", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--cs-text);
+  margin: 0;
+}
+.cs-lib-head .sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--cs-text-2);
+}
+.cs-lib-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Job cards in All Videos & Creator Clips tab */
+.job {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 16px !important;
+  padding: 16px 18px !important;
+  margin-bottom: 16px !important;
+  box-shadow: none !important;
+}
+.job-head {
+  margin-bottom: 12px !important;
+}
+.jthumb {
+  width: 96px !important;
+  border-radius: 8px !important;
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line);
+}
+.job-head h3 {
+  font-size: 14.5px !important;
+  color: var(--cs-text) !important;
+}
+.bar {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+.bar i {
+  background: var(--cs-lime) !important;
+}
+
+/* Compact horizontal scrollable clip row per job (eliminates 15,000px vertical stretch) */
+.job > .grid,
+#live > .grid {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  gap: 12px !important;
+  padding-bottom: 6px !important;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+.job > .grid > .clip,
+#live > .grid > .clip {
+  flex: 0 0 184px !important;
+  width: 184px !important;
+  scroll-snap-align: start;
+}
+
+.clip {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 140ms var(--cs-ease), border-color 140ms var(--cs-ease) !important;
+}
+.clip:hover {
+  background: var(--cs-hover) !important;
+  border-color: var(--cs-line-hi) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.clip.picked {
+  border-color: var(--cs-lime) !important;
+}
+.clip .shot {
+  aspect-ratio: 9 / 13 !important;
+  background: #0A0B0D !important;
+}
+.veil span {
+  width: 30px !important;
+  height: 30px !important;
+  background: var(--cs-lime) !important;
+  color: var(--cs-lime-ink) !important;
+  box-shadow: none !important;
+}
+.badge {
+  background: rgba(10, 11, 13, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: var(--cs-text) !important;
+  font-size: 11px !important;
+  padding: 2px 7px !important;
+}
+.badge.s-hi {
+  background: var(--cs-lime) !important;
+  border-color: var(--cs-lime) !important;
+  color: var(--cs-lime-ink) !important;
+}
+.badge.s-mid {
+  background: rgba(212, 255, 0, 0.16) !important;
+  border-color: rgba(212, 255, 0, 0.35) !important;
+  color: var(--cs-lime) !important;
+}
+.clip-del-btn {
+  width: 26px !important;
+  height: 26px !important;
+  background: rgba(10, 11, 13, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.clip-del-btn:hover {
+  background: var(--cs-crimson) !important;
+  border-color: var(--cs-crimson) !important;
+}
+.making {
+  background: linear-gradient(110deg, #16181C 30%, #22252B 50%, #16181C 70%) !important;
+  background-size: 220% 100% !important;
+  color: var(--cs-text-2) !important;
+}
+.clip-body {
+  padding: 10px 11px !important;
+  gap: 4px !important;
+}
+.clip-body .hook {
+  font-family: "Inter", sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--cs-text) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.clip-body .ttl {
+  font-size: 11.5px !important;
+  color: var(--cs-text-2) !important;
+  -webkit-line-clamp: 1 !important;
+}
+.clip-foot {
+  padding-top: 6px !important;
+  gap: 3px !important;
+}
+.clip-foot .btn.sm {
+  height: 28px !important;
+  padding: 0 8px !important;
+  font-size: 11.5px !important;
+}
+.clip-foot .btn.sm.icon {
+  width: 28px !important;
+  padding: 0 !important;
+}
+
+/* Status pills */
+.pill {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--cs-line) !important;
+  color: var(--cs-text-2) !important;
+}
+.pill.ok {
+  background: rgba(212, 255, 0, 0.12) !important;
+  border-color: rgba(212, 255, 0, 0.30) !important;
+  color: var(--cs-lime) !important;
+}
+.pill.live,
+.pill.bad {
+  background: rgba(255, 30, 110, 0.14) !important;
+  border-color: rgba(255, 30, 110, 0.34) !important;
+  color: #FF6B9D !important;
+}
+.pill.live .dot {
+  background: var(--cs-crimson) !important;
+}
+
+/* Selection floating toolbar (#selbar) */
+#selbar {
+  background: #14161A !important;
+  color: var(--cs-text) !important;
+  border: 1px solid var(--cs-line-hi) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65) !important;
+}
+#selbar .btn {
+  background: var(--cs-raised) !important;
+  border-color: var(--cs-line) !important;
+  color: var(--cs-text) !important;
+}
+#selbar .btn:hover {
+  background: var(--cs-hover) !important;
+}
+
+/* ============================================================================
+   4. CREATOR PAGES (/app/creators/<id>)
+   ============================================================================ */
+
+.topbar.tabbed {
+  background: var(--cs-panel) !important;
+  border-bottom: 1px solid var(--cs-line) !important;
+  padding: 12px 24px !important;
+}
+.topbar .utabs {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+}
+.topbar .tabind {
+  display: none !important;
+}
+.topbar .tabbtn {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  color: var(--cs-text-2) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+.topbar .tabbtn:hover {
+  color: var(--cs-text) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+.topbar .tabbtn.on {
+  background: var(--cs-pill) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: var(--cs-text) !important;
+}
+
+.sbadge {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  color: var(--cs-text-2) !important;
+}
+.sbadge.live,
+.sbadge.rec {
+  background: rgba(255, 30, 110, 0.14) !important;
+  border-color: rgba(255, 30, 110, 0.34) !important;
+  color: #FF6B9D !important;
+}
+.sbadge.live i,
+.sbadge.rec i {
+  background: var(--cs-crimson) !important;
+}
+
+/* Live stream embed & live recording card */
+.stream,
+.livecard {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+.livecard {
+  border-color: rgba(255, 30, 110, 0.34) !important;
+}
+.meter {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 12px !important;
+}
+.spark i {
+  background: var(--cs-lime) !important;
+}
+.spark.chat i {
+  background: #38BDF8 !important;
+}
+
+/* Creator setup form (#cform) & Savebar */
+#cform {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+}
+#cform > .card {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 16px !important;
+  padding: 20px 22px !important;
+  box-shadow: none !important;
+}
+#cform > .card.danger-card {
+  border-color: rgba(255, 30, 110, 0.32) !important;
+}
+#cform > .card.danger-card h2 {
+  color: #FF6B9D !important;
+}
+#cform .chan {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 10px !important;
+}
+#cform .crop-banner-box {
+  background: var(--cs-raised) !important;
+  border-color: var(--cs-line-hi) !important;
+}
+.savebar {
+  background: #14161A !important;
+  border: 1px solid var(--cs-line-hi) !important;
+  color: var(--cs-text) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* ============================================================================
+   5. CLIP EDITOR, CROP, AND POST DIALOGS
+   ============================================================================ */
+
+#clipdlg,
+#cropdlg,
+#postdlg,
+#formdlg {
+  background: var(--cs-panel) !important;
+  border: 1px solid var(--cs-line-hi) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#clipdlg .editor .stage {
+  background: var(--cs-bg) !important;
+  border-right: 1px solid var(--cs-line);
+}
+#clipdlg .editor .panel {
+  background: var(--cs-panel) !important;
+}
+#clipdlg .card-pick-btn {
+  background: var(--cs-raised) !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 10px !important;
+}
+#clipdlg .card-pick-btn:hover {
+  background: var(--cs-hover) !important;
+  border-color: var(--cs-line-hi) !important;
+}
+#clipdlg .card-pick.open .card-pick-btn {
+  border-color: rgba(212, 255, 0, 0.55) !important;
+  box-shadow: none !important;
+}
+#clipdlg .card-pick-menu {
+  background: #14161A !important;
+  border: 1px solid var(--cs-line-hi) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65) !important;
+}
+#clipdlg .card-pick-color-bar span,
+#clipdlg .card-opt-info .card-opt-desc {
+  color: var(--cs-text-2) !important;
+}
+#clipdlg .card-opt-info .pl {
+  color: var(--cs-text) !important;
+}
+#cropdlg .crop-stage {
+  background: var(--cs-bg) !important;
+}
+
+/* ============================================================================
+   6. RESPONSIVE (< 900px) — Stacks cleanly with zero horizontal overflow
+   ============================================================================ */
+
+@media (max-width: 900px) {
+  body.cs-standalone {
+    overflow-y: auto !important;
+  }
+  body.cs-standalone #main,
+  body.cs-standalone main,
+  body.cs-standalone .content#view,
+  body.cs-standalone #ov {
+    overflow: visible !important;
+  }
+  .cs-workspace {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    height: auto !important;
+    min-height: calc(100vh - var(--hf-header-h, 52px)) !important;
+    flex-direction: column !important;
+    overflow: visible !important;
+    padding: 10px !important;
+    gap: 10px !important;
+  }
+  .cs-sidebar {
+    flex: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .cs-sidebar > .cs-pane-scroll {
+    flex: none !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .cs-stage {
+    flex: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .cs-stage > .cs-pane-scroll {
+    flex: none !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 16px !important;
+  }
+  .cs-topbar {
+    height: auto !important;
+    padding: 10px 14px !important;
+    flex-wrap: wrap !important;
+  }
+  .cs-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .cs-lib-page {
+    padding: 16px 14px 48px !important;
+  }
+  #clipdlg .editor {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .cs-kpis {
+    grid-template-columns: 1fr !important;
+  }
+  .cs-tb-right .btn span {
+    display: none;
+  }
+}
