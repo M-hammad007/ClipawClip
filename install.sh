@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Kinopyx - Complete One-Line macOS & Linux Installer (Dependencies + GPU/CUDA + All AI Models)
-# Run with:  curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.sh | bash
+# Run with:  curl -fsSL https://raw.githubusercontent.com/M-hammad007/Kinopyx/main/install.sh | bash
 set -euo pipefail
 
-REPO="https://github.com/M-hammad007/ClipawClip.git"
+REPO="https://github.com/M-hammad007/Kinopyx.git"
 INSTALL_DIR="${KINOPYX_DIR:-$HOME/Kinopyx}"
 
 echo ""

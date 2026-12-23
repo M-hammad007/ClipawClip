@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="web/brand/logo@2x.png" alt="Kinopyx" width="320">
+  <img src="docs/kinopyx-banner.svg" alt="Kinopyx" width="480">
 </p>
 
-<h3 align="center">AI Video Clipper, Live Stream Recorder &amp; GPU Video Text Remover</h3>
+<h3 align="center">AI Creative Suite: Cinema Video, Stills, Audio, MCP Agents, ClipStrike &amp; GhostErase</h3>
 
 <p align="center">
   Turn long videos and live streams into captioned vertical shorts - and erase burned-in subtitles, captions, or watermarks seamlessly with AI.
@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1.8" src="https://img.shields.io/badge/Version-v0.1.8-55D927?style=flat-square&labelColor=151715">
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-55D927?style=flat-square&logo=python&logoColor=white&labelColor=151715">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-55D927?style=flat-square&logo=fastapi&logoColor=white&labelColor=151715">
-  <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-55D927?style=flat-square&logo=nvidia&logoColor=white&labelColor=151715">
-  <a href="https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/Kinopyx_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
+  <img alt="Version 0.2.1" src="https://img.shields.io/badge/Version-v0.2.1-D4FF00?style=flat-square&labelColor=111316">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-D4FF00?style=flat-square&logo=python&logoColor=white&labelColor=111316">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-D4FF00?style=flat-square&logo=fastapi&logoColor=white&labelColor=111316">
+  <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-D4FF00?style=flat-square&logo=nvidia&logoColor=white&labelColor=111316">
+  <a href="https://colab.research.google.com/github/M-hammad007/Kinopyx/blob/main/colab/Kinopyx_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
 </p>
 
 ---
@@ -26,22 +26,22 @@ Run **one command** to install Kinopyx, create a clean virtual environment, auto
 
 ### Windows (PowerShell)
 ```powershell
-irm https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/M-hammad007/Kinopyx/main/install.ps1 | iex
 ```
 
 ### macOS & Linux
 ```bash
-curl -fsSL https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/M-hammad007/Kinopyx/main/install.sh | bash
 ```
 
 ### Google Colab (Free T4 GPU - No Local PC Needed)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/ClipawClip/blob/main/colab/Kinopyx_Colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/Kinopyx/blob/main/colab/Kinopyx_Colab.ipynb)
 
 Or **copy & paste this single card** into any Google Colab cell *(set **Runtime → Change runtime type → T4 GPU**)*:
 
 ```python
-!if [ -d /content/Kinopyx/.git ]; then git -C /content/Kinopyx pull --ff-only; else git clone https://github.com/M-hammad007/ClipawClip.git /content/Kinopyx; fi
+!if [ -d /content/Kinopyx/.git ]; then git -C /content/Kinopyx pull --ff-only; else git clone https://github.com/M-hammad007/Kinopyx.git /content/Kinopyx; fi
 !python /content/Kinopyx/colab/run_colab.py
 ```
 
@@ -89,7 +89,7 @@ Configure your AI provider directly in **Settings → AI** (or in `.env`):
 Requires **Python 3.10+** and **`ffmpeg`** (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`).
 
 ```bash
-git clone https://github.com/M-hammad007/ClipawClip.git C:\Kinopyx   # or ~/Kinopyx on Mac/Linux
+git clone https://github.com/M-hammad007/Kinopyx.git C:\Kinopyx   # or ~/Kinopyx on Mac/Linux
 cd C:\Kinopyx
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   Mac/Linux: source .venv/bin/activate

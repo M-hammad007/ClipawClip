@@ -1,8 +1,8 @@
 ﻿# Kinopyx - Complete One-Line Windows Installer (Dependencies + GPU/CUDA + All AI Models)
-# Run with:  irm https://raw.githubusercontent.com/M-hammad007/ClipawClip/main/install.ps1 | iex
+# Run with:  irm https://raw.githubusercontent.com/M-hammad007/Kinopyx/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
 
-$Repo = "https://github.com/M-hammad007/ClipawClip.git"
+$Repo = "https://github.com/M-hammad007/Kinopyx.git"
 $InstallDir = if ($env:KINOPYX_DIR) { $env:KINOPYX_DIR } else { "C:\Kinopyx" }
 
 Write-Host ""

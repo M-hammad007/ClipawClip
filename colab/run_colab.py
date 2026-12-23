@@ -5,7 +5,7 @@ opens a free Cloudflare HTTPS tunnel (no account or ngrok token needed), sets KI
 automatically, and starts the Kinopyx studio.
 
 Usage in a Google Colab cell:
-    !git clone https://github.com/M-hammad007/ClipawClip.git /content/Kinopyx
+    !git clone https://github.com/M-hammad007/Kinopyx.git /content/Kinopyx
     !python /content/Kinopyx/colab/run_colab.py
 """
 from __future__ import annotations
