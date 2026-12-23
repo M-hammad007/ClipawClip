@@ -15,7 +15,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-D4FF00?style=flat-square&logo=python&logoColor=white&labelColor=111316">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Studio-D4FF00?style=flat-square&logo=fastapi&logoColor=white&labelColor=111316">
   <img alt="NVIDIA CUDA & NVENC" src="https://img.shields.io/badge/NVIDIA-CUDA%20%2B%20NVENC-D4FF00?style=flat-square&logo=nvidia&logoColor=white&labelColor=111316">
-  <a href="https://colab.research.google.com/github/M-hammad007/Kinopyx/blob/main/colab/Kinopyx_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
+  <a href="https://colab.research.google.com/github/buildbyhammad/Kinopyx/blob/main/colab/Kinopyx_Colab.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
 </p>
 
 ---
@@ -26,22 +26,22 @@ Run **one command** to install Kinopyx, create a clean virtual environment, auto
 
 ### Windows (PowerShell)
 ```powershell
-irm https://raw.githubusercontent.com/M-hammad007/Kinopyx/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/buildbyhammad/Kinopyx/main/install.ps1 | iex
 ```
 
 ### macOS & Linux
 ```bash
-curl -fsSL https://raw.githubusercontent.com/M-hammad007/Kinopyx/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/buildbyhammad/Kinopyx/main/install.sh | bash
 ```
 
 ### Google Colab (Free T4 GPU - No Local PC Needed)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/M-hammad007/Kinopyx/blob/main/colab/Kinopyx_Colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/buildbyhammad/Kinopyx/blob/main/colab/Kinopyx_Colab.ipynb)
 
 Or **copy & paste this single card** into any Google Colab cell *(set **Runtime → Change runtime type → T4 GPU**)*:
 
 ```python
-!if [ -d /content/Kinopyx/.git ]; then git -C /content/Kinopyx pull --ff-only; else git clone https://github.com/M-hammad007/Kinopyx.git /content/Kinopyx; fi
+!if [ -d /content/Kinopyx/.git ]; then git -C /content/Kinopyx pull --ff-only; else git clone https://github.com/buildbyhammad/Kinopyx.git /content/Kinopyx; fi
 !python /content/Kinopyx/colab/run_colab.py
 ```
 
@@ -89,7 +89,7 @@ Configure your AI provider directly in **Settings → AI** (or in `.env`):
 Requires **Python 3.10+** and **`ffmpeg`** (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`).
 
 ```bash
-git clone https://github.com/M-hammad007/Kinopyx.git C:\Kinopyx   # or ~/Kinopyx on Mac/Linux
+git clone https://github.com/buildbyhammad/Kinopyx.git C:\Kinopyx   # or ~/Kinopyx on Mac/Linux
 cd C:\Kinopyx
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   Mac/Linux: source .venv/bin/activate
